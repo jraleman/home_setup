@@ -57,8 +57,10 @@ Work through the parts in order. Each one assumes the previous one is done.
 
 You'll need:
 
-- A computer with an SD card reader and
-  [Raspberry Pi Imager](https://www.raspberrypi.com/software/)
+- A computer with an SD card reader, plus
+  [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or just `dd` on Linux.
+  [`scripts/`](scripts/) has flashing scripts for both
+  ([part 02](docs/02-pi5-libreelec.md#step-2-flash-libreelec)).
 - Admin access to your router (to set DNS and reserve IP addresses)
 - About an afternoon for parts 00 to 02, and another for 03 to 05
 

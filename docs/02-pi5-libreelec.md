@@ -19,15 +19,68 @@ change lives under `/storage`.
 
 ## Step 2: Flash LibreELEC
 
-1. Open **Raspberry Pi Imager**.
-2. **Device:** Raspberry Pi 5.
-3. **OS:** *Media player OS* → **LibreELEC** → the image for **RPi5**.
-   (Alternatively, download the RPi5 image from
-   [libreelec.tv/downloads](https://libreelec.tv/downloads) and use *Use custom*.)
-4. **Storage:** the microSD card (or the NVMe drive in a USB enclosure).
-5. Skip OS customisation. LibreELEC has its own first-run wizard.
-6. Write, insert the card, connect power. The first boot resizes the storage
-   partition and reboots on its own.
+Download the **RPi5** image (`LibreELEC-RPi5.aarch64-<version>.img.gz`) from
+[libreelec.tv/downloads](https://libreelec.tv/downloads) into `~/Downloads`.
+For a checksum check, save the `.sha256` file from the same page next to it.
+Then flash the microSD card (or the NVMe drive in a USB enclosure) using
+either option below.
+
+> Flashing erases the whole card. Both scripts show you the card and ask you
+> to type its name before they write anything. Add `-n` for a dry run.
+
+### Option A: Command line (`dd`)
+
+Works on any Linux computer and needs nothing extra installed.
+
+```bash
+scripts/flash-libreelec-dd.sh
+```
+
+The script picks the newest LibreELEC RPi5 image in `~/Downloads` and the only
+SD/USB card plugged in. It refuses to write to the disk your computer runs from.
+It checks the `.sha256` if there is one, unmounts the card, writes it, then
+reads the card back to make sure it matches the image. To choose the image or
+card yourself, pass `-i <image>` and `-d <device>` (e.g. `-d /dev/mmcblk0`).
+
+To do the same by hand, find the card first. Look for its size, with no
+system mount points:
+
+```bash
+lsblk -o NAME,SIZE,TRAN,MODEL,MOUNTPOINTS
+```
+
+Then write to the **whole card** (`/dev/mmcblk0` or `/dev/sdX`, not a
+partition like `mmcblk0p1`):
+
+```bash
+sudo umount /dev/mmcblk0p* 2>/dev/null
+gunzip -c ~/Downloads/LibreELEC-RPi5.aarch64-*.img.gz \
+  | sudo dd of=/dev/mmcblk0 bs=4M conv=fsync status=progress
+sync
+```
+
+### Option B: Raspberry Pi Imager
+
+```bash
+scripts/flash-libreelec-imager.sh
+```
+
+The script installs Raspberry Pi Imager if it's missing (pacman, apt or dnf).
+If your Imager version has a command-line mode, it writes the card directly.
+If not, it opens the Imager window (`-g` always opens the window). In the
+window:
+
+1. **Device:** Raspberry Pi 5.
+2. **OS:** *Use custom* → the downloaded `.img.gz`, or *Media player OS* →
+   **LibreELEC** → the image for **RPi5**.
+3. **Storage:** the microSD card (or the NVMe drive in a USB enclosure).
+4. Skip OS customisation. LibreELEC has its own first-run wizard.
+5. Write.
+
+### Then boot it
+
+Insert the card and connect power. The first boot resizes the storage
+partition and reboots on its own.
 
 > **Booting from NVMe:** the Pi 5 bootloader can boot NVMe directly. If it
 > doesn't, update the bootloader EEPROM (possible from Raspberry Pi OS or via the
