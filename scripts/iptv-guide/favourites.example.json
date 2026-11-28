@@ -1,0 +1,28 @@
+{
+  "prefix": "★ ",
+  "groups": [
+    {
+      "name": "Sports",
+      "channels": [
+        "FIFA+ United States (720p)",
+        "Fox Sports 1 (720p)"
+      ]
+    },
+    {
+      "name": "Entertainment",
+      "channels": [
+        "ION TV (1080p)",
+        "FX (United States) (720p)",
+        "HGTV (United States) (720p)",
+        "ION Plus (1080p)",
+        "Paramount Network (United States) (1080p)"
+      ]
+    },
+    {
+      "name": "Kids",
+      "channels": [
+        "Disney Channel (United States) (720p)"
+      ]
+    }
+  ]
+}

@@ -63,6 +63,7 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | YouTube: "Invalid or disabled client" | The official add-on has no API keys | Create and enter your own keys ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)), or use Grayjay instead. |
 | YouTube signs you out about once a week | The Google Cloud consent screen is still in *Testing* | Publish it (*OAuth consent screen → Publish app*), then sign in again. |
 | YouTube suddenly lists nothing, "quota exceeded" in the log | Your keys' free daily allowance is used up | Wait until the next day (Pacific time). Fewer home-screen YouTube rows means fewer requests. |
+| Custom skin background shows black or barely visible | The *Background style* blurs it (TMDb Helper makes a small blurred copy), or the copy is stale after changing the setting over SSH | *Skin settings → Background style → Fanart (Performance)*, or re-pick the image in *Customise window background* ([02 · Look and feel](02-pi5-libreelec.md#look-and-feel)). |
 | Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
 
 ### Power and USB drives

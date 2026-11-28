@@ -368,13 +368,16 @@ with these rows under it:
 
 ### Look and feel
 
-This setup uses a "cinematic" look with a **tangerine** highlight:
+This setup uses a **navy "aurora" background** with a **rust-red** highlight,
+picked to match the living room: the red comes from a photo of the
+rust-orange couch, the navy from its cushions.
 
 | What | Setting | Value used here |
 |---|---|---|
-| Highlight colour (focused item, buttons) | *Skin settings → Customise highlight colours* | Gradient from `#FF9A1F` (tangerine) to `#FF5A1F` (deep orange) |
-| Progress bars | Same screen, *watched progress* colour | `#FFA94D` |
-| Background | *Background style* | The orange blurred background |
+| Highlight colour (focused item, buttons) | *Skin settings → Customise highlight colours* | Gradient from `#E65C2E` (couch rust) to `#C73524` (brick red) |
+| Progress bars | Same screen, *watched progress* colour | `#F27349` |
+| Background | *Skin settings → Customise window background → Custom* | A navy night sky with faint stars and blue-teal aurora rays (made with a script, below) |
+| Background style | *Skin settings → Background style* | **Fanart (Performance)**: no TMDb Helper blur, so the background shows sharp (see the note below) |
 | Artwork behind the rows | *Blur background* (widget settings) | On: the focused item's artwork stays behind the rows |
 | Side menu | The expand option on the side menu | Icons **and** labels |
 | Font | *Interface → Skin → Fonts* | Default |
@@ -382,6 +385,34 @@ This setup uses a "cinematic" look with a **tangerine** highlight:
 Picking colours in the skin's colour screen rebuilds its highlight images
 straight away. The skin's **glass** panel options (borders, dark panels) are
 left at their defaults.
+
+**Matching your own room:** take a photo of the sofa (or curtains, rug…) in
+daylight, and pick a colour from it with any image editor's colour picker.
+On a TV, use a brighter, more saturated version than the photo shows
+(photos come out darker), and a slightly darker, redder shade of it for the
+gradient's second colour.
+
+**The background image:**
+[`scripts/skin/make-aurora-background.py`](../scripts/skin/make-aurora-background.py)
+draws it (1920×1080, needs Python with Pillow). It's kept dim so white text
+stays readable; `--seed N` gives a different sky. Copy it to the Pi's profile
+folder, not the skin's, so a skin update can't remove it:
+
+```bash
+python3 scripts/skin/make-aurora-background.py aurora_navy.jpg
+ssh root@192.168.1.3 mkdir -p /storage/.kodi/userdata/backgrounds
+scp aurora_navy.jpg root@192.168.1.3:/storage/.kodi/userdata/backgrounds/
+```
+
+Then pick it under *Skin settings → Customise window background → Custom*
+(browse to the `backgrounds` folder in your profile).
+
+> **Custom background shows (almost) black?** With a blurred *Background
+> style* (the Quality options), the skin doesn't show your image: it shows a
+> small, heavily blurred, mirrored copy made by TMDb Helper. A dark image
+> like this one turns near-black. Choose **Fanart (Performance)** instead.
+> The blurred copy is also only remade when you pick the background in the
+> skin's own settings, not when the setting is changed over SSH.
 
 <details>
 <summary>Advanced: apply the same look over SSH</summary>
@@ -394,20 +425,23 @@ Maker):
 ssh root@192.168.1.3 '
   k() { kodi-send --action="$1" >/dev/null; }
   for p in "" "defaultuser."; do
-    k "Skin.SetString(${p}focuscolor.name,ffff9a1f)"
-    k "Skin.SetString(${p}gradientcolor.name,ffff5a1f)"
-    k "Skin.SetString(${p}watchedprogresscolor.name,ffffa94d)"
-    k "Skin.SetString(${p}Background.Image,special://skin/extras/backgrounds/blur/orange_blur.jpg)"
+    k "Skin.SetString(${p}focuscolor.name,ffe65c2e)"
+    k "Skin.SetString(${p}gradientcolor.name,ffc73524)"
+    k "Skin.SetString(${p}watchedprogresscolor.name,fff27349)"
+    k "Skin.SetString(${p}Background.Image,special://profile/backgrounds/aurora_navy.jpg)"
   done
   k "Skin.SetBool(DisableMonochromeHighlight)"     # use the gradient colour
   k "Skin.SetBool(Home.ExpandedMenu)"              # side menu with labels
   k "Skin.SetBool(Widgets.DontHideArtworkOnClassic)"
-  k "RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-build-colortemplates.json,use_rules,reload=Home)"'
+  k "Skin.Reset(TMDbHelper.EnableBlur)"            # Background style: Fanart (Performance)
+  k "RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-build-colortemplates.json,use_rules,reload=Home)"
+  sleep 20; k "ReloadSkin()"'
 ```
 
-Colours are `AARRGGBB` hex (`ff` = fully opaque). Other blurred backgrounds
-in the same folder: `blue`, `classic`, `coal`, `green`, `pink`, `purple`,
-`slate`. The rebuilt images land in
+Colours are `AARRGGBB` hex (`ff` = fully opaque). The skin's own blurred
+backgrounds are in `special://skin/extras/backgrounds/blur/`: `blue`,
+`classic`, `coal`, `green`, `orange`, `pink`, `purple`, `slate`. The rebuilt
+highlight images land in
 `/storage/.kodi/userdata/addon_data/script.texturemaker/ArcticFuse2-defaultuser/`.
 </details>
 

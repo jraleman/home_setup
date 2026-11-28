@@ -9,15 +9,20 @@ rest by channel name), and writes:
     <out>/playlist.m3u   the playlist, with tvg-ids pointing at the guide
     <out>/guide.xml.gz   one guide with only the channels that matched
 
+If <out>/favourites.json exists, the channels it lists are also put in extra
+groups (e.g. "★ Sports") and moved to the top of the playlist, in its order.
+Names and stream URLs stay the same, so Kodi keeps them as the same channels.
+
 Point IPTV Simple Client at both files (local paths) and run this daily.
 Only the Python standard library is used, so it runs on LibreELEC as-is.
 If a download fails, that guide is skipped; if everything fails, the previous
 output is kept.
 
-    python3 build-guide.py [--out DIR] [--playlist URL] [--cache DIR]
+    python3 build-guide.py [--out DIR] [--playlist URL] [--favourites FILE] [--cache DIR]
 """
 import argparse
 import gzip
+import json
 import io
 import os
 import re
@@ -44,6 +49,7 @@ SERVICE_HINTS = [(re.compile(r"jmp2\.uk/plu-"), "pluto"),
 PLUTO_ID = re.compile(r"jmp2\.uk/plu-([0-9a-f]{24})")
 EXTINF = re.compile(r'^#EXTINF:(?P<attrs>[^,]*),(?P<name>.*)$')
 TVG_ID = re.compile(r'tvg-id="[^"]*"')
+GROUP_TITLE = re.compile(r'group-title="([^"]*)"')
 
 UA = "Mozilla/5.0 (X11; Linux aarch64) iptv-guide-builder"
 
@@ -98,6 +104,54 @@ def parse_playlist(text):
     return header, entries
 
 
+def apply_favourites(rows, path):
+    """Tag the channels listed in favourites.json with extra groups and move
+    them to the top, in the file's order. rows: [extinf, extra, url, name].
+
+    favourites.json:
+      {"prefix": "★ ",
+       "groups": [{"name": "Sports", "channels": ["Fox Sports 1 (720p)", ...]}]}
+
+    Channels are matched by their exact playlist name first, then loosely
+    (ignoring case, punctuation and "(720p)"-style tags)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            fav = json.load(f)
+    except FileNotFoundError:
+        return rows
+    except ValueError as exc:
+        log("favourites: %s is not valid JSON (%s), skipped" % (path, exc))
+        return rows
+    prefix = fav.get("prefix", "★ ")
+    exact, loose = {}, {}
+    for i, r in enumerate(rows):
+        exact.setdefault(r[3], i)
+        loose.setdefault(norm(r[3]), i)
+    picked = []
+    for group in fav.get("groups", []):
+        gname = prefix + group["name"]
+        for want in group.get("channels", []):
+            i = exact.get(want, loose.get(norm(want)))
+            if i is None:
+                log("favourites: no channel named %r (group %s)" % (want, group["name"]))
+                continue
+            extinf = rows[i][0]
+            m = GROUP_TITLE.search(extinf)
+            if m:
+                groups = [g for g in m.group(1).split(";") if g]
+                if gname not in groups:
+                    groups.append(gname)
+                extinf = extinf[:m.start(1)] + ";".join(groups) + extinf[m.end(1):]
+            else:
+                extinf = extinf.replace("#EXTINF:-1", '#EXTINF:-1 group-title="%s"' % gname, 1)
+            rows[i][0] = extinf
+            if i not in picked:
+                picked.append(i)
+    log("favourites: %d channels in %d groups" % (len(picked), len(fav.get("groups", []))))
+    first = set(picked)
+    return [rows[i] for i in picked] + [r for i, r in enumerate(rows) if i not in first]
+
+
 def atomic_write(path, data):
     d = os.path.dirname(path)
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
@@ -111,6 +165,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default="/storage/iptv")
     ap.add_argument("--playlist", default=PLAYLIST_URL)
+    ap.add_argument("--favourites", help="favourites file (default: <out>/favourites.json)")
     ap.add_argument("--cache", help="read <key>.xml.gz / playlist.m3u from here instead of downloading (testing)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -155,7 +210,7 @@ def main():
     # 3. Match playlist channels to guide channels
     used = {}      # (guide key, channel id) -> new id
     matched = {"id": 0, "name": 0}
-    out_lines = [header]
+    rows = []
     for extinf, name, url, extra in entries:
         hit = None
         m = PLUTO_ID.search(url)
@@ -178,12 +233,17 @@ def main():
                 extinf = TVG_ID.sub('tvg-id="%s"' % new_id, extinf, count=1)
             else:
                 extinf = extinf.replace("#EXTINF:-1", '#EXTINF:-1 tvg-id="%s"' % new_id, 1)
-        out_lines.append(extinf)
-        out_lines.extend(extra)
-        out_lines.append(url)
+        rows.append([extinf, extra, url, name])
     total = matched["id"] + matched["name"]
     log("matched %d of %d channels (%d by Pluto ID, %d by name)"
         % (total, len(entries), matched["id"], matched["name"]))
+
+    rows = apply_favourites(rows, args.favourites or os.path.join(args.out, "favourites.json"))
+    out_lines = [header]
+    for extinf, extra, url, _ in rows:
+        out_lines.append(extinf)
+        out_lines.extend(extra)
+        out_lines.append(url)
 
     # 4. Merged guide with only the used channels, ids renamed
     buf = io.BytesIO()

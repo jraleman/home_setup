@@ -51,6 +51,39 @@ Simple Client → Configure*:
 Restart Kodi afterwards (*Power → Reboot*), or the add-on keeps using
 its old settings.
 
+## Favourite channel groups (optional)
+
+To get rows like **★ Sports** and **★ Kids**, list your favourite channels in
+`/storage/iptv/favourites.json` (start from
+[`favourites.example.json`](favourites.example.json)). Each rebuild then:
+
+- adds each listed channel to an extra group named after its category (with
+  the `prefix`, `★ ` by default), on top of its usual group;
+- moves the listed channels to the top of the playlist, in the file's order,
+  so they're channels 1, 2, 3… and appear in that order within each group.
+
+Channel names must match the playlist (e.g. `Fox Sports 1 (720p)`). Small
+differences like a changed `(720p)` tag still match. Names that don't match
+are reported in the log. The channels' names and stream URLs don't change, so
+Kodi keeps them as the same channels: favourites and history still work.
+
+After editing the file:
+
+```bash
+systemctl start iptv-guide.service   # rebuild now
+systemctl restart kodi               # or wait for the daily 05:00 refresh
+```
+
+Each group can be a row in Arctic Fuse 2. Its widget path is
+`pvr://channels/tv/%E2%98%85%20Sports@1/` (the group name URL-encoded, `@1`
+for the first IPTV Simple configuration).
+
+To show a channel under a shorter name ("FX" instead of "FX (United States)
+(720p)"), rename it in Kodi: *Settings → PVR & Live TV → General → **Channel
+manager*** → the channel → **Channel name**. Don't change names in the
+playlist itself: Kodi identifies channels by name and URL, so a renamed
+channel would turn into a new one.
+
 ## Useful commands
 
 ```bash
