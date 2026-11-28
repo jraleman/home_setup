@@ -1,14 +1,15 @@
 # 03 · Media sources
 
-Kodi on the Pi 5 pulls from three places:
+Kodi on the Pi 5 pulls from four places:
 
 | Source | Best for | Section |
 |---|---|---|
 | **NAS / network share** (SMB or NFS) | Your own library, watched mainly on this TV | [A](#a-nas--network-shares) |
 | **Self-hosted media server** (Jellyfin) | One library shared to Kodi *and* phones, laptops, other TVs | [B](#b-self-hosted-media-server) |
 | **Streaming add-ons** | Legitimate online services (YouTube, etc.) | [C](#c-streaming-add-ons) |
+| **Live TV** (IPTV Simple Client) | TV channels from an M3U playlist, with a TV guide | [D](#d-live-tv-with-iptv-simple-client) |
 
-You can use all three at once. Pick one *primary* way to browse your own
+You can use all of them at once. Pick one *primary* way to browse your own
 library, either Kodi's library (A) or Jellyfin (B). Otherwise you'll have two
 copies of the same movies in the menus.
 
@@ -140,7 +141,7 @@ often carry malware, and break all the time.
 
 | Add-on | Where | Notes |
 |---|---|---|
-| **YouTube** | Official repo → Video add-ons | Needs your own free Google API keys. The add-on's settings link a how-to. |
+| **YouTube** | Official repo → Video add-ons | Needs your own free Google API keys. The add-on's settings link a how-to. For a no-keys alternative, see [C4 · Grayjay](#c4-grayjay-youtube-and-more-without-api-keys-experimental). |
 | **Twitch**, **Vimeo**, **SoundCloud**, podcasts | Official repo | No DRM, work out of the box |
 | Your country's public broadcaster(s) | Official repo / broadcaster's own repo | Many are free and legal |
 | **Netflix**, **Amazon VOD** | Third-party repos (e.g. CastagnaIT for Netflix) | Unofficial but use your own paid account. DRM limits resolution on Linux. Expect occasional breakage. |
@@ -153,6 +154,207 @@ repository → Video add-ons*.
 If a streaming add-on fails with network errors, open the Pi-hole Query Log,
 filter by `192.168.1.3`, and look for blocked domains at that moment. Allow the
 ones the service needs. See [01 · Step 7](01-pi-zero-pihole.md#step-7-tune-it-for-a-media-household).
+
+### C4. Grayjay: YouTube and more without API keys (experimental)
+
+[Grayjay](https://grayjay.app) (by FUTO) is a phone/desktop app that follows
+creators across YouTube, PeerTube, Twitch, Odysee and more through signed
+"source plugins". Grayjay itself can't run on LibreELEC or cast to Kodi. The
+third-party add-on [grayjay-kodi](https://github.com/alnav3/grayjay-kodi)
+(`plugin.video.grayjay`) runs the same source plugins inside Kodi, and its
+YouTube support needs **no Google API keys**.
+
+> **Know what you're installing.** grayjay-kodi is an experimental
+> one-person project. It isn't in any Kodi repository and doesn't update
+> itself. In our tests, PeerTube and YouTube work, while Rumble and Odysee
+> don't (yet). Its Grayjay *sources* are signature-checked and update
+> automatically. Tested with grayjay-kodi commit `7181be4` (v0.2.0) on
+> LibreELEC 12.2 / Kodi 21.
+
+**Why it needs two fixes on the Pi 5:** the add-on only includes its
+JavaScript engine for 32-bit ARM. The Pi 5 runs 64-bit LibreELEC, where that
+engine doesn't load. The add-on falls back to a basic engine that can't run
+real Grayjay sources. The fix is to add the official 64-bit `qjs` program from
+[quickjs-ng](https://github.com/quickjs-ng/quickjs), which the add-on supports
+but doesn't include. A one-line fix to the add-on is also needed: newer `qjs`
+versions renamed their built-in modules. A second, optional patch makes video
+thumbnails show uncropped in wide views and home-screen rows.
+
+#### Install
+
+On your computer, in the folder that contains this repository (`home_setup`):
+
+```bash
+git clone https://github.com/alnav3/grayjay-kodi
+cd grayjay-kodi
+
+# 1. The 64-bit engine (quickjs-ng v0.18.0, static build, no dependencies)
+curl -LO https://github.com/quickjs-ng/quickjs/releases/download/v0.18.0/qjs-linux-aarch64
+sha256sum qjs-linux-aarch64
+# expect 2c005c7171424a598d31c53c8dc4a0ae2e4958eb6fbb37908c885a307c78187c
+install -Dm755 qjs-linux-aarch64 resources/lib/engine/vendor_native/aarch64/bin/qjs
+rm qjs-linux-aarch64
+
+# 2. The patches: engine fix (required) and wide thumbnails (optional)
+git apply ../home_setup/scripts/patches/grayjay-kodi-*.patch
+
+# 3. Package it under the add-on's ID and copy it to the Pi
+cd ..
+tar -czf grayjay.tgz --exclude=.git --exclude=tests --exclude=tools \
+  --transform 's|^grayjay-kodi|plugin.video.grayjay|' grayjay-kodi
+scp grayjay.tgz root@192.168.1.3:/storage/
+ssh root@192.168.1.3 'cd /storage/.kodi/addons && tar -xzf /storage/grayjay.tgz \
+  && rm /storage/grayjay.tgz && kodi-send --action=UpdateLocalAddons'
+```
+
+If `git apply` complains, the add-on has changed since this was written.
+Check whether upstream already fixed the engine imports
+(`resources/lib/engine/qjs_driver.js` should import `qjs:os` / `qjs:std`).
+
+Then on the TV: *Settings → Add-ons → My add-ons → Video add-ons →
+**Grayjay** → **Enable***.
+
+#### Add the YouTube source
+
+1. Open **Grayjay** → **Add source** → pick **Youtube** from the official list.
+   (PeerTube, Twitch, SoundCloud and others are in the same list.)
+2. Subscribe to channels from any video's context menu (long-press OK, or
+   **C**) → **Subscribe**. The **Subscriptions** feed gathers the newest
+   videos from every channel you follow, across all sources.
+3. Optional: *Grayjay → Settings → Playback → Maximum video quality*: 1080p
+   is a good choice on Wi-Fi.
+
+To put YouTube rows on the home screen, see
+[02 · Step 10](02-pi5-libreelec.md#step-10-optional-a-nicer-home-screen-with-arctic-fuse-2).
+
+#### Optional: show it as "YouTube"
+
+If you only use Grayjay for YouTube, you can make it look like YouTube
+everywhere (apps list, favourites, rows). This only changes the copy on your
+Pi:
+
+```bash
+ssh root@192.168.1.3 '
+  GJ=/storage/.kodi/addons/plugin.video.grayjay
+  systemctl stop kodi
+  cp $GJ/addon.xml $GJ/addon.xml.orig; cp $GJ/resources/icon.png $GJ/resources/icon.png.grayjay
+  python3 -c "p=\"$GJ/addon.xml\"; s=open(p).read(); open(p,\"w\").write(s.replace(\"name=\\\"Grayjay\\\"\", \"name=\\\"YouTube\\\"\", 1))"
+  cp /storage/.kodi/addons/plugin.video.youtube/resources/media/icon.png $GJ/resources/icon.png
+  systemctl start kodi'
+```
+
+The icon is copied from the official YouTube add-on. If it's installed but
+not set up with API keys, **disable** it (*My add-ons → Video add-ons →
+YouTube → Disable*) so there aren't two "YouTube" apps. Don't uninstall it
+while favourites use its icon file.
+
+> **Old Grayjay logo still showing?** Kodi caches images by file path. Point
+> favourites at the YouTube add-on's icon
+> (`/storage/.kodi/addons/plugin.video.youtube/resources/media/icon.png`)
+> instead of Grayjay's, or clear the cached copy:
+> `sqlite3 /storage/.kodi/userdata/Database/Textures13.db "DELETE FROM texture WHERE url LIKE '%plugin.video.grayjay%icon.png%';"`
+> while Kodi is stopped.
+
+> **Updating grayjay-kodi:** repeat the install steps with a fresh clone.
+> They overwrite the old version and keep your sources and subscriptions,
+> which live in `/storage/.kodi/userdata/addon_data/plugin.video.grayjay/`.
+> The rename and icon swap above are undone by an update; redo them.
+
+---
+
+## D. Live TV with IPTV Simple Client
+
+**IPTV Simple Client** turns an M3U playlist (a list of TV channel streams)
+into Kodi's **TV** section: a channel list, a TV guide, and channel switching
+from the remote. Use your TV or IPTV provider's playlist if your subscription
+includes one. For testing, the free [iptv-org](https://github.com/iptv-org/iptv)
+list collects publicly available channels by country.
+
+### D1. Install and add a playlist
+
+1. *Settings → Add-ons → Install from repository → LibreELEC Add-ons → PVR
+   clients → **PVR IPTV Simple Client***. It also installs the inputstream
+   add-ons it needs.
+2. *My add-ons → PVR clients → PVR IPTV Simple Client → **Configure** →
+   General*:
+   - **Location:** *Remote path (Internet address)*
+   - **M3U playlist URL:** your provider's link, or for testing
+     `https://iptv-org.github.io/iptv/countries/us.m3u` (about 1,500 US
+     channels).
+3. Press **OK** and restart Kodi (*Power → Reboot*). Channels appear under
+   **TV → Channels**.
+
+> **Stuck on "PVR manager is starting up: 0%"?** No playlist is configured
+> yet, or it can't be downloaded. Add the URL as above and restart.
+>
+> **"Installation failed" for the add-on?** The Pi probably can't reach the
+> internet. A common cause: its Ethernet cable goes to a computer instead of
+> the router, so traffic goes down a link with no internet even though Wi-Fi
+> works. Unplug it or move it to the router.
+
+Free lists like iptv-org are collected by volunteers: some channels are
+always offline or blocked by region. If one doesn't play, try another.
+
+### D2. TV guide (EPG)
+
+The TV guide needs a second file, an **XMLTV guide**, whose channel IDs match
+the playlist's `tvg-id`s. Providers usually give you a guide URL. Add it under
+*Configure → EPG → XMLTV URL* and restart Kodi.
+
+The iptv-org lists have **no guide**, and their channel IDs don't match any
+free guide, so the TV guide stays empty. This repository includes a small
+script that fixes this:
+[`scripts/iptv-guide/`](../scripts/iptv-guide/README.md).
+
+- It downloads the iptv-org playlist and four free guides (Pluto TV, Samsung
+  TV Plus, Roku, EPGTalk). It matches Pluto TV channels exactly, by the
+  channel ID in the stream URL, and the others by name.
+- It writes a corrected playlist and one merged guide to `/storage/iptv/` on
+  the Pi.
+- A systemd timer re-runs it every day at 04:30.
+- On the US list, about **470 of 1,500 channels (31%)** get a guide. The
+  rest are mostly small local stations that no free guide covers.
+
+**Set it up:**
+
+1. Copy the script and timer to the Pi and run it once. The commands are in
+   [the script's README](../scripts/iptv-guide/README.md#install-on-the-pi)
+   (about one minute).
+2. Point IPTV Simple Client at the two local files: *Configure*:
+   - **General → Location:** *Local path (include local network)*
+   - **General → M3U playlist path:** `/storage/iptv/playlist.m3u`
+   - **General → Refresh mode:** *Once per day*, **Refresh hour:** `5`
+     (after the 04:30 rebuild)
+   - **EPG → Location:** *Local path (include local network)*
+   - **EPG → XMLTV path:** `/storage/iptv/guide.xml.gz`
+3. Restart Kodi. The log should show something like
+   `LoadEPG - EPG Loaded` with `Loaded '471' EPG channels`.
+
+Kodi may rebuild its channel list once after this, because the channel IDs
+change. Set up the groups and favourites in D3 afterwards.
+
+**One click to watch:** by default, selecting a programme in the guide opens
+an info box. *Settings → PVR & Live TV → Guide → **Default select action** →
+Switch to channel* makes one click start the channel. Choose *"Smart select"*
+instead if you'd rather get the info box for programmes that haven't started
+yet.
+
+> For a reminder or the programme info, use the context menu (long-press OK,
+> or **C**) on a programme → **Set reminder** / **Information**. IPTV Simple
+> Client can't **record**.
+
+### D3. Organise the channels
+
+With hundreds of channels, a short list of the ones you watch helps:
+
+- **Favourites group:** *TV → Channels*, press **Left** to open the side
+  menu → **Group manager** → **Add group** (e.g. `Favourites`) → add
+  channels. Switch groups from the same side menu. A group can also be a
+  home-screen row ([02 · Step 10](02-pi5-libreelec.md#step-10-optional-a-nicer-home-screen-with-arctic-fuse-2)).
+- **Single channels on the home screen:** context menu (long-press OK, or
+  **C**) on a channel → **Add to favourites**.
+- **Hide clutter:** context menu → **Hide channel**, or hide whole groups in
+  the Group manager.
 
 ---
 

@@ -90,7 +90,8 @@ confirm_wipe() {
   lsblk -po NAME,SIZE,TYPE,TRAN,MODEL,FSTYPE,LABEL,MOUNTPOINTS "$dev"
   echo
   [[ $assume_yes == 1 ]] && return 0
-  read -rp "Type '$(basename "$dev")' to continue: " answer
+  [[ -t 0 ]] || die "no terminal to ask for confirmation: run this in a terminal window, or pass -y. Nothing was written"
+  read -rp "Type '$(basename "$dev")' to continue: " answer || die "aborted, nothing was written"
   [[ $answer == "$(basename "$dev")" ]] || die "aborted, nothing was written"
 }
 

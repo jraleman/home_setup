@@ -1,0 +1,15 @@
+diff --git a/resources/lib/engine/qjs_driver.js b/resources/lib/engine/qjs_driver.js
+index 9b32105..5b129e4 100644
+--- a/resources/lib/engine/qjs_driver.js
++++ b/resources/lib/engine/qjs_driver.js
+@@ -21,8 +21,8 @@
+ //   through this pair: JS writes a line and blocks reading the response, so a
+ //   nested host call can happen mid-eval without disturbing the outer
+ //   request/response framing on stdin/stdout.
+-import * as os from "os";
+-import * as std from "std";
++import * as os from "qjs:os";
++import * as std from "qjs:std";
+ 
+ var reqFd = parseInt(scriptArgs[1]);
+ var respFd = parseInt(scriptArgs[2]);

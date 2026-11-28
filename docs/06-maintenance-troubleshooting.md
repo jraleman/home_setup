@@ -45,9 +45,17 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | Lightning bolt / undervoltage warning | Weak PSU or cable | Official 27 W supply. Power hungry USB drives from a powered hub. |
 | Stuttering on 4K files | H.264 4K (CPU-decoded) or Wi-Fi bandwidth | Use HEVC for 4K. Use Ethernet. |
 | Film judder | Refresh rate not switching | *Settings → Player → Videos → Adjust display refresh rate: On start/stop* and set the whitelist ([02 · Step 5](02-pi5-libreelec.md#step-5-picture-settings)). |
-| TV remote doesn't work | CEC off on TV | Enable CEC on the TV, and check *Peripherals → CEC Adapter* in Kodi. |
+| TV remote doesn't work | CEC off on TV | Enable CEC on the TV, and check *Peripherals → CEC Adapter* in Kodi ([02 · Step 7](02-pi5-libreelec.md#step-7-remote-controls)). |
+| Video keeps playing after the TV is turned off | CEC "When the TV is switched off" is *Suspend* (does nothing on the Pi 5), or the TV doesn't send its power state | Set it to *Stop playback*. On the TV, turn on its power-sync option (LG: *Auto Power Sync*). |
 | NAS source "couldn't connect" | SMB version / credentials / NAS asleep | Set SMB min version to v2. Re-enter credentials. Check the NAS IP reservation. |
 | Movies scraped as the wrong title | File/folder naming | Rename to `Title (Year)/Title (Year).ext`. Use *Refresh* on the item and search manually. |
+| Add-on install fails: "Installation failed" / *Couldn't connect to server* in the log | Pi has no working internet route, e.g. Ethernet plugged into a computer instead of the router | Unplug the cable or move it to the router. Check with `ssh root@192.168.1.3 curl -I https://kodi.tv`. |
+| "PVR manager is starting up: 0%" forever | IPTV Simple Client has no playlist | Add the M3U URL ([03 · D1](03-media-sources.md#d1-install-and-add-a-playlist)) and restart Kodi. |
+| TV guide is empty | No XMLTV guide configured, or its IDs don't match the playlist | Add the provider's guide URL, or for iptv-org use the guide builder ([03 · D2](03-media-sources.md#d2-tv-guide-epg)). Last run: `journalctl -u iptv-guide.service -n 20 -o cat`. |
+| No sound, TV shows 🚫 on volume (LG) | TV sound output set to an external device | On the TV: *Settings → Sound → Sound Out → Use TV Speaker*. |
+| Grayjay sources fail to load / list nothing | grayjay-kodi fell back to its basic engine (no 64-bit `qjs`, or the engine patch is missing) | Check the log (`/storage/.kodi/temp/kodi.log`) for `JS backend: qjs_subprocess`. If it's missing, redo the install in [03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental). |
+| Grayjay YouTube suddenly stops working | YouTube changed something | Wait for the source to update itself (it checks in the background), or *Grayjay → Check for updates…*. |
+| Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
 
 ### RetroPlayer / controllers
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=Rebuild the IPTV playlist and TV guide daily
+
+[Timer]
+# Daily, plus 5 minutes after boot if a run was missed while the Pi was off.
+OnCalendar=*-*-* 04:30
+Persistent=true
+OnBootSec=5min
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

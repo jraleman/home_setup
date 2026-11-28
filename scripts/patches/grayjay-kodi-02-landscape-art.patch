@@ -1,0 +1,19 @@
+diff --git a/resources/lib/router.py b/resources/lib/router.py
+index 0c6d0dc..1bad91c 100644
+--- a/resources/lib/router.py
++++ b/resources/lib/router.py
+@@ -1078,7 +1078,13 @@ class Router(object):
+             context = it[5] if len(it) > 5 else None
+             li = xbmcgui.ListItem(label=label)
+             if thumb:
+-                li.setArt({"thumb": thumb, "icon": thumb, "poster": thumb})
++                art = {"thumb": thumb, "icon": thumb, "poster": thumb}
++                if isinstance(info, dict):
++                    # Video thumbnails are 16:9: expose them as landscape and
++                    # fanart too, so wide views and skin widgets show them
++                    # uncropped and use them as the background.
++                    art.update({"landscape": thumb, "fanart": thumb})
++                li.setArt(art)
+             if isinstance(info, dict):
+                 self._apply_video_info(li, label, info)
+             # Only mark as playable when we actually have video metadata. A

@@ -47,8 +47,8 @@ Work through the parts in order. Each one assumes the previous one is done.
 |---|---|---|
 | 00 | [Overview and shopping list](docs/00-overview.md) | Hardware to buy, network layout, IP address plan |
 | 01 | [Pi-hole on the Pi Zero](docs/01-pi-zero-pihole.md) | Headless Raspberry Pi OS Lite, Pi-hole install, point the router at it |
-| 02 | [LibreELEC on the Pi 5](docs/02-pi5-libreelec.md) | Install Kodi, picture and sound settings, TV and phone remotes |
-| 03 | [Media sources](docs/03-media-sources.md) | NAS shares, Jellyfin client, streaming add-ons |
+| 02 | [LibreELEC on the Pi 5](docs/02-pi5-libreelec.md) | Install Kodi, picture and sound settings, TV and phone remotes, optional Arctic Fuse 2 skin, home menu and screensaver |
+| 03 | [Media sources](docs/03-media-sources.md) | NAS shares, Jellyfin client, streaming add-ons, Grayjay, live TV with a TV guide |
 | 04 | [RetroPlayer and controllers](docs/04-retroplay-controllers.md) | Emulators, game library, pairing and mapping all four gamepads |
 | 05 | [Docker on the Pi 5](docs/05-docker-pi5.md) | LibreELEC Docker add-on, NAS mounts, Jellyfin server |
 | 06 | [Maintenance and troubleshooting](docs/06-maintenance-troubleshooting.md) | Backups, monthly routine, common fixes |

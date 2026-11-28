@@ -112,9 +112,17 @@ ssh root@192.168.1.3
 
 ## Step 4: Switch Kodi settings to "Expert"
 
-Many of the options below are hidden by default. In **Settings** (gear icon),
-click the level toggle at the bottom-left of any settings page until it reads
-**Expert**.
+Kodi hides many of the options below until you raise the settings level:
+
+1. Open **Settings** (the gear icon at the top of the home screen's left menu).
+2. Open a category such as **System** or **Player**. The level button isn't on
+   the main Settings screen, only inside a category.
+3. At the bottom of the left-hand menu, find the small gear icon labelled with
+   the current level (usually **Standard**).
+4. Click it (or press OK on the remote) until it reads **Expert**. Each press
+   moves one step: Basic → Standard → Advanced → Expert.
+
+The level applies to every settings page, so you only need to set it once.
 
 ## Step 5: Picture settings
 
@@ -147,10 +155,36 @@ isn't supported.
 
 **TV remote via HDMI-CEC (no extra hardware):**
 
-1. Turn on CEC in your TV's settings. Brands call it Anynet+ (Samsung),
-   SimpLink (LG), Bravia Sync (Sony), and so on.
-2. In Kodi: *Settings → System → Input → Peripherals → CEC Adapter*. Choose
-   whether the TV powers on/off with Kodi and which input Kodi switches to.
+HDMI-CEC lets the TV and the Pi control each other over the HDMI cable. You
+can use the TV's own remote in Kodi, and the TV and the Pi switch on and off
+together, like a streaming box.
+
+1. **On the TV**, turn on CEC. Brands call it Anynet+ (Samsung), SIMPLINK
+   (LG), Bravia Sync (Sony), and so on. Also turn on the option that sends
+   the TV's power state to connected devices.
+   - **LG:** *Settings → All Settings → General → Devices → HDMI Settings*:
+     **SIMPLINK (HDMI-CEC)** on, and **Auto Power Sync** on.
+2. **In Kodi**: *Settings → System → Input → Peripherals → CEC Adapter*:
+
+   | Setting | Set to | Effect |
+   |---|---|---|
+   | Devices to power on during startup | **TV** | The Pi turns the TV on when it boots |
+   | Switch source to this device on startup | **On** | The TV switches to the Pi's input |
+   | Devices to power off during shutdown | **TV** | *Power → Power off system* turns the TV off too |
+   | When the TV is switched off | **Stop playback** | Turning the TV off stops what's playing; videos resume from there next time |
+   | Action when switching to another source | **Pause playback** | Switching the TV to another input pauses; coming back resumes |
+   | Wake devices when deactivating the screensaver | **On** | Waking from the screensaver also wakes the TV |
+
+   Everything except *When the TV is switched off* is already the default.
+   That one defaults to *Suspend*, which the Pi 5 can't do under LibreELEC,
+   so whatever was playing keeps streaming to a dark TV.
+3. **Test it:** play something and turn the TV off with its remote: playback
+   should stop. Turn it back on: the TV remote's arrows, OK and Back should
+   work in Kodi.
+
+> No sound, and the TV shows **🚫** when you press volume? That's a TV
+> setting, not CEC. The TV is sending sound to an external device. On LG:
+> *Settings → Sound → Sound Out → Use TV Speaker*.
 
 **Phone as a remote:**
 
@@ -179,6 +213,260 @@ isn't supported.
   well below 80 °C under load. Higher than that means the cooler isn't working.
 - If a lightning-bolt icon or "undervoltage" warning appears, use the official
   27 W power supply.
+
+## Step 10 (optional): A nicer home screen with Arctic Fuse 2
+
+The default skin, Estuary, can't show add-on content on the home screen.
+[Arctic Fuse 2](https://github.com/jurialmunkey/skin.arctic.fuse.2) (by
+jurialmunkey) can. It has a side menu with **rows** (widgets) for each
+item, such as YouTube subscriptions, live TV channels or recently added films,
+in the style of a streaming service. It runs smoothly on the Pi 5.
+
+It isn't in the official Kodi repository. It comes from its author's own
+repository, which then keeps it updated. The same author's **Arctic Horizon
+2** is a simpler alternative with a top menu, installed the same way.
+
+### Install
+
+1. *Settings → System → Add-ons*:
+   - Turn on **Unknown sources** (needed to install a repository from a zip).
+   - Set **Update official add-ons from** to **Any repositories**. Arctic
+     Fuse 2 needs newer versions of helper add-ons (Skin Variables, TMDb Helper)
+     than the official Kodi repository has. With the default setting, the
+     install fails with *"The dependency on … could not be satisfied"*. The
+     trade-off: any repository you add can then update add-ons that are also
+     in the official repository.
+2. *Settings → File manager → Add source*: enter
+   `https://jurialmunkey.github.io/repository.jurialmunkey/` and name it
+   `jurialmunkey`.
+3. *Settings → Add-ons → Install from zip file → jurialmunkey →*
+   `repository.jurialmunkey-<version>.zip`.
+4. *Install from repository → jurialmunkey Alpha Repository → Look and feel →
+   Skin → **Arctic Fuse 2** → Install*. Kodi installs the helper add-ons
+   (TMDb Helper, Skin Variables, Texture Maker, fonts) as well.
+5. When Kodi asks to switch skin, choose **Yes**. Then press **Yes** again on
+   *"Keep this change?"*, or Kodi switches back after about 10 seconds.
+   (You can also switch any time: *Settings → Interface → Skin*.)
+
+> Trying several skins? Each installs its own helpers and image packs (often
+> 50 to 100 MB each). Uninstall the ones you don't keep. Their helpers
+> (Embuary Helper, Skin Shortcuts, image and sound packs, …) stay behind and
+> show up as clutter, e.g. in *Video add-ons*, so remove those too if no
+> remaining skin needs them. Keep **TMDb Helper**, **Skin Variables** and
+> **Texture Maker**: Arctic Fuse 2 needs them. Estuary is built in and always
+> stays, as the fallback.
+
+### Prepare your Favourites
+
+The Favourites item below shows Kodi's Favourites, so add what you want there
+first:
+
+- **YouTube feeds** (through Grayjay, [03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
+  in Grayjay, highlight **Youtube** (the source's home), **Subscriptions**
+  and **On Deck**, and choose *context menu (long-press OK, or **C**) → Add
+  to favourites* on each. Then, in the Favourites screen, use *context menu →
+  Rename* to give them the names below. If you've set Grayjay to show as
+  "YouTube", its logo is the YouTube one.
+- **IPTV channels**: on any channel, *context menu → Add to favourites*.
+
+| Favourite | Shows |
+|---|---|
+| **YouTube** | The YouTube home feed, with Search at the top |
+| **YouTube Subscriptions** | Newest videos from every channel you follow |
+| **Continue watching** | Videos you started but didn't finish |
+
+### Set up the home menu
+
+This is the menu used in this setup, top to bottom:
+
+| # | Menu item | Opens | Rows on the home screen |
+|---|---|---|---|
+| 1 | **Home** | Kodi's Favourites screen | A Google TV-style "For you" page, see below |
+| 2 | **Favourites** | Kodi's Favourites screen | Your favourites (*square* style) |
+| 3 | **Live TV** | The TV guide | Last played channels |
+| 4 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
+| 5 | **Movies** | The movie library | In progress, top rated, … |
+
+There's no Search item: the skin has search built in at the top of the
+screen.
+
+The default menu is *Discover, Movies, TV Shows, Music, Live TV*. To change
+it: *Settings → Skin settings → Customise shortcuts → Widgets*. This opens the
+menu editor ("Edit categories and widgets"), where you can:
+
+1. **Add** an item **Home** with the rows below (see *The Home tab*).
+2. **Add** an item **Favourites** (action: *Favourites*), with a widget from
+   *Favourites*.
+3. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
+4. **Move** items into the order above, and **delete** *Discover* (the
+   Search hub, which the built-in search replaces), *TV Shows* and *Music*.
+
+Leaving the editor rebuilds the home screen. Rows take a few seconds to fill
+the first time.
+
+### The Home tab
+
+The first menu item gathers everything in one place, like Google TV's
+"For you" page. A **spotlight** banner of trending movies sits at the top,
+with these rows under it:
+
+| Row | Widget source (choose in the editor) | Style |
+|---|---|---|
+| **Continue watching** | *Add-ons → Grayjay → On Deck* | Landscape |
+| **Recent channels** | *TV → Channels*, sorted by *last played* | Landscape |
+| **YouTube** | *Add-ons → Grayjay → Youtube* | Landscape |
+| **Subscriptions** | *Add-ons → Grayjay → Subscriptions* | Landscape |
+| **Trending movies** | *Add-ons → TMDb Helper → Trending → Movies (this week)* | Poster |
+| **Trending shows** | *Add-ons → TMDb Helper → Trending → TV shows (this week)* | Poster |
+| **Your favourites** | *Favourites* | Square |
+
+- **Spotlight:** in the editor, set the item's *spotlight* to the same TMDb
+  Helper trending movies list.
+- **Rows that start empty:** *Continue watching* fills once you stop a
+  Grayjay video partway through, and *Subscriptions* once you subscribe to
+  channels (context menu on a video → **Subscribe**).
+- **Trending rows are for browsing:** TMDb Helper shows what's popular, with
+  trailers and cast, but can only *play* titles you have, e.g. in your NAS or
+  Jellyfin library.
+- **Library rows** (In progress movies, recently added) live on the *Movies*
+  item. Add them to Home too once your library has content.
+- **Broken channel logos:** free channel lists include some dead logo links.
+  Those channels just show without a logo.
+
+### Look and feel
+
+This setup uses a "cinematic" look with a **tangerine** highlight:
+
+| What | Setting | Value used here |
+|---|---|---|
+| Highlight colour (focused item, buttons) | *Skin settings → Customise highlight colours* | Gradient from `#FF9A1F` (tangerine) to `#FF5A1F` (deep orange) |
+| Progress bars | Same screen, *watched progress* colour | `#FFA94D` |
+| Background | *Background style* | The orange blurred background |
+| Artwork behind the rows | *Blur background* (widget settings) | On: the focused item's artwork stays behind the rows |
+| Side menu | The expand option on the side menu | Icons **and** labels |
+| Font | *Interface → Skin → Fonts* | Default |
+
+Picking colours in the skin's colour screen rebuilds its highlight images
+straight away. The skin's **glass** panel options (borders, dark panels) are
+left at their defaults.
+
+<details>
+<summary>Advanced: apply the same look over SSH</summary>
+
+These set the same skin settings the colour screen does, then run the skin's
+own colour rebuild (which regenerates the highlight images with Texture
+Maker):
+
+```bash
+ssh root@192.168.1.3 '
+  k() { kodi-send --action="$1" >/dev/null; }
+  for p in "" "defaultuser."; do
+    k "Skin.SetString(${p}focuscolor.name,ffff9a1f)"
+    k "Skin.SetString(${p}gradientcolor.name,ffff5a1f)"
+    k "Skin.SetString(${p}watchedprogresscolor.name,ffffa94d)"
+    k "Skin.SetString(${p}Background.Image,special://skin/extras/backgrounds/blur/orange_blur.jpg)"
+  done
+  k "Skin.SetBool(DisableMonochromeHighlight)"     # use the gradient colour
+  k "Skin.SetBool(Home.ExpandedMenu)"              # side menu with labels
+  k "Skin.SetBool(Widgets.DontHideArtworkOnClassic)"
+  k "RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-build-colortemplates.json,use_rules,reload=Home)"'
+```
+
+Colours are `AARRGGBB` hex (`ff` = fully opaque). Other blurred backgrounds
+in the same folder: `blue`, `classic`, `coal`, `green`, `pink`, `purple`,
+`slate`. The rebuilt images land in
+`/storage/.kodi/userdata/addon_data/script.texturemaker/ArcticFuse2-defaultuser/`.
+</details>
+
+<details>
+<summary>Advanced: set the menu up over SSH instead</summary>
+
+Arctic Fuse 2 keeps your menu in a JSON file. Each item has a `label`,
+`icon`, `path` (the Kodi action), `widgets` (its rows), and a unique `guid`:
+
+```
+/storage/.kodi/userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.2/skinvariables-shortcut-sidemenu.json
+```
+
+Back it up, then edit it, e.g. reorder the items, delete items, or add
+entries like these:
+
+```json
+{
+    "label": "$LOCALIZE[1036]",
+    "icon": "special://skin/extras/icons/favourites.png",
+    "path": "ActivateWindow(favouritesbrowser)",
+    "target": "",
+    "widgets": [{"label": "$LOCALIZE[1036]", "path": "favourites://",
+                 "widget_style": "Square", "target": "videos", "guid": "guid-5a1e0c01"}],
+    "guid": "guid-5a1e0c02"
+}
+```
+
+For Games, use label `$LOCALIZE[15016]`, icon `gamepad.png`, path
+`ActivateWindow(games)` and widget path `sources://games/` (target `games`).
+
+The Home item uses these paths:
+
+| Row | `path` | `target` |
+|---|---|---|
+| Continue watching | `plugin://plugin.video.grayjay/?action=on_deck` | `videos` |
+| Recent channels | `pvr://channels/tv/*?view=lastplayed` | `tvguide` |
+| YouTube | `plugin://plugin.video.grayjay/?action=home&source=<Youtube source id>` | `videos` |
+| Subscriptions | `plugin://plugin.video.grayjay/?action=sub_feed` | `videos` |
+| Trending movies / shows | `plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=movie&widget=true` (or `tmdb_type=tv`) | `videos` |
+| Your favourites | `favourites://` | `videos` |
+
+The spotlight is set on the item itself with `spotlight_label`,
+`spotlight_path` (the trending movies path), `spotlight_icon` and
+`spotlight_target` (`videos`). The YouTube source ID is the `id` in
+Grayjay's installed `config.json`. For the official Youtube source it's
+`35ae969a-a7db-11ed-afa1-0242ac120002`.
+Each `guid` must be new and unique (`guid-` plus 8 hex digits). Then make the
+skin rebuild its menu, which is what its own editor does when you close it:
+
+```bash
+kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"
+```
+
+The home screen reloads after about 20 seconds.
+</details>
+
+> **View types:** inside any list, press **Left** to open the side menu →
+> **Viewtype**. For YouTube a wide list or landscape grid works best. Kodi
+> remembers your choice per kind of content.
+
+## Step 11 (optional): An "ambient mode" screensaver with Kaster
+
+Google TV and Chromecast show photos when idle. Kodi's default screensaver
+only dims the screen. **Kaster** shows the same kind of landscape and art
+photos, with a clock.
+
+1. *Settings → Add-ons → Install from repository → Kodi Add-on repository →
+   Look and feel → Screensaver → **Kaster** → Install*.
+2. *Settings → Interface → Screensaver*:
+   - **Screensaver mode:** *Kaster*
+   - **Wait time:** *5 minutes*
+   - Leave **Use dim if paused during video playback** on, so pausing a film
+     just dims instead of starting the slideshow.
+3. Press **Preview** to try it. Any button exits.
+
+Optional, under *Screensaver → Kaster → Settings*:
+
+| Setting | Suggestion |
+|---|---|
+| Enable HQ images | On for a 4K TV |
+| Wait time before changing image | To taste |
+| Hide clock / weather / picture info | Off for the Google TV look, on for photos only |
+| Screensaver mode → my pictures folder | Show your own photos instead, e.g. from the NAS |
+
+The photos come from the internet. With the CEC settings from
+[Step 7](#step-7-remote-controls), any key on the TV remote ends the
+screensaver.
+
+> **Alternatives** in the same list: **Aerial** (Apple TV drone footage),
+> **Bing: Photos of the Week**, **Unsplash**, and **Picture Slideshow** for a
+> local folder.
 
 ---
 
