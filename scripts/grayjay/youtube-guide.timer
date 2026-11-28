@@ -1,0 +1,12 @@
+[Unit]
+Description=Rebuild the YouTube channels in Live TV every hour
+
+[Timer]
+# Hourly, plus 2 minutes after boot. IPTV Simple re-reads the files every 60 min.
+OnBootSec=2min
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

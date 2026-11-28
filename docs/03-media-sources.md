@@ -177,8 +177,10 @@ engine doesn't load. The add-on falls back to a basic engine that can't run
 real Grayjay sources. The fix is to add the official 64-bit `qjs` program from
 [quickjs-ng](https://github.com/quickjs-ng/quickjs), which the add-on supports
 but doesn't include. A one-line fix to the add-on is also needed: newer `qjs`
-versions renamed their built-in modules. A second, optional patch makes video
-thumbnails show uncropped in wide views and home-screen rows.
+versions renamed their built-in modules. Two more patches are optional: one
+shows video thumbnails uncropped in wide views and home-screen rows, the other
+adds the "play newest upload" action used by YouTube in Live TV
+([D4](#d4-your-youtube-channels-in-live-tv)).
 
 #### Install
 
@@ -195,7 +197,7 @@ sha256sum qjs-linux-aarch64
 install -Dm755 qjs-linux-aarch64 resources/lib/engine/vendor_native/aarch64/bin/qjs
 rm qjs-linux-aarch64
 
-# 2. The patches: engine fix (required) and wide thumbnails (optional)
+# 2. The patches: engine fix (required), wide thumbnails and play-latest (optional)
 git apply ../home_setup/scripts/patches/grayjay-kodi-*.patch
 
 # 3. Package it under the add-on's ID and copy it to the Pi
@@ -219,13 +221,35 @@ Then on the TV: *Settings → Add-ons → My add-ons → Video add-ons →
 1. Open **Grayjay** → **Add source** → pick **Youtube** from the official list.
    (PeerTube, Twitch, SoundCloud and others are in the same list.)
 2. Subscribe to channels from any video's context menu (long-press OK, or
-   **C**) → **Subscribe**. The **Subscriptions** feed gathers the newest
-   videos from every channel you follow, across all sources.
+   **C**) → **Subscribe**, or copy them from the Grayjay app (below). The
+   **Subscriptions** feed gathers the newest videos from every channel you
+   follow, across all sources.
 3. Optional: *Grayjay → Settings → Playback → Maximum video quality*: 1080p
    is a good choice on Wi-Fi.
 
 To put YouTube rows on the home screen, see
 [02 · Step 10](02-pi5-libreelec.md#step-10-optional-a-nicer-home-screen-with-arctic-fuse-2).
+
+#### Bring your subscriptions from the Grayjay app
+
+Grayjay has no accounts, and the add-on can't sign in to YouTube. That's why
+its YouTube home page shows generic "Top Stories" with a *"Login for a normal
+YouTube home"* notice. What makes it yours is your **subscriptions**. If you
+already follow channels in the Grayjay app on your phone or computer, pair
+the TV with it and they're copied over your home network:
+
+```bash
+scripts/grayjay/pair-grayjay.sh 192.168.1.3
+```
+
+The script turns on the add-on's sync and shows a **QR code on the TV**. In
+the app, open *Settings → Sync*, turn sync on, add a device, and scan it. It
+needs SSH key access to the Pi and `qrencode` on your computer; details in
+[`scripts/grayjay/`](../scripts/grayjay/README.md#pair-with-the-grayjay-app).
+
+> The add-on implements only part of Grayjay's sync (subscriptions and
+> groups, home network only). If pairing works but nothing arrives,
+> subscribe on the TV instead.
 
 #### Optional: show it as "YouTube"
 
@@ -238,7 +262,7 @@ ssh root@192.168.1.3 '
   GJ=/storage/.kodi/addons/plugin.video.grayjay
   systemctl stop kodi
   cp $GJ/addon.xml $GJ/addon.xml.orig; cp $GJ/resources/icon.png $GJ/resources/icon.png.grayjay
-  python3 -c "p=\"$GJ/addon.xml\"; s=open(p).read(); open(p,\"w\").write(s.replace(\"name=\\\"Grayjay\\\"\", \"name=\\\"YouTube\\\"\", 1))"
+  sed -i "s/name=\"Grayjay\"/name=\"YouTube\"/" $GJ/addon.xml
   cp /storage/.kodi/addons/plugin.video.youtube/resources/media/icon.png $GJ/resources/icon.png
   systemctl start kodi'
 ```
@@ -355,6 +379,43 @@ With hundreds of channels, a short list of the ones you watch helps:
   **C**) on a channel → **Add to favourites**.
 - **Hide clutter:** context menu → **Hide channel**, or hide whole groups in
   the Group manager.
+
+### D4. Your YouTube channels in Live TV
+
+With Grayjay set up ([C4](#c4-grayjay-youtube-and-more-without-api-keys-experimental)),
+every YouTube channel you follow can also be a TV channel, in a **YouTube**
+group next to the others:
+
+- The guide shows each channel's **newest upload** as what's on now (title,
+  description, thumbnail). Shorts are left out.
+- Selecting the channel plays that video as a normal video, with a seek bar,
+  resume points and watch history.
+- It updates every hour.
+
+[`scripts/grayjay/`](../scripts/grayjay/README.md#youtube-channels-in-live-tv)
+does this. A script on the Pi reads Grayjay's subscriptions and gets each
+channel's newest upload from YouTube's public RSS feeds (no API key). A second
+IPTV Simple Client configuration reads the result.
+
+**Set it up:**
+
+1. Install grayjay-kodi **with the play-latest patch** (all three patches in
+   C4).
+2. Copy the script and its hourly timer to the Pi and run it once:
+   [install commands](../scripts/grayjay/README.md#install-on-the-pi).
+3. Add a second IPTV Simple Client configuration: *My add-ons → PVR clients →
+   PVR IPTV Simple Client → Configure → **Add add-on configuration***:
+   - **General → Instance name:** `YouTube (Grayjay)`
+   - **General → Location:** *Local path (include local network)*
+   - **General → M3U playlist path:** `/storage/iptv/youtube.m3u`
+   - **General → Refresh mode:** *Repeated refresh*, **Refresh interval:** `60`
+   - **EPG → Location:** *Local path (include local network)*
+   - **EPG → XMLTV path:** `/storage/iptv/youtube-guide.xml`
+4. Restart Kodi. *TV → Channels*, press **Left** → group **YouTube**.
+
+New subscriptions appear within two hours, or straight away after a rebuild
+(`systemctl start youtube-guide.service`) and a Kodi restart. Starting a video
+takes 10–20 seconds while Grayjay loads it.
 
 ---
 

@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild the YouTube channels in Live TV from Grayjay subscriptions
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I /storage/iptv/build-youtube-guide.py --out /storage/iptv

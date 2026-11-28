@@ -1,0 +1,59 @@
+diff --git a/resources/lib/router.py b/resources/lib/router.py
+index 1bad91c..9abd016 100644
+--- a/resources/lib/router.py
++++ b/resources/lib/router.py
+@@ -995,6 +995,54 @@ class Router(object):
+                 best, best_h = s.get("url"), h
+         return best
+ 
++    def action_play_latest(self):
++        """Play a channel's newest upload. Gives a TV-guide playlist one fixed
++        URL per channel. The video comes from <profile>/latest.json
++        ({channel url: {"url", "title", "thumb", "channel"}}, written by the
++        guide builder) so it matches what the guide shows; otherwise from the
++        channel's first video."""
++        import json
++        import os
++        from .kodiutils import profile_path
++        source_id = self.args.get("source")
++        channel_url = self.args.get("url", "")
++        video = {}
++        try:
++            with open(os.path.join(profile_path(), "latest.json")) as f:
++                video = json.load(f).get(channel_url) or {}
++        except (OSError, ValueError):
++            pass
++        if not video.get("url"):
++            for v in self._run(source_id, "getChannelContents",
++                               [channel_url, None, None, [], None]):
++                if v.get("url"):
++                    video = {"url": v["url"], "title": v.get("name", ""),
++                             "channel": (v.get("author") or {}).get("name", "")}
++                    break
++        if not video.get("url"):
++            notify("No videos found")
++            if _HAS_KODI and self.handle >= 0:
++                xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem())
++            return
++        if not _HAS_KODI or self.handle < 0:
++            self.args["url"] = video["url"]
++            self.action_play()
++            return
++        # Started from Live TV: cancel the channel playback and play the video
++        # as a normal video instead, so the seek bar, resume points and watch
++        # history work (Kodi times Live TV against the guide entry).
++        xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem())
++        play_url = self.url_for(action="play", source=source_id, url=video["url"])
++        li = xbmcgui.ListItem(label=video.get("title", ""), path=play_url)
++        li.setProperty("IsPlayable", "true")
++        tag = li.getVideoInfoTag()
++        tag.setTitle(video.get("title", ""))
++        tag.setTvShowTitle(video.get("channel", ""))
++        if video.get("thumb"):
++            li.setArt({"thumb": video["thumb"], "landscape": video["thumb"],
++                       "fanart": video["thumb"]})
++        xbmc.Player().play(play_url, li)
++
+     # -- sync -------------------------------------------------------------
+     def action_sync_root(self):
+         from .sync import router_actions as sa

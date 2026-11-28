@@ -55,6 +55,9 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | No sound, TV shows 🚫 on volume (LG) | TV sound output set to an external device | On the TV: *Settings → Sound → Sound Out → Use TV Speaker*. |
 | Grayjay sources fail to load / list nothing | grayjay-kodi fell back to its basic engine (no 64-bit `qjs`, or the engine patch is missing) | Check the log (`/storage/.kodi/temp/kodi.log`) for `JS backend: qjs_subprocess`. If it's missing, redo the install in [03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental). |
 | Grayjay YouTube suddenly stops working | YouTube changed something | Wait for the source to update itself (it checks in the background), or *Grayjay → Check for updates…*. |
+| Grayjay notice "Login for a normal YouTube home" | The add-on can't sign in to YouTube, so its home page is generic | Expected. Use **Subscriptions** instead: subscribe on the TV, or copy them from the Grayjay app with `scripts/grayjay/pair-grayjay.sh` ([03 · C4](03-media-sources.md#bring-your-subscriptions-from-the-grayjay-app)). |
+| `pair-grayjay.sh`: "no device paired" | The app can't reach the TV | Phone and TV on the same network (not guest Wi-Fi). Sync turned on in the app. Run the script again for a fresh code. |
+| **YouTube** group in Live TV missing or empty | No subscriptions yet, the timer isn't running, or no second IPTV Simple configuration | `journalctl -u youtube-guide.service -n 5 -o cat` should show "N channel(s)". Check the configuration in [03 · D4](03-media-sources.md#d4-your-youtube-channels-in-live-tv) and restart Kodi. |
 | Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
 
 ### RetroPlayer / controllers
