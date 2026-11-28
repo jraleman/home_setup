@@ -82,7 +82,7 @@ trap cleanup EXIT
 
 echo "3/4  Scan the QR code with the Grayjay app:"
 echo "     Grayjay -> Settings -> Sync: turn sync on, then add/link a device"
-echo "     and scan the code (on the TV, or below)."
+echo "     and scan the code (on the TV, or below). Grayjay Desktop: paste the link."
 if command -v qrencode >/dev/null; then
   tmp=$(mktemp --suffix=.png)
   qrencode -s 12 -m 3 -o "$tmp" "$URL"
@@ -95,6 +95,12 @@ else
   echo "     (install qrencode to get a QR code; for now copy this link into the app)"
 fi
 echo "     Link: $URL"
+# Grayjay Desktop can't scan a QR code: it takes the link pasted instead.
+if command -v wl-copy >/dev/null && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  printf '%s' "$URL" | wl-copy && echo "     (copied to the clipboard: paste it into Grayjay Desktop)"
+elif command -v xclip >/dev/null && [ -n "${DISPLAY:-}" ]; then
+  printf '%s' "$URL" | xclip -selection clipboard && echo "     (copied to the clipboard: paste it into Grayjay Desktop)"
+fi
 echo
 echo "     Waiting for the app to connect (up to $(((WAIT_SECS + 59) / 60)) min, Ctrl-C to stop)..."
 

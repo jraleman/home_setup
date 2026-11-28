@@ -141,7 +141,7 @@ often carry malware, and break all the time.
 
 | Add-on | Where | Notes |
 |---|---|---|
-| **YouTube** | Official repo → Video add-ons | Needs your own free Google API keys. The add-on's settings link a how-to. For a no-keys alternative, see [C4 · Grayjay](#c4-grayjay-youtube-and-more-without-api-keys-experimental). |
+| **YouTube** | Official repo → Video add-ons | Needs your own free Google API keys, and then lets you **sign in**: see [C5](#c5-youtube-with-sign-in-official-add-on). For a no-keys alternative, see [C4 · Grayjay](#c4-grayjay-youtube-and-more-without-api-keys-experimental). |
 | **Twitch**, **Vimeo**, **SoundCloud**, podcasts | Official repo | No DRM, work out of the box |
 | Your country's public broadcaster(s) | Official repo / broadcaster's own repo | Many are free and legal |
 | **Netflix**, **Amazon VOD** | Third-party repos (e.g. CastagnaIT for Netflix) | Unofficial but use your own paid account. DRM limits resolution on Linux. Expect occasional breakage. |
@@ -254,8 +254,9 @@ needs SSH key access to the Pi and `qrencode` on your computer; details in
 #### Optional: show it as "YouTube"
 
 If you only use Grayjay for YouTube, you can make it look like YouTube
-everywhere (apps list, favourites, rows). This only changes the copy on your
-Pi:
+everywhere (apps list, favourites, rows). **Skip this if you use the official
+YouTube add-on with sign-in ([C5](#c5-youtube-with-sign-in-official-add-on))**,
+or you'd have two "YouTube" apps. This only changes the copy on your Pi:
 
 ```bash
 ssh root@192.168.1.3 '
@@ -283,6 +284,109 @@ while favourites use its icon file.
 > They overwrite the old version and keep your sources and subscriptions,
 > which live in `/storage/.kodi/userdata/addon_data/plugin.video.grayjay/`.
 > The rename and icon swap above are undone by an update; redo them.
+>
+> **Undo the rename** (e.g. when switching to C5): with Kodi stopped,
+> `sed -i "s/name=\"YouTube\"/name=\"Grayjay\"/" $GJ/addon.xml` and
+> `cp $GJ/resources/icon.png.grayjay $GJ/resources/icon.png`, then clear the
+> cached icon with the `sqlite3` command above.
+
+### C5. YouTube with sign-in (official add-on)
+
+Grayjay can't sign in to YouTube, so it never shows *your* home page. The
+official **YouTube** add-on can. Signing in gives you your recommendations,
+subscriptions, Watch Later, playlists and (optionally) history shared with
+your other devices. You approve the TV from your phone, so your password
+never goes to the Pi.
+
+The catch: it needs **your own free Google API keys**. Without them it says
+*"Invalid or disabled client"*. Setting them up takes about 15 minutes, once.
+
+You can use both: the official add-on as "YouTube", and Grayjay under its own
+name for the YouTube channels in Live TV ([D4](#d4-your-youtube-channels-in-live-tv)).
+Don't rename Grayjay to "YouTube" in that case.
+
+#### 1. Create your API keys
+
+At [console.cloud.google.com](https://console.cloud.google.com), signed in
+with the Google account you'll use on the TV:
+
+1. **Create a project** (e.g. `Kodi TV`). Under *APIs & Services → Library*,
+   enable the **YouTube Data API v3**.
+2. **OAuth consent screen:** user type *External*; fill in the app name and
+   your email. Then **publish the app** (*In production*). Left in *Testing*,
+   Google signs the TV out every 7 days.
+3. **Credentials → Create credentials:**
+   - an **API key**;
+   - an **OAuth client ID** of type **TVs and Limited Input devices**. This
+     gives you a **client ID** and a **client secret**.
+
+Keep the three values private: they work like passwords for your Google
+project. If your address is a Google Workspace account, check that its admin
+allows YouTube and third-party apps.
+
+#### 2. Enter the keys on the TV
+
+1. *Settings → Add-ons → My add-ons → Video add-ons → YouTube → **Enable***
+   (if it's disabled).
+2. Easiest: paste the keys from your computer's browser through the
+   add-on's own page. In the add-on's settings (*YouTube → Configure*):
+   - *API → **Enable API configuration page***: on
+   - *Advanced → HTTP Server → **Select listen IP***: `0.0.0.0` (all)
+   - *Advanced → HTTP Server → **IP whitelist***: your computer's IP, e.g.
+     `192.168.1.20`
+
+   Then open `http://192.168.1.3:50152/youtube/api` on the computer, paste
+   the API key, client ID and client secret, and save.
+3. Or type them with the remote under *Configure → API* (**API Key**, **API
+   Id**, **API Secret**).
+
+#### 3. Sign in
+
+Open **YouTube** on the TV → **Sign In**. It shows a code: go to
+[google.com/device](https://www.google.com/device) on your phone, enter it,
+and sign in. Google warns that the app *"isn't verified"*: that's expected
+for your own keys, so continue. The add-on may ask you to approve twice.
+
+Optional: *Configure → Advanced → **Update playback history on Youtube***
+sends what you watch on the TV to your YouTube history.
+
+#### 4. Close the key page again
+
+Once you're signed in, set **Enable API configuration page** off and **Select
+listen IP** back to `127.0.0.1`, so nothing else on your network can reach
+the add-on.
+
+<details>
+<summary>Advanced: the same settings over SSH</summary>
+
+With Kodi stopped (it rewrites its settings files on exit), add these lines
+before `</settings>` in
+`/storage/.kodi/userdata/addon_data/plugin.video.youtube/settings.xml`,
+replacing any existing lines with the same `id`:
+
+```xml
+<setting id="youtube.api.config.page">true</setting>
+<setting id="kodion.http.listen">0.0.0.0</setting>
+<setting id="kodion.http.ip.whitelist">192.168.1.20</setting>
+```
+
+The keys themselves end up in `api_keys.json` in the same folder. To close
+the page afterwards, set the first two back to `false` and `127.0.0.1`.
+</details>
+
+Folder paths for home-screen rows and favourites (used in
+[02 · Step 10](02-pi5-libreelec.md#step-10-optional-a-nicer-home-screen-with-arctic-fuse-2)):
+
+| What | Path |
+|---|---|
+| The add-on's main menu | `plugin://plugin.video.youtube/` |
+| Recommendations (needs sign-in) | `plugin://plugin.video.youtube/special/recommendations/` |
+| My Subscriptions (needs sign-in) | `plugin://plugin.video.youtube/special/my_subscriptions/` |
+| History (on the TV, with resume points) | `plugin://plugin.video.youtube/kodion/playback_history/` |
+
+> Your keys come with a free daily allowance of YouTube requests. One
+> household rarely runs out; if it does, browsing stops working until the
+> next day (Pacific time).
 
 ---
 

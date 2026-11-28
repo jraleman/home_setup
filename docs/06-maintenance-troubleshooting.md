@@ -58,6 +58,9 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | Grayjay notice "Login for a normal YouTube home" | The add-on can't sign in to YouTube, so its home page is generic | Expected. Use **Subscriptions** instead: subscribe on the TV, or copy them from the Grayjay app with `scripts/grayjay/pair-grayjay.sh` ([03 · C4](03-media-sources.md#bring-your-subscriptions-from-the-grayjay-app)). |
 | `pair-grayjay.sh`: "no device paired" | The app can't reach the TV | Phone and TV on the same network (not guest Wi-Fi). Sync turned on in the app. Run the script again for a fresh code. |
 | **YouTube** group in Live TV missing or empty | No subscriptions yet, the timer isn't running, or no second IPTV Simple configuration | `journalctl -u youtube-guide.service -n 5 -o cat` should show "N channel(s)". Check the configuration in [03 · D4](03-media-sources.md#d4-your-youtube-channels-in-live-tv) and restart Kodi. |
+| YouTube: "Invalid or disabled client" | The official add-on has no API keys | Create and enter your own keys ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)), or use Grayjay instead. |
+| YouTube signs you out about once a week | The Google Cloud consent screen is still in *Testing* | Publish it (*OAuth consent screen → Publish app*), then sign in again. |
+| YouTube suddenly lists nothing, "quota exceeded" in the log | Your keys' free daily allowance is used up | Wait until the next day (Pacific time). Fewer home-screen YouTube rows means fewer requests. |
 | Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
 
 ### RetroPlayer / controllers

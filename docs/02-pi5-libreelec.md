@@ -261,19 +261,17 @@ repository, which then keeps it updated. The same author's **Arctic Horizon
 The Favourites item below shows Kodi's Favourites, so add what you want there
 first:
 
-- **YouTube feeds** (through Grayjay, [03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
-  in Grayjay, highlight **Youtube** (the source's home), **Subscriptions**
-  and **On Deck**, and choose *context menu (long-press OK, or **C**) → Add
-  to favourites* on each. Then, in the Favourites screen, use *context menu →
-  Rename* to give them the names below. If you've set Grayjay to show as
-  "YouTube", its logo is the YouTube one.
+- **YouTube**: the official add-on, signed in with your account
+  ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
+  In *Add-ons → Video add-ons*, highlight **YouTube** and choose *context
+  menu (long-press OK, or **C**) → Add to favourites*.
 - **IPTV channels**: on any channel, *context menu → Add to favourites*.
 
-| Favourite | Shows |
-|---|---|
-| **YouTube** | The YouTube home feed, with Search at the top |
-| **YouTube Subscriptions** | Newest videos from every channel you follow |
-| **Continue watching** | Videos you started but didn't finish |
+Without API keys, use Grayjay instead
+([03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
+add its **Youtube** source home, **Subscriptions** and **On Deck** to
+favourites the same way, and rename them in the Favourites screen (*context
+menu → Rename*).
 
 ### Set up the home menu
 
@@ -312,10 +310,10 @@ with these rows under it:
 
 | Row | Widget source (choose in the editor) | Style |
 |---|---|---|
-| **Continue watching** | *Add-ons → Grayjay → On Deck* | Landscape |
+| **Continue watching** | *Add-ons → YouTube → History* | Landscape |
 | **Recent channels** | *TV → Channels*, sorted by *last played* | Landscape |
-| **YouTube** | *Add-ons → Grayjay → Youtube* | Landscape |
-| **Subscriptions** | *Add-ons → Grayjay → Subscriptions* | Landscape |
+| **YouTube** | *Add-ons → YouTube → Recommendations* | Landscape |
+| **Subscriptions** | *Add-ons → YouTube → My Subscriptions* | Landscape |
 | **Trending movies** | *Add-ons → TMDb Helper → Trending → Movies (this week)* | Poster |
 | **Trending shows** | *Add-ons → TMDb Helper → Trending → TV shows (this week)* | Poster |
 | **Your favourites** | *Favourites* | Square |
@@ -323,8 +321,12 @@ with these rows under it:
 - **Spotlight:** in the editor, set the item's *spotlight* to the same TMDb
   Helper trending movies list.
 - **Rows that start empty:** *Continue watching* fills once you stop a
-  Grayjay video partway through, and *Subscriptions* once you subscribe to
-  channels (context menu on a video → **Subscribe**).
+  YouTube video partway through. *YouTube* and *Subscriptions* need you
+  signed in ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
+- **Using Grayjay instead** (no API keys): pick *Grayjay → On Deck*,
+  *Grayjay → Youtube* and *Grayjay → Subscriptions* for the three YouTube
+  rows. Grayjay's Subscriptions fill once you subscribe to channels (context
+  menu on a video → **Subscribe**).
 - **Trending rows are for browsing:** TMDb Helper shows what's popular, with
   trailers and cast, but can only *play* titles you have, e.g. in your NAS or
   Jellyfin library.
@@ -410,17 +412,19 @@ The Home item uses these paths:
 
 | Row | `path` | `target` |
 |---|---|---|
-| Continue watching | `plugin://plugin.video.grayjay/?action=on_deck` | `videos` |
+| Continue watching | `plugin://plugin.video.youtube/kodion/playback_history/` | `videos` |
 | Recent channels | `pvr://channels/tv/*?view=lastplayed` | `tvguide` |
-| YouTube | `plugin://plugin.video.grayjay/?action=home&source=<Youtube source id>` | `videos` |
-| Subscriptions | `plugin://plugin.video.grayjay/?action=sub_feed` | `videos` |
+| YouTube | `plugin://plugin.video.youtube/special/recommendations/` | `videos` |
+| Subscriptions | `plugin://plugin.video.youtube/special/my_subscriptions/` | `videos` |
 | Trending movies / shows | `plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=movie&widget=true` (or `tmdb_type=tv`) | `videos` |
 | Your favourites | `favourites://` | `videos` |
 
 The spotlight is set on the item itself with `spotlight_label`,
 `spotlight_path` (the trending movies path), `spotlight_icon` and
-`spotlight_target` (`videos`). The YouTube source ID is the `id` in
-Grayjay's installed `config.json`. For the official Youtube source it's
+`spotlight_target` (`videos`). With Grayjay instead, the three YouTube rows
+are `plugin://plugin.video.grayjay/?action=on_deck`, `?action=home&source=<id>`
+and `?action=sub_feed`. The source ID is the `id` in Grayjay's installed
+`config.json`; for its official Youtube source it's
 `35ae969a-a7db-11ed-afa1-0242ac120002`.
 Each `guid` must be new and unique (`guid-` plus 8 hex digits). Then make the
 skin rebuild its menu, which is what its own editor does when you close it:
