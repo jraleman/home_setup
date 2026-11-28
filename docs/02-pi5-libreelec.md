@@ -212,7 +212,38 @@ together, like a streaming box.
 - *Settings → System info → Hardware*: check that the CPU temperature stays
   well below 80 °C under load. Higher than that means the cooler isn't working.
 - If a lightning-bolt icon or "undervoltage" warning appears, use the official
-  27 W power supply.
+  27 W power supply. To check over SSH, `vcgencmd get_throttled` should print
+  `throttled=0x0`, and `vcgencmd pmic_read_adc EXT5V_V` about `5.1V`. Details
+  in [06 · Power and USB drives](06-maintenance-troubleshooting.md#power-and-usb-drives).
+
+### Lock in your TV's display data (recommended for a fixed setup)
+
+If the Pi boots while the TV is off, on another input, or the HDMI cable is
+loose, it finds no screen. Kodi then starts with fallback resolutions (as low
+as 720×480) and stays that way until it restarts, even once the TV is back.
+
+When the Pi always stays on the same TV, save that TV's identity data (its
+**EDID**: resolutions, refresh rates, audio formats) while it's connected and
+on, so the Pi always boots as if it's there:
+
+```bash
+ssh root@192.168.1.3 '
+  mkdir -p /storage/backup && cp /flash/config.txt /flash/cmdline.txt /storage/backup/
+  cat /sys/class/drm/card1-HDMI-A-1/status   # must say "connected"
+  getedid create'
+```
+
+`getedid` is LibreELEC's own tool. It saves the data to
+`/storage/.config/firmware/edid/`, adds `initramfs edid.cpio` to
+`config.txt`, and adds `drm.edid_firmware=…` and `video=HDMI-A-1:D` to
+`cmdline.txt`. It takes effect at the next reboot.
+
+- **Changed TV, or added an AV receiver or HDMI switch** between the Pi and
+  the TV? Run `getedid create` again with the new setup connected and on, or
+  undo it with `getedid delete`. (A soundbar on the TV's ARC port doesn't
+  count: the Pi still talks to the TV.)
+- The Pi still needs the cable seated: this only fixes what Kodi sees at
+  boot.
 
 ## Step 10 (optional): A nicer home screen with Arctic Fuse 2
 

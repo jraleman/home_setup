@@ -42,7 +42,9 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | No picture / "no signal" | Wrong HDMI port | Use **HDMI0** (next to USB-C power). Try another cable. |
-| Lightning bolt / undervoltage warning | Weak PSU or cable | Official 27 W supply. Power hungry USB drives from a powered hub. |
+| No picture after unplugging the power, or Kodi stuck in a low resolution | The micro-HDMI plug came loose (it sits next to the power plug), or the Pi booted while the TV was off, so Kodi only found fallback modes | Reseat the cable in HDMI0, then restart (power-cycle, or `systemctl restart kodi`). To stop it happening, save the TV's display data with `getedid create` ([02 · Step 9](02-pi5-libreelec.md#lock-in-your-tvs-display-data-recommended-for-a-fixed-setup)). Check with `cat /sys/class/drm/card1-HDMI-A-1/status`. |
+| Lightning bolt / undervoltage warning, choppy audio, slowdowns | Weak power supply or cable (e.g. a phone or Nintendo Switch charger) | Official 27 W supply. See [Power and USB drives](#power-and-usb-drives). |
+| USB hard drive's light keeps flashing, drive never appears, audio stutters | The drive can't get enough power to spin up, and keeps restarting | Unplug it. Use the official 27 W supply, or power the drive from a hub with its **own** power adapter. See [Power and USB drives](#power-and-usb-drives). |
 | Stuttering on 4K files | H.264 4K (CPU-decoded) or Wi-Fi bandwidth | Use HEVC for 4K. Use Ethernet. |
 | Film judder | Refresh rate not switching | *Settings → Player → Videos → Adjust display refresh rate: On start/stop* and set the whitelist ([02 · Step 5](02-pi5-libreelec.md#step-5-picture-settings)). |
 | TV remote doesn't work | CEC off on TV | Enable CEC on the TV, and check *Peripherals → CEC Adapter* in Kodi ([02 · Step 7](02-pi5-libreelec.md#step-7-remote-controls)). |
@@ -62,6 +64,49 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | YouTube signs you out about once a week | The Google Cloud consent screen is still in *Testing* | Publish it (*OAuth consent screen → Publish app*), then sign in again. |
 | YouTube suddenly lists nothing, "quota exceeded" in the log | Your keys' free daily allowance is used up | Wait until the next day (Pacific time). Fewer home-screen YouTube rows means fewer requests. |
 | Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
+
+### Power and USB drives
+
+The Pi 5 wants **5.1 V at up to 5 A**, which only its official 27 W supply
+(or another USB-C PD supply that offers 5 V / 5 A) provides. On anything
+else it does two things:
+
+- **It runs under-voltage.** The supply sags below about 4.8 V under load.
+  The Pi slows its CPU down, which shows up as stuttering audio and video,
+  and Kodi may show a lightning bolt.
+- **It limits all USB ports together to 600 mA.** Keyboards and remotes are
+  fine. A 2.5" USB hard drive needs about 1 A to spin up, so the port cuts it
+  off mid-start, again and again: its light flashes, it never shows up, and
+  every cut-off disturbs the other USB devices and the voltage too. A hub
+  without its own power adapter doesn't help; it draws from the same 600 mA.
+
+Chargers made for other devices are the usual cause. A Nintendo Switch
+charger, for example, gives 15 V to the Switch but only **1.5 A at 5 V**,
+which is what the Pi gets.
+
+**Check it** over SSH:
+
+```bash
+vcgencmd get_throttled            # throttled=0x0 is good; anything else = power problems since boot
+vcgencmd pmic_read_adc EXT5V_V    # should be about 5.1V, not 4.7–4.8V
+dmesg | grep -i -E "undervolt|over-current"   # repeated lines = not enough power
+```
+
+In `get_throttled`, `0x50000` means "under-voltage happened" and
+"throttling happened" since boot. `0x50005` means it's happening right now.
+
+**Fix it:**
+
+1. Use the **official 27 W supply**. The Pi recognises it and allows 1.6 A on
+   USB, enough for one portable hard drive plugged straight into a blue USB 3
+   port.
+2. For more drives, or drives that need more power (3.5" disks), use a
+   **USB hub with its own power adapter**, or drives with their own power
+   supply.
+3. **Don't** set `usb_max_current_enable=1` in `config.txt` to force the
+   higher USB limit on a weaker supply. It only removes the safety cap: the
+   drive then pulls more than the supply can give, which risks crashes and
+   corrupted files on the SD card and the drive.
 
 ### RetroPlayer / controllers
 

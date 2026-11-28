@@ -33,7 +33,7 @@ Follow the parts in this order. Each one assumes the previous one is done.
 | Item | Notes |
 |---|---|
 | Raspberry Pi 5, **4 GB or 8 GB** | 4 GB is plenty for Kodi alone. Get 8 GB if you'll also run Docker containers. |
-| Official 27 W USB-C power supply | Weaker supplies cause undervoltage warnings and limit USB power for controllers and drives. |
+| Official 27 W USB-C power supply (5.1 V / 5 A) | Don't use a phone, laptop or game-console charger. Many give little current at 5 V (a Nintendo Switch charger: 1.5 A). They cause undervoltage, slowdowns, choppy audio, and cap USB power at 600 mA, too little for a USB hard drive. See [06 · Power](06-maintenance-troubleshooting.md#power-and-usb-drives). |
 | Active Cooler or a case with a fan | The Pi 5 throttles under load without one, especially during emulation. |
 | microSD card, 32 GB+, A2 rated | Or an M.2 HAT + NVMe SSD for faster boot and more durable storage (optional). |
 | **Micro-HDMI → HDMI** cable | Use the HDMI0 port, the one closest to the USB-C power port. |
