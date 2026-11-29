@@ -548,6 +548,15 @@ nothing is unofficial, and nothing is blocked by country.
 | **Cartoons** | **Bluey TV** | Disney Jr.'s live *Bluey* full-episode marathon (`@disneyjr`, `"match": "Bluey"`). |
 | **Cartoons** | **Miraculous Ladybug TV** | Disney Channel Animation's 24/7 *Miraculous: Tales of Ladybug and Cat Noir* marathon (`"match": "Miraculous"`). |
 | **Cartoons** | **Big City Greens TV** | Disney Channel Animation's live *Big City Greens* full-episode marathon (`"match": "Big City Greens"`). |
+| **Cartoons** | **PAW Patrol TV** | PAW Patrol Official & Friends' non-stop episode streams (`@PAWPatrolOfficial`, `"match": "PAW Patrol"`, which leaves out its *Rubble & Crew* streams). |
+| **Cartoons** | **Foster's Home TV** | The *Foster's Home for Imaginary Friends* channel's live full-episode marathon (`@FostersHome4ImaginaryFriends`). Otherwise its newest full episode. |
+| **Cartoons** | **Adventure Time TV** | Cartoon Network's *Adventure Time* channel's live episode streams (`@AdventureTime`). |
+| **Cartoons** | **Regular Show TV** | Cartoon Network's *Regular Show* channel's live marathons (`@RegularShowCN`). |
+| **Cartoons** | **Dexter's Lab TV** | The official *Dexter's Laboratory* channel's live full-episode marathon (`@Official_DextersLaboratory`). |
+| **Cartoons** | **Powerpuff Girls TV** | The *Powerpuff Girls* channel's streams and uploads of the original 1998 series (`@ThePowerpuffGirls`, `"match": "Classic"`, which leaves out the 2016 reboot). |
+| **Cartoons** | **We Bare Bears TV** | The *We Bare Bears* channel's live marathons (`@WeBareBearsOfficial`, `"match": "We Bare Bears"`, which leaves out *We Baby Bears*). |
+| **Cartoons** | **Cow and Chicken TV** | Cartoon Cartoons' newest *Cow and Chicken* full episode (`@CartoonCartoons_Official`, `"match": "Cow and Chicken"`). There's no live *Cow and Chicken* marathon, so this plays one episode, not a stream. |
+| **Cartoons** | **Smiling Friends TV** | A *Smiling Friends* video from Adult Swim (`@adultswim`, `"match": "Smiling Friends"`). There's no live stream and no full episodes on YouTube, only clips and compilations. **Adult show (TV-MA).** |
 
 The guide shows **🔴 EN VIVO: …** (or **🔴 LIVE: …**) when a channel is on
 air. When you select a channel, it checks again, so a stream that started
@@ -585,7 +594,9 @@ with *Phineas* in its title:
 The same pattern gives you more channels: Gravity Falls TV is the same entry
 with `"match": "Gravity Falls"`, and Bluey TV uses `@disneyjr` with
 `"match": "Bluey"`. Any official channel's *Live* tab works: open it on
-YouTube, see which marathons are running, and match a word from the title. Details:
+YouTube, see which marathons are running, and match a word from the title.
+A show with its own channel (Adventure Time, Regular Show, Dexter's
+Laboratory…) needs no `match`: the channel's own live stream is the marathon. Details:
 [`scripts/grayjay/`](../scripts/grayjay/README.md#broadcasters-live-streams-eg-panamá).
 
 > **Good to know**

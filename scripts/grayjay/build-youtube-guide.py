@@ -226,7 +226,53 @@ def newest_upload(cid, with_streams=False, match=None):
                 }
         if best:
             return best
+    if match:
+        found = search_channel(cid, match)
+        if found:
+            return found
     raise err or ValueError("no uploads")
+
+
+def _seconds(length):
+    """'1:02:03' or '19:39' -> seconds; 0 if unknown (live, upcoming)."""
+    try:
+        s = 0
+        for part in length.split(":"):
+            s = s * 60 + int(part)
+        return s
+    except ValueError:
+        return 0
+
+
+def search_channel(cid, match):
+    """The top video for `match` from the channel's own search, or None. For a
+    show that a busy channel uploads too rarely to be in its RSS feed (only the
+    15 newest), e.g. Smiling Friends on Adult Swim. Shorts and live streams are
+    skipped. YouTube's search doesn't give an exact date, so "published" is
+    left empty."""
+    page = fetch("https://www.youtube.com/channel/%s/search?query=%s"
+                 % (cid, urllib.parse.quote(match))).decode("utf-8", "replace")
+    m = re.search(r"var ytInitialData\s*=\s*(\{.+?\});</script>", page)
+    data = json.loads(m.group(1)) if m else {}
+    for v in _walk(data, "videoRenderer"):
+        vid = v.get("videoId", "")
+        title = "".join(r.get("text", "") for r in (v.get("title") or {}).get("runs", []))
+        url = (((v.get("navigationEndpoint") or {}).get("commandMetadata") or {})
+               .get("webCommandMetadata") or {}).get("url", "")
+        if (not vid or "/shorts/" in url or match.lower() not in title.lower()
+                or _seconds((v.get("lengthText") or {}).get("simpleText", "")) < 60):
+            continue
+        desc = "".join(r.get("text", "") for s in v.get("detailedMetadataSnippets") or []
+                       for r in (s.get("snippetText") or {}).get("runs", []))
+        return {
+            "url": "https://www.youtube.com/watch?v=" + vid,
+            "title": title.strip(),
+            "published": "",
+            "thumb": "https://i.ytimg.com/vi/%s/hqdefault.jpg" % vid,
+            "desc": desc,
+            "live": False,
+        }
+    return None
 
 
 def xmltv_time(dt):
@@ -365,7 +411,9 @@ def main():
             # a past stream's title often still starts with 🔴; only live gets the dot
             title = video["title"].replace("🔴", "").strip()
             start, end, date = min(published, now), stop, published
-            desc = "Uploaded %s\n\n%s" % (published.strftime("%a %d %b %Y"), video["desc"][:1500])
+            desc = video["desc"][:1500]
+            if video["published"]:  # empty when found by search_channel
+                desc = "Uploaded %s\n\n%s" % (published.strftime("%a %d %b %Y"), desc)
         programmes.append(
             '  <programme start="%s" stop="%s" channel=%s><title>%s</title>'
             '<desc>%s</desc><date>%s</date>%s</programme>' % (

@@ -68,7 +68,8 @@ How it works:
 Many TV stations stream their newscasts, matches and events live on their
 own YouTube channels. List those channels in `/storage/iptv/youtube-channels.json`
 (start from [`youtube-channels.example.json`](youtube-channels.example.json),
-which has Telemetro, RPC Deportes, TVN, TVN Noticias, TVMax, ECO TV and SERTV)
+which has Telemetro, RPC Deportes, TVN, TVN Noticias, TVMax, ECO TV and SERTV,
+plus a **Cartoons** group of 14 show channels, from Bluey to Dexter's Lab)
 and each becomes a channel in its own group:
 
 - **Live now:** the guide shows "🔴 EN VIVO: …" and the channel plays the
@@ -87,7 +88,7 @@ Options in `youtube-channels.json`:
 
 | Key | Where | What |
 |---|---|---|
-| `match` | channel | Follow the live stream whose title contains this text, for YouTube channels running several at once. E.g. `"match": "Phineas"` on `@disneychannelanimation` makes a *Phineas and Ferb TV*. When none is live, it plays the newest upload with that text in its title. |
+| `match` | channel | Follow the live stream whose title contains this text, for YouTube channels running several at once. E.g. `"match": "Phineas"` on `@disneychannelanimation` makes a *Phineas and Ferb TV*. When none is live, it plays the newest upload with that text in its title. If none of the channel's 15 newest uploads has it (e.g. `"match": "Smiling Friends"` on `@adultswim`), it plays the top result for that text from the channel's own search. |
 | `logo` | channel | Logo URL. Default: the YouTube channel's avatar, or for `match` channels a thumbnail of the show. |
 | `live_label` | group | Label in the guide when live: `🔴 EN VIVO: …` by default, e.g. `"LIVE"` for English channels. |
 

@@ -20,7 +20,16 @@
         {"name": "Gravity Falls TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Gravity Falls"},
         {"name": "Bluey TV", "url": "https://www.youtube.com/@disneyjr", "match": "Bluey"},
         {"name": "Miraculous Ladybug TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Miraculous"},
-        {"name": "Big City Greens TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Big City Greens"}
+        {"name": "Big City Greens TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Big City Greens"},
+        {"name": "PAW Patrol TV", "url": "https://www.youtube.com/@PAWPatrolOfficial", "match": "PAW Patrol"},
+        {"name": "Foster's Home TV", "url": "https://www.youtube.com/@FostersHome4ImaginaryFriends"},
+        {"name": "Adventure Time TV", "url": "https://www.youtube.com/@AdventureTime"},
+        {"name": "Regular Show TV", "url": "https://www.youtube.com/@RegularShowCN"},
+        {"name": "Smiling Friends TV", "url": "https://www.youtube.com/@adultswim", "match": "Smiling Friends"},
+        {"name": "Cow and Chicken TV", "url": "https://www.youtube.com/@CartoonCartoons_Official", "match": "Cow and Chicken"},
+        {"name": "Dexter's Lab TV", "url": "https://www.youtube.com/@Official_DextersLaboratory"},
+        {"name": "Powerpuff Girls TV", "url": "https://www.youtube.com/@ThePowerpuffGirls", "match": "Classic"},
+        {"name": "We Bare Bears TV", "url": "https://www.youtube.com/@WeBareBearsOfficial", "match": "We Bare Bears"}
       ]
     }
   ]
