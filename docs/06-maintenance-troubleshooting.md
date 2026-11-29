@@ -41,6 +41,11 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| Phone app doesn't find *Living Room TV* | Phone on another network (guest Wi-Fi, mobile data), or announcing is off | Same Wi-Fi as the TV. *Settings → Services → General → Announce services to other systems* on. Or add the TV by hand: `192.168.1.3`, port `8080`. |
+| Phone app finds the TV but can't control it, or the web remote is blank | *Allow remote control from applications on other systems* or *via HTTP* is off | Turn both on ([02 · Phones and computers](02-pi5-libreelec.md#phones-and-computers)). On the Pi, `netstat -ltn` should show `0.0.0.0:9090` and `0.0.0.0:8080`. |
+| Web remote says "Can't reach the TV" | Phone on another network, the TV is off, or its address changed | Same Wi-Fi as the TV; check the address (*Settings → System information → Network*). Reserve it in the router ([02 · Phones and computers](02-pi5-libreelec.md#phones-and-computers)). |
+| Web remote looks old after you copied a new version | The browser kept the old files | Reload the page (pull down on a phone). A home-screen icon: close it fully and reopen. |
+| Web remote shows Chorus 2, or a row is missing | Web interface reset (e.g. after an update), or a channel group was renamed | *Settings → Services → Control → Web interface* → **Living Room TV remote**. For rows, match the names in `ROWS` at the top of `app.js` to the groups in Kodi. |
 | No picture / "no signal" | Wrong HDMI port | Use **HDMI0** (next to USB-C power). Try another cable. |
 | No picture after unplugging the power, or Kodi stuck in a low resolution | The micro-HDMI plug came loose (it sits next to the power plug), or the Pi booted while the TV was off, so Kodi only found fallback modes | Reseat the cable in HDMI0, then restart (power-cycle, or `systemctl restart kodi`). To stop it happening, save the TV's display data with `getedid create` ([02 · Step 9](02-pi5-libreelec.md#lock-in-your-tvs-display-data-recommended-for-a-fixed-setup)). Check with `cat /sys/class/drm/card1-HDMI-A-1/status`. |
 | Lightning bolt / undervoltage warning, choppy audio, slowdowns | Weak power supply or cable (e.g. a phone or Nintendo Switch charger) | Official 27 W supply. See [Power and USB drives](#power-and-usb-drives). |

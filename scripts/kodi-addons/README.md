@@ -1,13 +1,16 @@
-# Kodi add-ons for the home screen
+# Kodi add-ons for this setup
 
-Two small add-ons that make the first rows of the Home tab
-([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)). They're
-written for this setup and aren't in any Kodi repository.
+Small add-ons written for this setup; they aren't in any Kodi repository.
+Two make the first rows of the Home tab
+([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the third
+is the web remote for phones and computers
+([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)).
 
 | Add-on | Row | What it does |
 |---|---|---|
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | **Weather** (style *Banner*) | Current weather as one banner tile |
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
+| [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 
 ## Install
 
@@ -75,6 +78,42 @@ at the newest item instead of staying scrolled where it was.
 > did, asking for each channel's current programme, and that froze Kodi when
 > the row reloaded as playback stopped. Only selecting a channel uses JSON-RPC
 > (`Player.Open`).
+
+## Living Room TV web remote
+
+A web interface add-on: Kodi serves its files at `http://<TV>:8080` when it's
+chosen in *Settings → Services → Control → Web interface*. Install it as in
+[02 · The Living Room TV web remote](../../docs/02-pi5-libreelec.md#the-living-room-tv-web-remote).
+
+| File | What it is |
+|---|---|
+| `index.html`, `app.css` | The page: Now playing bar, Home / Remote / Send tabs, navy and rust theme |
+| `app.js` | Everything it does, through Kodi's JSON-RPC at `/jsonrpc` on the same address, so it needs no settings |
+| `manifest.json`, `icon.png`, `icon-192.png` | *Add to Home Screen* name and icons |
+
+How it works:
+
+- **Now playing** asks Kodi what's playing every 2 seconds (only while the
+  page is open and visible), and the volume every 10.
+- **Home rows** come from `ROWS` at the top of `app.js`: Continue watching
+  reads the Continue Watching add-on's folder (`Files.GetDirectory`), the rest
+  are Live TV channel groups by name (`PVR.GetChannels`). A group that doesn't
+  exist is skipped. Tapping a tile calls `Player.Open` with the channel.
+  Channel logos are fitted inside the tile; YouTube-based channels and
+  programme pictures fill it.
+- **Remote** sends `Input.*` (arrows, Select, Back, Home, ContextMenu, Info),
+  `GUI.ActivateWindow` (TV guide, channels) and `Input.SendText` for typing.
+- **Send** turns YouTube links (`youtu.be/…`, `watch?v=`, `/shorts/`,
+  `/live/`) into `plugin://plugin.video.youtube/play/?video_id=…` for the
+  official YouTube add-on, and plays other `http(s)` links directly. Recent
+  links stay in the browser (`localStorage`), not on the TV. Opening
+  `…:8080/?send=<link>` plays a link straight away.
+
+To change it, edit the files here and copy the folder again; no Kodi restart
+needed, just reload the page.
+
+> No password: anyone on your Wi-Fi can use it, same as the remote apps.
+> Never forward port 8080 on the router.
 
 ## Fix the YouTube add-on's home rows
 

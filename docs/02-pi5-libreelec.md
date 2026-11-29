@@ -186,13 +186,121 @@ together, like a streaming box.
 > setting, not CEC. The TV is sending sound to an external device. On LG:
 > *Settings → Sound → Sound Out → Use TV Speaker*.
 
-**Phone as a remote:**
+### Phones and computers
 
-1. *Settings → Services → Control*: enable **Allow remote control via HTTP**,
-   set a username/password, and enable **Allow remote control from applications
-   on other systems**.
-2. Install the official **Kore** app (Android) or a remote app such as Yatse/Official
-   Kodi Remote. Point it at `192.168.1.3`, port `8080`.
+Kodi can be controlled from any phone or computer on your home network:
+remote buttons, typing into search boxes with the phone's keyboard, browsing
+Live TV and add-ons, sending a YouTube video to the TV, and casting photos,
+music and videos to it.
+
+**1. Turn it on in Kodi**, under *Settings → Services*:
+
+| Where | Setting | Set to | Why |
+|---|---|---|---|
+| General | **Device name** | `Living Room TV` | The name phones show when they find the TV |
+| General | **Announce services to other systems** | On (default) | Apps find the TV without typing its address (Zeroconf) |
+| Control | **Allow remote control via HTTP** | On | The web remote and remote apps (port 8080) |
+| Control | **Require authentication** | Your choice (see below) | Username/password for the above |
+| Control | **Allow remote control from applications on other systems** | On | Phone apps send buttons and commands (ports 9090 and 9777) |
+| UPnP / DLNA | **Enable UPnP support**, **Allow remote control via UPnP** | On (default) | Casting from phone and computer apps |
+
+Kodi asks for confirmation on several of these ("Anyone who has access to the
+web interface will be able to completely control this application…"). Answer
+**Yes** with the TV remote.
+
+> **Password or not?** Without one, anyone on your home Wi-Fi can control the
+> TV. That's fine if visitors use a guest network; this setup runs without
+> one. Either way, **never forward these ports on your router**: they have no
+> encryption and aren't meant to be reachable from the Internet.
+
+<details>
+<summary>Advanced: set it over SSH</summary>
+
+Changing these through JSON-RPC (`Settings.SetSettingValue`) waits on the
+TV's confirmation dialogs, and the last one ("Active connections detected…
+stop the event server?") tends to cancel itself when answered remotely. With
+Kodi stopped, set them in its settings file instead:
+
+```bash
+ssh root@192.168.1.3 '
+  G=/storage/.kodi/userdata/guisettings.xml
+  systemctl stop kodi && cp $G $G.bak
+  for kv in webserver:true webserverauthentication:false esallinterfaces:true; do
+    sed -i "s|<setting id=\"services.${kv%%:*}\"[^>]*>[^<]*</setting>|<setting id=\"services.${kv%%:*}\">${kv#*:}</setting>|" $G
+  done
+  sed -i "s|<setting id=\"services.devicename\"[^>]*>[^<]*</setting>|<setting id=\"services.devicename\">Living Room TV</setting>|" $G
+  systemctl start kodi'
+```
+
+Check with `netstat -ltn` on the Pi: ports `8080` and `9090` should listen on
+`0.0.0.0` (all addresses), not `127.0.0.1`.
+</details>
+
+**2. Give the TV a fixed address.** Apps that remember the TV's address
+stop working if the router hands out a different one, so reserve
+**192.168.1.3** for the Pi in the router (see
+[00 · Plan your addresses](00-overview.md#plan-your-addresses)). Apps that find
+the TV by name adapt anyway.
+
+**3. Pick an app per device:**
+
+| Device | App | Notes |
+|---|---|---|
+| **Android** | **Kore, Official Remote for Kodi** (free), or **Yatse** (free, paid extras) | Finds *Living Room TV* on its own. Remote, phone keyboard, Live TV channels and guide, add-ons. |
+| **iPhone / iPad** | **Official Kodi Remote** (free) | If it doesn't find the TV, add it by hand: `192.168.1.3`, port `8080`, no username/password (or yours). |
+| **Any phone or computer** | A browser: **http://192.168.1.3:8080** | The **Living Room TV web remote** (below). Nothing to install; works on iPhone, Android and computers alike. |
+
+#### The Living Room TV web remote
+
+Kodi's web address shows whichever *web interface* add-on is selected. Kodi's
+own, Chorus 2, is a general music-and-library manager; this setup replaces it
+with a small phone-first remote made for this TV, in the same navy and rust
+theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/webinterface.livingroom/).
+
+| Part | What it does |
+|---|---|
+| **Now playing** (always at the top) | Channel or video with artwork, a LIVE badge, play/pause, stop and volume. For videos, a progress bar and back 10 s / forward 30 s; for live TV those two buttons become **CH−/CH+**. |
+| **Home** | Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is outlined. |
+| **Remote** | Arrows and OK, Back, Home, Options, Info, TV guide, Channels. **Type on the TV**: open a search box on the TV, type on the phone. On a computer, the keyboard's arrows, Enter and Backspace work too. |
+| **Send** | Paste a YouTube link (video, live, Shorts) or a direct video link and it plays on the TV. Keeps your last 8 links for *Play again*. |
+
+Install it (from the repo's `scripts/kodi-addons` folder on your computer):
+
+```bash
+scp -r webinterface.livingroom root@192.168.1.3:/storage/.kodi/addons/
+ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
+```
+
+Then on the TV, *Settings → Add-ons → My add-ons → Web interface*: open
+**Living Room TV remote** and **Enable** it (Kodi leaves add-ons copied in by
+hand switched off). Then *Settings → Services → Control → Web interface*:
+choose **Living Room TV remote**. Chorus 2 stays installed; pick it there to switch
+back.
+
+**Make it an app:** open the address on the phone, then *Share → Add to Home
+Screen* (iPhone, Safari) or *⋮ → Add to Home screen* (Android, Chrome). It
+gets its own icon and opens full screen. Each tab has its own address
+(`…:8080/#remote`, `#send`) if you want to bookmark one.
+
+> The rows are listed at the top of its `app.js` (`ROWS`), by the channel
+> group's name in Kodi. If you rename or add a group on the TV, edit the list
+> and copy the file to the Pi again.
+
+
+**4. Send things to the TV:**
+
+- **A YouTube video from any phone or computer:** in the YouTube app, *Share
+  → Copy link*, then paste it in the web remote's **Send** tab.
+- **Straight from the YouTube app (Android):** *Share → Kore*. Kore asks the official YouTube add-on
+  ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)) to
+  play it, which works even before you add API keys. Yatse does the same.
+- **A YouTube video from a computer:** the **Play to Kodi** browser extension
+  (Chrome/Firefox) sends the page you're on to the TV.
+- **Photos, music and videos stored on a device**, via UPnP/DLNA:
+  - Android: **BubbleUPnP** or **Web Video Caster** → *Living Room TV*.
+  - Windows: right-click a file → **Cast to Device** → *Living Room TV*.
+  - iPhone: a DLNA casting app. Kodi has an AirPlay setting, but on
+    LibreELEC it rarely works with current iOS, so don't count on it.
 
 ## Step 8: Updates
 
