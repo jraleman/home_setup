@@ -4,22 +4,35 @@ Small add-ons written for this setup; they aren't in any Kodi repository.
 Two make the first rows of the Home tab
 ([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the third
 is the web remote for phones and computers
-([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)).
+([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
+and the fourth gives that remote its TV power button.
 
 | Add-on | Row | What it does |
 |---|---|---|
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | **Weather** (style *Banner*) | Current weather as one banner tile |
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
+| [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 
 ## Install
 
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.weathertile plugin.video.continuewatching root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.weathertile plugin.video.continuewatching script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
+
+The power add-on is enabled like the others (*Program add-ons → TV Power
+(CEC)*), or over the network:
+
+```bash
+curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+  -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"script.livingroom.power","enabled":true}}'
+```
+
+It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
+adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
 Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Weather Tile**
 (Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
@@ -119,10 +132,50 @@ How it works:
   for 10 minutes) and searches it in the browser.
 - **Artwork** all goes through Kodi's image cache (`/image/image://…`),
   channel logos from other websites included: they load from the TV, and the
-  page can look at their pixels. Channel logos are fitted inside the tile, and
+  page can look at their pixels. Kodi sends these pictures **without a
+  `Content-Type`**, which Safari on iPhone won't show (other browsers guess),
+  so the page fetches each one, sets its type from its first bytes, and shows
+  it from a `blob:` URL. Only pictures on screen or close to it are fetched,
+  six at a time (an `IntersectionObserver`, instead of `loading="lazy"`); the
+  last 500 are kept. Tiles are `<button>`s, and Safari's engine (every iPhone
+  browser) gives buttons `align-items: flex-start`, so the tile says
+  `align-items: stretch` and its picture box is 16:9 from `padding-bottom`:
+  without that, the box was 0 px wide on iPhone and no picture showed. Channel logos are fitted inside the tile, and
   a logo that's mostly dark and see-through (black on navy would vanish) gets a
   light plate behind it, remembered in the browser. YouTube-based channels and
   programme pictures fill the tile.
+- **TV power** (the ⏻ button in the header) works like the power button on
+  the TV's remote: one tap turns the TV off if it's on, on if it's off. It runs
+  the [`script.livingroom.power`](script.livingroom.power/) add-on with
+  `Addons.ExecuteAddon` and `toggle`. Kodi's JSON-RPC has no CEC call, so the
+  add-on asks the TV for its power state over CEC (`cec-ctl
+  --give-device-power-status`, alongside Kodi's own CEC connection) and runs
+  Kodi's `CECStandby` or `CECActivateSource` (wakes the TV and switches it to
+  Kodi). It leaves the TV's state in the Home window property
+  `LivingRoom.TVPower`, which the page reads (`XBMC.GetInfoLabels`) to light
+  the button: orange with a green dot when the TV is on, dim when it's off,
+  pulsing while it switches. The page asks for the state once a minute
+  (`status`). Kodi keeps running while the TV is off, so the page keeps
+  working; with this setup's CEC settings, turning the TV off stops playback.
+  Without the add-on the button says it's missing.
+- **CC** on the compact now-playing bar (phones and tablets) opens the
+  subtitles menu in one tap, so it's within reach on every tab. It only shows
+  when what's playing has subtitles, and is orange while they're on.
+- **Menus** (subtitles, audio track) are one `<dialog>`: a sheet
+  from the bottom on phones, a popover by its button from 600 px wide. They
+  replace `<select>` lists, which can't be styled and open the system picker
+  wheel on iPhone. A menu redraws itself when the TV changes something (a new
+  subtitle track), only when it differs. Its box is sized by its content: with
+  `flex: 1` inside, Safari's engine (every iPhone browser) made it 0 px tall.
+- **Subtitle size and style** are Kodi's own settings (`Settings.SetSettingValue`),
+  so they apply to everything played on the TV and change on screen straight
+  away. Sizes: `subtitles.fontsize` 34 / 42 (Kodi's default) / 52 / 62.
+  Styles: *Classic* (white, black outline: Kodi's default), *Yellow*, *Boxed*
+  (`subtitles.backgroundtype` 2, a 75% black box) and *Shadow* (type 1). The
+  background type is set first: Kodi refuses changes to the colours that don't
+  go with the current background (they're hidden in its own settings too).
+  *Settings → Player → Subtitles* on the TV still has every option; a style
+  set up there that isn't one of these four shows with none ticked.
 - **Remote** sends `Input.*` (arrows, Select, Back, Home, ContextMenu, Info),
   `GUI.ActivateWindow` (TV guide, channels) and `Input.SendText`: with
   `done: false` while you type, so the TV's text box follows along, and

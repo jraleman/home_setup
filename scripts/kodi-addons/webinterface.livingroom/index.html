@@ -43,6 +43,8 @@
       <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="3"/><path d="m8 2.8 4 4.2 4-4.2"/></symbol>
       <symbol id="i-back10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4.2 8.4"/><path d="M4 3.8v4.7h4.7"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
       <symbol id="i-fwd30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9l2.4 2.3"/><path d="M20 3.8v4.7h-4.7"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">30</text></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.3" height="14" rx="1.3"/><rect x="13.7" y="5" width="4.3" height="14" rx="1.3"/></symbol>
       <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></symbol>
@@ -63,6 +65,7 @@
         <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
+      <button type="button" class="icon-btn power" id="power" aria-label="TV power" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
     </header>
 
     <div id="offline" class="banner" role="alert" hidden>
@@ -88,6 +91,7 @@
           <p class="now-sub" id="now-sub">Choose a channel or send a link.</p>
         </div>
         <button type="button" class="now-open" id="now-open" aria-label="More about what's playing" aria-expanded="false"></button>
+        <button type="button" class="icon-btn now-cc" id="now-cc" aria-haspopup="dialog" aria-expanded="false" aria-label="Subtitles" hidden><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg></button>
         <div class="now-bar" id="now-bar" hidden>
           <span class="t" id="t-pos"></span>
           <input type="range" class="range seek" id="seek" min="0" max="1000" step="1" value="0" aria-label="Position">
@@ -110,8 +114,8 @@
         </div>
         <div class="now-more x-only" hidden>
           <div class="pickers" id="pickers" hidden>
-            <label class="pick" id="pick-sub" hidden><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg><span class="sr">Subtitles</span><select id="sel-sub"></select></label>
-            <label class="pick" id="pick-audio" hidden><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg><span class="sr">Audio track</span><select id="sel-audio"></select></label>
+            <button type="button" class="pick" id="pick-sub" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg><span class="pick-val"></span></button>
+            <button type="button" class="pick" id="pick-audio" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg><span class="pick-val"></span></button>
           </div>
           <p class="now-next" id="now-next" hidden></p>
           <p class="now-queue" id="now-queue" hidden></p>
@@ -211,6 +215,18 @@
         <button type="submit" class="btn cord">Send</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Subtitles, audio track and TV power: a sheet on phones, a popover by
+       its button on bigger screens -->
+  <dialog id="menu" class="menu" aria-labelledby="menu-title">
+    <div class="menu-in">
+      <div class="menu-head">
+        <h2 id="menu-title"></h2>
+        <button type="button" class="icon-btn" id="menu-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="menu-body" id="menu-body"></div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -259,7 +259,8 @@ theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/we
 
 | Part | What it does |
 |---|---|
-| **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. |
+| **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
+| **TV power** (⏻, top right) | Works like the power button on the TV's remote: one tap turns the TV off if it's on (stopping what's playing), or on and over to Kodi if it's off. The button shows which: orange with a green dot when the TV is on, dim when it's off. Over HDMI-CEC; needs the small [TV Power add-on](../scripts/kodi-addons/README.md#install). Kodi stays on, so the page keeps working while the TV is off. |
 | **Home** | **Find a channel** searches every channel by name (accents optional: *panama* finds *Panamá*). Below it, Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is marked *On now*. |
 | **Remote** | Arrows (hold one to keep going) and OK, or a **swipe pad** instead: swipe to move, tap for OK, hold for Options. Back, Home, Options, Info, TV guide, Channels. **Type on the TV**: what you type shows up on the TV as you go. When the TV opens its own keyboard (a search box, a sign-in), the phone's keyboard **pops up by itself**. On a computer, the keyboard works too: arrows, Enter, Backspace, Space to pause, + and − for volume, M to mute. |
 | **Send** | Paste a YouTube link (video, live, Shorts) or a direct video link and it plays on the TV, or **Add to queue** while a video is on. Keeps your last 12 links, with their titles, for *Play again*. **Show a message on the TV** puts a note on screen for 10 seconds. |
@@ -275,13 +276,14 @@ checks the TV every 2 seconds.
 Install it (from the repo's `scripts/kodi-addons` folder on your computer):
 
 ```bash
-scp -r webinterface.livingroom root@192.168.1.3:/storage/.kodi/addons/
+scp -r webinterface.livingroom script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
 Then on the TV, *Settings → Add-ons → My add-ons → Web interface*: open
-**Living Room TV remote** and **Enable** it (Kodi leaves add-ons copied in by
-hand switched off). Then *Settings → Services → Control → Web interface*:
+**Living Room TV remote** and **Enable** it; do the same for *Program
+add-ons → **TV Power (CEC)***, for the power button (Kodi leaves add-ons
+copied in by hand switched off). Then *Settings → Services → Control → Web interface*:
 choose **Living Room TV remote**. Chorus 2 stays installed; pick it there to switch
 back.
 

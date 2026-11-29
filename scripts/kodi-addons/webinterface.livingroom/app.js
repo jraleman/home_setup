@@ -73,6 +73,70 @@ function imageUrl(u) {
   return "image/" + encodeURIComponent(u);
 }
 
+// Kodi sends its cached pictures without a Content-Type, and Safari on iPhone
+// won't show an image like that (other browsers guess). So each picture is
+// fetched here, given its type from its first bytes, and shown from a blob:
+// URL. Only pictures on screen, or about to be, are fetched, a few at a time,
+// so a long row doesn't queue up a hundred requests to the TV.
+const PIC_MAX = 500;                 // blob URLs kept, oldest dropped first
+const pics = new Map();              // Kodi image URL -> Promise of a blob: URL
+const picQueue = [];
+let picBusy = 0;
+function picType(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(12, buf.byteLength));
+  const ascii = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (b[0] === 0x89 && ascii(1, "PNG")) return "image/png";
+  if (ascii(0, "GIF8")) return "image/gif";
+  if (ascii(0, "RIFF") && ascii(8, "WEBP")) return "image/webp";
+  if (ascii(0, "<svg") || ascii(0, "<?xml")) return "image/svg+xml";
+  return "image/jpeg";
+}
+function pumpPics() {
+  while (picBusy < 6 && picQueue.length) {
+    const job = picQueue.shift();
+    picBusy++;
+    fetch(job.src)
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+      .then((buf) => URL.createObjectURL(new Blob([buf], { type: picType(buf) })))
+      .then(job.resolve, job.reject)
+      .finally(() => { picBusy--; pumpPics(); });
+  }
+}
+function fetchPic(src) {
+  let p = pics.get(src);
+  if (p) { pics.delete(src); pics.set(src, p); return p; }     // most recent last
+  p = new Promise((resolve, reject) => picQueue.push({ src, resolve, reject }));
+  p.catch(() => pics.delete(src));                             // try again next time
+  pics.set(src, p);
+  pumpPics();
+  if (pics.size > PIC_MAX) {
+    const [old, oldP] = pics.entries().next().value;
+    pics.delete(old);
+    oldP.then((u) => URL.revokeObjectURL(u), () => {});
+  }
+  return p;
+}
+// <img> elements wait here until they're near the screen (rows scroll sideways,
+// so the margin reaches further left and right).
+const picSeen = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    picSeen.unobserve(e.target);
+    loadPic(e.target);
+  }
+}, { rootMargin: "300px 600px" });
+function loadPic(img) {
+  const src = img.dataset.pic;
+  fetchPic(src).then(
+    (u) => { if (img.dataset.pic === src) img.src = u; },
+    () => { if (img.dataset.pic === src) img.dispatchEvent(new Event("error")); });
+}
+function showPic(img, url) {       // url: a picture's own address, or image://…
+  img.dataset.pic = imageUrl(url);
+  picSeen.observe(img);
+}
+
 // Logos come in every colour, and a black one vanishes on navy. Look at each
 // logo once: mostly see-through and dark gets a light plate behind it. A logo
 // with its own background (a JPEG, a coloured box) stays on navy.
@@ -217,7 +281,11 @@ function setSheet(open) {
     $("#now-open").focus({ preventScroll: true });
   }
 }
-window.addEventListener("popstate", () => { if (sheetOpen) { sheetOpen = false; morph(applyFull); } });
+window.addEventListener("popstate", () => {
+  const m = $("#menu");                          // a menu opened from the sheet goes with it
+  if (m.open) m.close();
+  if (sheetOpen) { sheetOpen = false; morph(applyFull); }
+});
 $("#now-open").addEventListener("click", () => setSheet(true));
 $("#now-close").addEventListener("click", () => setSheet(false));
 wide.addEventListener("change", () => {
@@ -326,6 +394,7 @@ function setNowArt(item) {
   const now = $("#now"), art = $("#now-art"), img = $("#now-img");
   delete art.dataset.plate;
   if (!url) {
+    delete img.dataset.pic;
     img.hidden = true; img.removeAttribute("src");
     now.style.removeProperty("--art");
     art.classList.remove("is-logo");
@@ -338,10 +407,19 @@ function setNowArt(item) {
   const logo = item.type === "channel" && !/ytimg\.com/i.test(plain) && (!a.thumb || a.thumb === a.icon);
   art.classList.toggle("is-logo", logo);
   now.classList.toggle("no-glow", logo);
-  img.hidden = false;
-  if (img.getAttribute("src") !== src) img.src = src;
-  if (logo) plate(img, art, url);
-  now.style.setProperty("--art", `url("${src}")`);
+  if (img.dataset.pic === src) { if (logo) plate(img, art, url); return; }
+  img.dataset.pic = src;
+  fetchPic(src).then((u) => {
+    if (img.dataset.pic !== src) return;        // something else started meanwhile
+    img.src = u;
+    img.hidden = false;
+    if (logo) plate(img, art, url);
+    now.style.setProperty("--art", `url("${u}")`);
+  }, () => {
+    if (img.dataset.pic !== src) return;
+    img.hidden = true; img.removeAttribute("src");
+    now.style.removeProperty("--art");
+  });
 }
 
 function renderIdle() {
@@ -355,6 +433,7 @@ function renderIdle() {
   setText("#now-sub", "Choose a channel or send a link.");
   setMeta("", false);
   const img = $("#now-img");
+  delete img.dataset.pic;
   img.hidden = true; img.removeAttribute("src");
   now.style.removeProperty("--art");
   $("#now-art").classList.remove("is-logo");
@@ -473,45 +552,120 @@ $("#plot-more").addEventListener("click", () => {
   $("#plot-more").setAttribute("aria-expanded", String(open));
 });
 
-// subtitles and audio tracks
+// subtitles and audio tracks: a button each, which opens a menu
+const tracks = { subs: [], sub: null, auds: [], aud: null };   // sub/aud: the index that's on
 function renderStreams(props) {
-  const subs = props.subtitles || [], auds = props.audiostreams || [];
+  const name = (s, kind) => cleanLabel(s.name) || langName(s.language) || `${kind} ${s.index + 1}`;
+  tracks.subs = (props.subtitles || []).map((s) => ({ index: s.index, name: name(s, "Subtitles") }));
+  tracks.sub = props.subtitleenabled && props.currentsubtitle ? props.currentsubtitle.index : null;
+  tracks.auds = (props.audiostreams || []).map((a) => ({ index: a.index, name: name(a, "Audio") }));
+  tracks.aud = props.currentaudiostream ? props.currentaudiostream.index : null;
+  renderPickers();
+}
+function renderPickers() {
+  const { subs, auds } = tracks;
   $("#pick-sub").hidden = !subs.length;
   $("#pick-audio").hidden = auds.length < 2;
   $("#pickers").hidden = !subs.length && auds.length < 2;
-  if (subs.length) {
-    fillSelect($("#sel-sub"), [["off", "Subtitles off"], ...subs.map((s) => [String(s.index), streamName(s, "Subtitles")])],
-      props.subtitleenabled && props.currentsubtitle ? String(props.currentsubtitle.index) : "off");
-  }
-  if (auds.length > 1) {
-    fillSelect($("#sel-audio"), auds.map((a) => [String(a.index), streamName(a, "Audio")]),
-      props.currentaudiostream ? String(props.currentaudiostream.index) : "0");
-  }
+  const sub = subs.find((s) => s.index === tracks.sub), aud = auds.find((a) => a.index === tracks.aud) || auds[0];
+  setPick($("#pick-sub"), "Subtitles", sub ? sub.name : "Off");
+  setPick($("#pick-audio"), "Audio track", aud ? aud.name : "");
+  // the CC button on the compact player: only when there are subtitles to pick
+  const cc = $("#now-cc");
+  cc.hidden = !subs.length;
+  $("#now").classList.toggle("has-cc", !!subs.length);
+  cc.dataset.on = String(!!sub);
+  cc.setAttribute("aria-label", "Subtitles: " + (sub ? sub.name : "Off"));
   moreEmpty();
+  refreshMenu();
 }
-function streamName(s, kind) { return cleanLabel(s.name) || langName(s.language) || `${kind} ${s.index + 1}`; }
-function fillSelect(sel, options, value) {
-  const sig = JSON.stringify(options);
-  if (sel.dataset.sig !== sig) {
-    sel.replaceChildren(...options.map(([v, label]) => { const o = el("option", null, label); o.value = v; return o; }));
-    sel.dataset.sig = sig;
-  }
-  if (document.activeElement !== sel) sel.value = value;
+function setPick(b, kind, value) {
+  setText($(".pick-val", b), value);
+  b.setAttribute("aria-label", `${kind}: ${value}`);
 }
-$("#sel-sub").addEventListener("change", (e) => {
-  const p = np.player, v = e.target.value;
-  if (!p) return;
-  safe(() => rpc("Player.SetSubtitle", v === "off"
-    ? { playerid: p.playerid, subtitle: "off" }
-    : { playerid: p.playerid, subtitle: +v, enable: true }));
-  soon(pollNow, 400);
-});
-$("#sel-audio").addEventListener("change", (e) => {
+function setSub(index) {          // a track's index, or null for off
   const p = np.player;
   if (!p) return;
-  safe(() => rpc("Player.SetAudioStream", { playerid: p.playerid, stream: +e.target.value }));
+  tracks.sub = index;
+  renderPickers();
+  safe(() => rpc("Player.SetSubtitle", index == null
+    ? { playerid: p.playerid, subtitle: "off" }
+    : { playerid: p.playerid, subtitle: index, enable: true }));
   soon(pollNow, 400);
-});
+}
+function setAudio(index) {
+  const p = np.player;
+  if (!p) return;
+  tracks.aud = index;
+  renderPickers();
+  safe(() => rpc("Player.SetAudioStream", { playerid: p.playerid, stream: index }));
+  soon(pollNow, 400);
+}
+
+// How subtitles look: Kodi's own subtitle settings, so they apply to everything
+// played on the TV, and straight away. The background type goes first: Kodi
+// only lets you change the colours that go with the background in use.
+const SUB_SIZES = [
+  { id: "s", label: "Small", size: 34, px: 14 },
+  { id: "m", label: "Medium", size: 42, px: 17 },    // Kodi's default
+  { id: "l", label: "Large", size: 52, px: 21 },
+  { id: "xl", label: "Extra large", size: 62, px: 25 },
+];
+const SUB_YELLOW = "FFFFE14D";
+const SUB_LOOKS = [
+  { id: "classic", label: "Classic", set: [["subtitles.backgroundtype", 0], ["subtitles.colorpick", "FFFFFFFF"],
+      ["subtitles.bordercolorpick", "FF000000"], ["subtitles.bordersize", 25]] },
+  { id: "yellow", label: "Yellow", set: [["subtitles.backgroundtype", 0], ["subtitles.colorpick", SUB_YELLOW],
+      ["subtitles.bordercolorpick", "FF000000"], ["subtitles.bordersize", 25]] },
+  { id: "box", label: "Boxed", set: [["subtitles.backgroundtype", 2], ["subtitles.colorpick", "FFFFFFFF"],
+      ["subtitles.bgcolorpick", "FF000000"], ["subtitles.bgopacity", 75]] },
+  { id: "shadow", label: "Shadow", set: [["subtitles.backgroundtype", 1], ["subtitles.colorpick", "FFFFFFFF"],
+      ["subtitles.bordercolorpick", "FF000000"], ["subtitles.bordersize", 8], ["subtitles.shadowcolor", "FF000000"],
+      ["subtitles.shadowopacity", 100], ["subtitles.shadowsize", 30]] },
+];
+const subLook = { size: null, look: null };
+async function loadSubLook() {
+  const get = (setting) => rpc("Settings.GetSettingValue", { setting }).then((r) => r.value);
+  const r = await safe(() => Promise.all(["subtitles.fontsize", "subtitles.backgroundtype", "subtitles.colorpick"].map(get)), true);
+  if (!r) return;
+  const [size, bg, color] = r, c = String(color).toUpperCase();
+  subLook.size = size;
+  subLook.look = bg === 2 || bg === 3 ? "box" : bg === 1 ? "shadow"
+    : c === "FFFFFFFF" ? "classic" : c === SUB_YELLOW ? "yellow" : null;   // null: set up some other way on the TV
+  refreshMenu();
+}
+async function setSubLook(apply, changes) {
+  apply();
+  refreshMenu();
+  for (const [setting, value] of changes) {
+    if (await safe(() => rpc("Settings.SetSettingValue", { setting, value })) === null) { loadSubLook(); return; }
+  }
+}
+
+function subMenu() {
+  if (!tracks.subs.length) return null;
+  return { title: "Subtitles", sections: [
+    { type: "list", label: "Subtitle track", items: [
+      { label: "Off", checked: tracks.sub == null, act: () => setSub(null) },
+      ...tracks.subs.map((s) => ({ label: s.name, checked: s.index === tracks.sub, act: () => setSub(s.index) })),
+    ] },
+    { type: "sizes", title: "Size", items: SUB_SIZES.map((z) => ({
+      label: z.label, px: z.px, checked: subLook.size === z.size,
+      act: () => setSubLook(() => (subLook.size = z.size), [["subtitles.fontsize", z.size]]) })) },
+    { type: "looks", title: "Style", items: SUB_LOOKS.map((l) => ({
+      id: l.id, label: l.label, checked: subLook.look === l.id,
+      act: () => setSubLook(() => (subLook.look = l.id), l.set) })),
+      note: "Size and style change on the TV straight away, for everything you watch." },
+  ] };
+}
+function audioMenu() {
+  if (tracks.auds.length < 2) return null;
+  return { title: "Audio track", sections: [{ type: "list", label: "Audio track", items: tracks.auds.map((a) => ({
+    label: a.name, checked: a.index === (tracks.aud ?? tracks.auds[0].index), act: () => setAudio(a.index) })) }] };
+}
+$("#pick-sub").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, subMenu); loadSubLook(); });
+$("#now-cc").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, subMenu); loadSubLook(); });
+$("#pick-audio").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, audioMenu); });
 
 // the queue (Kodi's video playlist)
 async function refreshQueue() {
@@ -658,6 +812,157 @@ function holdRepeat(btn, fire) {
 }
 $$("#volume [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
 
+// ---- menus: subtitles, audio track ---------------------------------------
+// One <dialog> for all of them: a sheet from the bottom on phones, a popover by
+// its button on bigger screens. (A <select> can't be styled, and on iPhone it
+// opens the system's picker wheel.) A menu is described by a function that
+// returns { title, sections }, so it can be redrawn when the TV changes
+// something, e.g. a new subtitle track; it's only redrawn when it differs.
+const menu = $("#menu"), menuBody = $("#menu-body");
+const popover = matchMedia("(min-width: 600px)");
+let menuNow = null;                 // { trigger, build, sig }
+function openMenu(trigger, build) {
+  const m = build();
+  if (!m) return;
+  if (menu.open) menu.close();
+  menuNow = { trigger, build, sig: "" };
+  drawMenu(m);
+  trigger.setAttribute("aria-expanded", "true");
+  menu.classList.toggle("is-pop", popover.matches);
+  menu.showModal();
+  placeMenu();
+  const first = $('[aria-checked="true"]', menuBody) || $("button", menuBody);
+  if (first) first.focus({ preventScroll: true });
+}
+function refreshMenu() {
+  if (!menuNow || !menu.open) return;
+  const m = menuNow.build();
+  if (!m) { menu.close(); return; }
+  const btns = $$("button", menuBody), at = btns.indexOf(document.activeElement);
+  if (!drawMenu(m)) return;
+  if (at >= 0) { const b = $$("button", menuBody)[at]; if (b) b.focus({ preventScroll: true }); }
+  placeMenu();
+}
+function drawMenu(m) {
+  const sig = JSON.stringify(m);          // the actions aren't in it, just what shows
+  if (sig === menuNow.sig) return false;
+  menuNow.sig = sig;
+  setText("#menu-title", m.title);
+  menuBody.replaceChildren(...m.sections.map(menuSection));
+  return true;
+}
+function menuSection(s) {
+  const sec = el("section", "menu-sec");
+  if (s.title) sec.append(el("h3", null, s.title));
+  const box = el("div", { list: "opts", sizes: "sizes", looks: "looks" }[s.type]);
+  box.setAttribute("role", "radiogroup");
+  box.setAttribute("aria-label", s.title || s.label || "");
+  for (const it of s.items) {
+    const b = el("button");
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(!!it.checked));
+    if (s.type === "list") {
+      b.className = "opt";
+      const check = icon("check");
+      check.classList.add("check");
+      b.append(el("span", "opt-text", it.label), check);
+    } else if (s.type === "sizes") {
+      const aa = el("span", null, "Aa");
+      aa.style.fontSize = it.px + "px";
+      b.setAttribute("aria-label", it.label);
+      b.title = it.label;
+      b.append(aa);
+    } else {                                     // looks: a little video frame with a subtitle on it
+      b.className = "look look-" + it.id;
+      const scene = el("span", "scene");
+      scene.append(el("span", "line", "Hello there!"));
+      b.append(scene, el("span", "look-name", it.label));
+    }
+    b.addEventListener("click", () => { buzz(); it.act(); });
+    box.append(b);
+  }
+  sec.append(box);
+  if (s.note) sec.append(el("p", "menu-note", s.note));
+  return sec;
+}
+function placeMenu() {
+  if (!menu.open || !menuNow) return;
+  if (!menu.classList.contains("is-pop")) { menu.style.left = menu.style.top = ""; return; }
+  const r = menuNow.trigger.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 8, edge = 10;
+  // line up with the button's nearer edge; open below it, or above when there's more room there
+  let left = r.left + r.width / 2 > innerWidth / 2 ? r.right - w : r.left;
+  left = Math.min(Math.max(edge, left), innerWidth - w - edge);
+  const below = innerHeight - r.bottom - gap - edge, above = r.top - gap - edge;
+  const top = h <= below || below >= above ? Math.min(r.bottom + gap, innerHeight - h - edge) : Math.max(edge, r.top - gap - h);
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+}
+menu.addEventListener("close", () => {
+  if (menuNow) menuNow.trigger.setAttribute("aria-expanded", "false");
+  menuNow = null;
+});
+menu.addEventListener("click", (e) => { if (e.target === menu) menu.close(); });   // outside the menu
+$("#menu-close").addEventListener("click", () => menu.close());
+// arrows move between the choices in a group, as in a radio group
+menu.addEventListener("keydown", (e) => {
+  const group = e.target.closest && e.target.closest('[role="radiogroup"]');
+  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (!group || !d) return;
+  e.preventDefault();
+  const btns = $$("button", group), i = btns.indexOf(e.target);
+  btns[(i + d + btns.length) % btns.length].focus();
+});
+document.addEventListener("scroll", () => soon(placeMenu, 0), { capture: true, passive: true });
+popover.addEventListener("change", () => { if (menu.open) menu.close(); });
+
+// TV power: one tap, like the power button on the TV's remote, over HDMI-CEC.
+// Kodi's JSON-RPC can't do CEC, so the small script.livingroom.power add-on
+// does it (Addons.ExecuteAddon). It also asks the TV whether it's on and leaves
+// the answer in a Home window property, which the button shows. Kodi itself
+// stays on, so this page keeps working while the TV is off.
+const POWER_ADDON = "script.livingroom.power";
+const POWER_PROP = "Window(Home).Property(LivingRoom.TVPower)";
+let tvPower = "", powerTimers = [];
+function setPower(state) {
+  tvPower = state || "";
+  const b = $("#power"), on = tvPower === "on" || tvPower === "to-on";
+  b.dataset.state = tvPower || "unknown";
+  b.setAttribute("aria-label", !tvPower ? "TV power" : tvPower.startsWith("to-")
+    ? (on ? "The TV is turning on" : "The TV is turning off")
+    : (on ? "The TV is on. Turn it off" : "The TV is off. Turn it on"));
+  b.title = b.getAttribute("aria-label");
+}
+async function readPower() {
+  const r = await safe(() => rpc("XBMC.GetInfoLabels", { labels: [POWER_PROP] }), true);
+  if (r) setPower(r[POWER_PROP]);
+}
+// ask the TV (the add-on writes the answer a moment later), then read it
+async function askPower() {
+  if (document.hidden) return;
+  const ok = await safe(() => rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: ["status"] }), true);
+  if (ok !== null) setTimeout(readPower, 1500);
+}
+async function togglePower() {
+  buzz();
+  const was = tvPower;
+  try {
+    await rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: ["toggle"] });
+  } catch (e) {
+    if (!(e instanceof TypeError)) {              // offline: the banner already says so
+      toast(/invalid params/i.test(e.message) ? "The TV Power add-on isn't installed on the TV" : e.message);
+    }
+    return;
+  }
+  if (was === "on") { setPower("to-standby"); toast("Turning the TV off…"); }
+  else if (was === "standby") { setPower("to-on"); toast("Turning the TV on…"); }
+  else toast("Pressing the TV's power button…");
+  // the add-on records where the TV ends up once it has switched
+  powerTimers.forEach(clearTimeout);
+  powerTimers = [2500, 6000, 11000, 16000].map((ms) => setTimeout(readPower, ms));
+}
+$("#power").addEventListener("click", togglePower);
+
 // ---- home rows -----------------------------------------------------------------
 let groups = null, rowsAt = 0, rowsBusy = false;
 
@@ -759,12 +1064,11 @@ function tileEl(t) {
   if (t.art) {
     const img = el("img");
     img.alt = "";
-    img.loading = "lazy";
     img.decoding = "async";
-    img.addEventListener("error", () => { img.remove(); art.classList.add("is-missing"); }, { once: true });
-    img.src = imageUrl(t.art);
+    img.addEventListener("error", () => { picSeen.unobserve(img); img.remove(); art.classList.add("is-missing"); }, { once: true });
     if (!t.cover) plate(img, art, t.art);
     art.append(img);
+    showPic(img, t.art);
   } else art.classList.add("is-missing");
   const bar = el("div", "bar");
   art.append(bar);
@@ -974,6 +1278,7 @@ $("#kbd-close").addEventListener("click", () => kbd.close());
 
 // A computer's keyboard drives the TV whenever the remote is on screen.
 document.addEventListener("keydown", (e) => {
+  if (menu.open) return;                         // the menu handles its own keys (Escape closes it)
   if (e.key === "Escape" && sheetOpen) { e.preventDefault(); setSheet(false); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat && e.key === " ") return;
   if (kbd.open || sheetOpen || !(wide.matches || shell.dataset.tab === "remote")) return;
@@ -1059,10 +1364,9 @@ function renderRecent() {
     if (r.id) {
       const img = el("img");
       img.alt = "";
-      img.loading = "lazy";
-      img.addEventListener("error", () => img.replaceWith(icon("link")), { once: true });
-      img.src = imageUrl(`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`);
+      img.addEventListener("error", () => { picSeen.unobserve(img); img.replaceWith(icon("link")); }, { once: true });
       thumb.append(img);
+      showPic(img, `https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`);
     } else thumb.append(icon("link"));
     text.append(el("span", "recent-title", linkName(r)), el("span", "recent-url", prettyUrl(r.url)));
     const again = el("button", "icon-btn play"), rm = el("button", "icon-btn");
@@ -1155,6 +1459,9 @@ function init() {
   setInterval(clock, 15000);
   loadInfo();
   setInterval(loadInfo, 15 * 60000);
+  readPower();
+  askPower();
+  setInterval(askPower, 60000);
   $("#retry").addEventListener("click", () => { pollNow(); pollVolume(); loadRows(true); connectWs(); });
   const shared = new URLSearchParams(location.search).get("send");    // ?send=<link>
   if (shared) {
@@ -1177,6 +1484,7 @@ function init() {
     if (document.hidden) return;
     pollNow();
     pollVolume();
+    askPower();
     connectWs();
     if (shell.dataset.tab !== "send" || wide.matches) loadRows(true);
   });
