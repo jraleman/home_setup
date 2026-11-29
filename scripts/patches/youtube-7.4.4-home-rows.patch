@@ -1,0 +1,12 @@
+--- a/resources/lib/youtube_plugin/kodion/context/xbmc/xbmc_context.py	2026-11-29 08:16:56.070522975 -0700
++++ b/resources/lib/youtube_plugin/kodion/context/xbmc/xbmc_context.py	2026-11-29 08:16:56.327179241 -0700
+@@ -512,6 +512,9 @@
+         pass  # implement from abstract
+ 
+     def is_plugin_path(self, uri, uri_path='', partial=False):
++        if not isinstance(uri, str):
++            # home-screen rows have no current folder (Kodi returns False)
++            return False
+         if isinstance(uri_path, (list, tuple)):
+             if partial:
+                 paths = [self.create_uri(path).rstrip('/') for path in uri_path]

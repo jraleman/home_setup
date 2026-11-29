@@ -482,8 +482,8 @@ With hundreds of channels, a short list of the ones you watch helps:
 - **Favourites by category (this setup):** list the channels you watch in
   `/storage/iptv/favourites.json`, by category. The guide builder puts them
   in groups like **★ Sports** and **★ Entertainment**, as channels 1, 2, 3…
-  in your order, and they become rows on the **My Channels** tab
-  ([02 · Step 10](02-pi5-libreelec.md#the-my-channels-tab)). Details:
+  in your order, and they become rows on the **Home** tab
+  ([02 · Step 10](02-pi5-libreelec.md#the-home-tab)). Details:
   [`scripts/iptv-guide/`](../scripts/iptv-guide/README.md#favourite-channel-groups-optional).
   Take out channels that stop working, so the rows stay clean.
 - **Favourites group by hand:** *TV → Channels*, press **Left** to open the

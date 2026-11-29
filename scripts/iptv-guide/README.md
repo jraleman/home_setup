@@ -72,8 +72,8 @@ free and official, and US-only: outside the US most of it won't play.
 
 ## Favourite channel groups (optional)
 
-To get groups like **★ Sports** and **★ Entertainment** (the rows of the
-**My Channels** tab), list your favourite channels in
+To get groups like **★ Sports** and **★ Entertainment** (channel rows on
+the **Home** tab), list your favourite channels in
 `/storage/iptv/favourites.json` (start from
 [`favourites.example.json`](favourites.example.json)). Each rebuild then:
 
@@ -114,8 +114,8 @@ systemctl start iptv-guide.service   # rebuild now
 systemctl restart kodi               # or wait for the daily 05:00 refresh
 ```
 
-Each group can be a row in Arctic Fuse 2, as on the **My Channels** tab
-([02 · Step 10](../../docs/02-pi5-libreelec.md#the-my-channels-tab)). Its
+Each group can be a row in Arctic Fuse 2, as on the **Home** tab
+([02 · Step 10](../../docs/02-pi5-libreelec.md#the-home-tab)). Its
 widget path is `pvr://channels/tv/%E2%98%85%20Sports@1/` (the group name
 URL-encoded, `@1` for the first IPTV Simple configuration).
 

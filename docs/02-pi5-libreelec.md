@@ -289,8 +289,9 @@ repository, which then keeps it updated. The same author's **Arctic Horizon
 
 ### Prepare your Favourites
 
-The **My Channels** item below opens Kodi's Favourites screen when you press
-it, so add what you want there first:
+Pressing the **Home** item opens Kodi's Favourites screen, and the skin's
+**Options** panel (bottom of the side menu) has a **Favourites** button too.
+Add what you want there:
 
 - **YouTube**: the official add-on, signed in with your account
   ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
@@ -298,23 +299,16 @@ it, so add what you want there first:
   menu (long-press OK, or **C**) → Add to favourites*.
 - **IPTV channels**: on any channel, *context menu → Add to favourites*.
 
-Without API keys, use Grayjay instead
-([03 · C4](03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
-add its **Youtube** source home, **Subscriptions** and **On Deck** to
-favourites the same way, and rename them in the Favourites screen (*context
-menu → Rename*).
-
 ### Set up the home menu
 
 This is the menu used in this setup, top to bottom:
 
 | # | Menu item | Opens | Rows on the home screen |
 |---|---|---|---|
-| 1 | **Home** | Kodi's Favourites screen | A Google TV-style "For you" page, see below |
-| 2 | **My Channels** | Kodi's Favourites screen | Your channels by category: Entertainment, Cartoons, Sports, Panamá, Home & Food, Nature & Learning, Reality, LGBTQ+ (see *The My Channels tab*) |
-| 3 | **Live TV** | The TV guide | Last played channels |
-| 4 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
-| 5 | **Movies** | The movie library | In progress, top rated, … |
+| 1 | **Home** | Kodi's Favourites screen | Weather, Continue watching, your channels by category, YouTube (see *The Home tab*) |
+| 2 | **Live TV** | The TV guide | Last played channels |
+| 3 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
+| 4 | **Movies** | The movie library | In progress, top rated, … |
 
 There's no Search item: the skin has search built in at the top of the
 screen.
@@ -324,10 +318,8 @@ it: *Settings → Skin settings → Customise shortcuts → Widgets*. This opens
 menu editor ("Edit categories and widgets"), where you can:
 
 1. **Add** an item **Home** with the rows below (see *The Home tab*).
-2. **Add** an item **My Channels** (action: *Favourites*; rename it to
-   `My Channels`), with the rows in *The My Channels tab* below.
-3. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
-4. **Move** items into the order above, and **delete** *Discover* (the
+2. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
+3. **Move** items into the order above, and **delete** *Discover* (the
    Search hub, which the built-in search replaces), *TV Shows* and *Music*.
 
 Leaving the editor rebuilds the home screen. Rows take a few seconds to fill
@@ -336,43 +328,12 @@ the first time.
 ### The Home tab
 
 The first menu item gathers everything in one place, like Google TV's
-"For you" page. A **spotlight** banner of trending movies sits at the top,
-with these rows under it:
+"For you" page:
 
-| Row | Widget source (choose in the editor) | Style |
-|---|---|---|
-| **Continue watching** | *Add-ons → YouTube → History* | Landscape |
-| **Recent channels** | *TV → Channels*, sorted by *last played* | Landscape |
-| **YouTube** | *Add-ons → YouTube → Recommendations* | Landscape |
-| **Subscriptions** | *Add-ons → YouTube → My Subscriptions* | Landscape |
-| **Trending movies** | *Add-ons → TMDb Helper → Trending → Movies (this week)* | Poster |
-| **Trending shows** | *Add-ons → TMDb Helper → Trending → TV shows (this week)* | Poster |
-| **Your favourites** | *Favourites* | Square |
-
-- **Spotlight:** in the editor, set the item's *spotlight* to the same TMDb
-  Helper trending movies list.
-- **Rows that start empty:** *Continue watching* fills once you stop a
-  YouTube video partway through. *YouTube* and *Subscriptions* need you
-  signed in ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
-- **Using Grayjay instead** (no API keys): pick *Grayjay → On Deck*,
-  *Grayjay → Youtube* and *Grayjay → Subscriptions* for the three YouTube
-  rows. Grayjay's Subscriptions fill once you subscribe to channels (context
-  menu on a video → **Subscribe**).
-- **Trending rows are for browsing:** TMDb Helper shows what's popular, with
-  trailers and cast, but can only *play* titles you have, e.g. in your NAS or
-  Jellyfin library.
-- **Library rows** (In progress movies, recently added) live on the *Movies*
-  item. Add them to Home too once your library has content.
-- **Broken channel logos:** free channel lists include some dead logo links.
-  Those channels just show without a logo.
-
-### The My Channels tab
-
-The second menu item collects the TV channels you actually watch, one row per
-category, like Google TV's channel rows:
-
-| Row | Widget source | Style | Where the channels come from |
+| Row | Widget source | Style | What it shows |
 |---|---|---|---|
+| **Weather** | *Add-ons → Weather Tile* | Banner | A banner with the current weather (see below) |
+| **Continue watching** | *Add-ons → Continue Watching* | Landscape | Channels you watched and videos you didn't finish, newest first (see below) |
 | **Entertainment** | *TV → Channels → group* `★ Entertainment` | Landscape | Your favourite IPTV channels ([03 · D3](03-media-sources.md#d3-organise-the-channels)): ION, Paramount Network, The Walking Dead Universe, Law & Order, Comedy Central |
 | **Cartoons** | *TV → Channels → group* `Cartoons` | Landscape | Live cartoon marathons from YouTube ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
 | **Sports** | *TV → Channels → group* `★ Sports` | Landscape | Your favourite IPTV channels |
@@ -381,23 +342,52 @@ category, like Google TV's channel rows:
 | **Nature & Learning** | *TV → Channels → group* `★ Nature & Learning` | Landscape | PBS (KQED's live broadcast) and PBS Nature |
 | **Reality** | *TV → Channels → group* `★ Reality` | Landscape | Pluto TV's 24/7 show channels: Hell's Kitchen, Love Island, Ink Master, Survivor, Big Brother, The Amazing Race, The Challenge, Bar Rescue |
 | **LGBTQ+** | *TV → Channels → group* `★ LGBTQ+` | Landscape | Logo (RuPaul's Drag Race), Pride, Revry (Queer as Folk), Real Housewives Vault, Project Runway, America's Next Top Model |
+| **YouTube** | *Add-ons → YouTube → Recommendations* | Landscape | Your YouTube home (needs sign-in, [03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)) |
+| **Subscriptions** | *Add-ons → YouTube → My Subscriptions* | Landscape | New videos from channels you follow (needs sign-in) |
 
-The tab is channels only. Apps such as YouTube are on the Home tab's rows and
-in the Favourites screen.
-
-- **Tiles show what's on:** a channel row shows the current programme's
-  artwork from the TV guide, e.g. a cartoon's thumbnail with its LIVE badge,
-  or tonight's newscast, and falls back to the channel logo. The bar under a
-  tile is how far into that programme it is.
+- **Channel tiles show what's on:** a channel row shows the current
+  programme's artwork from the TV guide, e.g. a cartoon's thumbnail with its
+  LIVE badge, and falls back to the channel logo. The bar under a tile is how
+  far into that programme it is.
 - **Row titles without ★:** the groups keep their ★ in Live TV, where it
-  marks them as yours; on this tab the row title is just the category. Set
-  it with *Rename* on the row in the editor.
-- **Order:** change it with *Move* in the editor.
+  marks them as yours; on Home the row title is just the category. Set it
+  with *Rename* on the row in the editor. Change the order with *Move*.
 - **Keeping it tidy:** a channel that stops working (unofficial streams come
   and go) is best taken out of `favourites.json`, so it leaves the row and the
   channel number list. See [03 · D3](03-media-sources.md#d3-organise-the-channels).
-- **Pressing the item** opens Kodi's Favourites screen, which also has
-  YouTube for quick access.
+- **No Search, Recent channels or trending rows:** search is built into the
+  skin, Continue watching includes recent channels, and TMDb Helper's
+  trending lists can only play titles you own.
+- **Library rows** (In progress movies, recently added) live on the *Movies*
+  item. Add them to Home too once your library has content.
+
+#### The Weather and Continue watching add-ons
+
+Two small add-ons in this repository make the first two rows. They're not in
+any Kodi repository, so install them by copying:
+
+| Add-on | What it does |
+|---|---|
+| **Weather Tile** (`plugin.program.weathertile`) | Draws a banner from the weather Kodi already has (your weather add-on, e.g. Open-Meteo): condition icon, temperature, conditions, today's high/low, "feels like" and location, in the theme's navy and rust. Pressing **OK** on it opens the forecast. It redraws whenever Home loads. |
+| **Continue Watching** (`plugin.video.continuewatching`) | Like Google TV's row: TV channels you watched (Kodi's own last-watched times), the YouTube-based Live TV channels (recorded by Grayjay's play-latest patch, since Kodi doesn't record those), and videos you started but didn't finish in Grayjay, newest first. Selecting a channel tunes it; a video resumes. A small background service refreshes the row a few seconds after playback stops. |
+
+```bash
+cd scripts/kodi-addons
+scp -r plugin.program.weathertile plugin.video.continuewatching root@192.168.1.3:/storage/.kodi/addons/
+ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
+```
+
+Then enable both in *Settings → Add-ons → My add-ons* (Program add-ons →
+**Weather Tile**, Video add-ons → **Continue Watching** → **Enable**), and add
+the two rows in the editor with the styles above. Details:
+[`scripts/kodi-addons/`](../scripts/kodi-addons/README.md).
+
+> **The YouTube rows need a small fix.** The official YouTube add-on (7.4.4)
+> crashes when its folders are used as home-screen rows ("'bool' object has
+> no attribute 'startswith'" in the log), so *YouTube* and *Subscriptions*
+> stay empty. A two-line guard fixes it; see
+> [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#fix-the-youtube-add-ons-home-rows).
+> A YouTube add-on update undoes it: run the command again.
 
 ### Look and feel
 
@@ -493,16 +483,16 @@ entries like these:
 
 ```json
 {
-    "label": "My Channels",
-    "icon": "special://skin/extras/icons/favourites.png",
+    "label": "Home",
+    "icon": "special://skin/extras/icons/house.png",
     "path": "ActivateWindow(favouritesbrowser)",
     "target": "",
     "widgets": [
+        {"label": "Weather", "path": "plugin://plugin.program.weathertile/",
+         "widget_style": "Banner", "target": "videos", "guid": "guid-5a1e0c01"},
         {"label": "Cartoons", "path": "pvr://channels/tv/Cartoons@2/",
-         "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c01"},
-        {"label": "Sports", "path": "pvr://channels/tv/%E2%98%85%20Sports@1/",
          "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c03"},
-        {"label": "Panamá", "path": "pvr://channels/tv/Panam%C3%A1@2/",
+        {"label": "Sports", "path": "pvr://channels/tv/%E2%98%85%20Sports@1/",
          "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c04"}
     ],
     "guid": "guid-5a1e0c02"
@@ -519,22 +509,20 @@ configuration's client ID; `sqlite3 /storage/.kodi/userdata/Database/TV46.db
 For Games, use label `$LOCALIZE[15016]`, icon `gamepad.png`, path
 `ActivateWindow(games)` and widget path `sources://games/` (target `games`).
 
-The Home item uses these paths:
+The Home item's other rows use these paths:
 
 | Row | `path` | `target` |
 |---|---|---|
-| Continue watching | `plugin://plugin.video.youtube/kodion/playback_history/` | `videos` |
-| Recent channels | `pvr://channels/tv/*?view=lastplayed` | `tvguide` |
+| Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | `videos` |
 | YouTube | `plugin://plugin.video.youtube/special/recommendations/` | `videos` |
 | Subscriptions | `plugin://plugin.video.youtube/special/my_subscriptions/` | `videos` |
-| Trending movies / shows | `plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=movie&widget=true` (or `tmdb_type=tv`) | `videos` |
-| Your favourites | `favourites://` | `videos` |
 
-The spotlight is set on the item itself with `spotlight_label`,
-`spotlight_path` (the trending movies path), `spotlight_icon` and
-`spotlight_target` (`videos`). With Grayjay instead, the three YouTube rows
-are `plugin://plugin.video.grayjay/?action=on_deck`, `?action=home&source=<id>`
-and `?action=sub_feed`. The source ID is the `id` in Grayjay's installed
+The `?reload=$INFO[…]` part makes Kodi reload the row whenever the Continue
+Watching service changes that value (after playback stops); without it the
+row would stay as it was when Home first loaded. With Grayjay instead of the
+YouTube add-on, the two YouTube rows are
+`plugin://plugin.video.grayjay/?action=home&source=<id>` and
+`?action=sub_feed`. The source ID is the `id` in Grayjay's installed
 `config.json`; for its official Youtube source it's
 `35ae969a-a7db-11ed-afa1-0242ac120002`.
 Each `guid` must be new and unique (`guid-` plus 8 hex digits). Then make the

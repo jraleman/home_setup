@@ -1,8 +1,8 @@
 diff --git a/resources/lib/router.py b/resources/lib/router.py
-index 1bad91c..a0e8e38 100644
+index 1bad91c..2943ecc 100644
 --- a/resources/lib/router.py
 +++ b/resources/lib/router.py
-@@ -995,6 +995,121 @@ class Router(object):
+@@ -995,6 +995,151 @@ class Router(object):
                  best, best_h = s.get("url"), h
          return best
  
@@ -61,6 +61,35 @@ index 1bad91c..a0e8e38 100644
 +                "channel": vd.get("author", ""), "live": True,
 +                "thumb": "https://i.ytimg.com/vi/%s/hqdefault_live.jpg" % vd["videoId"]}
 +
++    @staticmethod
++    def _note_recent_channel(key):
++        """Record that this Live TV channel was just watched. Kodi doesn't (the
++        channel's playback is handed to a video), so a "Continue watching"
++        row reads <profile>/recent_channels.json: {Live TV channel name: time}.
++        The name comes from latest.json, written by the guide builder."""
++        import json
++        import os
++        import time
++        from .kodiutils import profile_path
++        try:
++            with open(os.path.join(profile_path(), "latest.json")) as f:
++                name = (json.load(f).get(key) or {}).get("channel")
++            if not name:
++                return
++            path = os.path.join(profile_path(), "recent_channels.json")
++            try:
++                with open(path) as f:
++                    recent = json.load(f)
++            except (OSError, ValueError):
++                recent = {}
++            recent[name] = time.time()
++            tmp = path + ".tmp"
++            with open(tmp, "w") as f:
++                json.dump(recent, f)
++            os.replace(tmp, path)
++        except Exception as exc:
++            log("play_latest: could not note recent channel: %s" % exc, "warning")
++
 +    def action_play_latest(self):
 +        """Play a channel's newest upload. Gives a TV-guide playlist one fixed
 +        URL per channel. The video comes from <profile>/latest.json
@@ -100,6 +129,7 @@ index 1bad91c..a0e8e38 100644
 +            self.args["url"] = video["url"]
 +            self.action_play()
 +            return
++        self._note_recent_channel(channel_url + ("#" + match if match else ""))
 +        # Started from Live TV: cancel the channel playback and play the video
 +        # as a normal video instead, so the seek bar, resume points and watch
 +        # history work (Kodi times Live TV against the guide entry).

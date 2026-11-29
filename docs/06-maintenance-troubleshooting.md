@@ -65,6 +65,9 @@ A good habit: keep at least one copy **off** both Pis (NAS or laptop).
 | YouTube signs you out about once a week | The Google Cloud consent screen is still in *Testing* | Publish it (*OAuth consent screen → Publish app*), then sign in again. |
 | YouTube suddenly lists nothing, "quota exceeded" in the log | Your keys' free daily allowance is used up | Wait until the next day (Pacific time). Fewer home-screen YouTube rows means fewer requests. |
 | Custom skin background shows black or barely visible | The *Background style* blurs it (TMDb Helper makes a small blurred copy), or the copy is stale after changing the setting over SSH | *Skin settings → Background style → Fanart (Performance)*, or re-pick the image in *Customise window background* ([02 · Look and feel](02-pi5-libreelec.md#look-and-feel)). |
+| Home's *YouTube* / *Subscriptions* rows empty, log shows `'bool' object has no attribute 'startswith'` | YouTube add-on 7.4.4 bug with home-screen rows | Apply the two-line fix in [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#fix-the-youtube-add-ons-home-rows) (again after each YouTube add-on update). *Subscriptions* also needs sign-in. |
+| *Continue watching* doesn't show a channel or video you just watched | The Continue Watching add-on or its service isn't running, or the row's path lacks `?reload=$INFO[…]` | Check the add-on is enabled (*My add-ons → Video add-ons*), then restart Kodi. Row path: see [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#install). |
+| Weather banner says "Weather not loaded yet" | No weather add-on set, or not fetched yet | *Settings → Services → Weather* → pick a service (e.g. Open-Meteo) and a location. The banner updates next time Home loads. |
 | Arctic Fuse 2 row stays empty | Add-on folder slow or failing | Open the same folder directly. If it's empty there too, the add-on is the problem, not the skin. |
 
 ### Power and USB drives
