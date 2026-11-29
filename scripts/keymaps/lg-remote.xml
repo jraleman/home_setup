@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Button layout for an LG standard remote used over HDMI-CEC (SIMPLINK).
+
+  Buttons the TV passes to Kodi: arrows, OK, Back, red/green/yellow/blue,
+  Play, Pause, Rewind (skipminus), Fast-forward (skipplus), CH+ (pageplus),
+  CH- (pageminus). Stop, numbers, Info, Guide, Settings and Home are kept by
+  the TV, so this layout makes the colour buttons do that work.
+
+  Install: copy to /storage/.kodi/userdata/keymaps/ and run
+  kodi-send -a "Action(reloadkeymaps)". Delete the file to go back to defaults.
+-->
+<keymap>
+  <!-- Menus, everywhere -->
+  <global>
+    <remote>
+      <red>ContextMenu</red>                       <!-- options menu -->
+      <green>ActivateWindow(home)</green>          <!-- Home -->
+      <yellow>ActivateWindow(TVGuide)</yellow>     <!-- TV guide -->
+      <blue>Info</blue>                            <!-- info -->
+    </remote>
+  </global>
+
+  <!-- Watching a video (films, YouTube, Grayjay) -->
+  <FullscreenVideo>
+    <remote>
+      <back>Stop</back>                            <!-- no Stop button on the remote -->
+      <play>PlayPause</play>
+      <pause>PlayPause</pause>
+      <skipminus>Seek(-10)</skipminus>             <!-- rewind: back 10 s -->
+      <skipplus>Seek(30)</skipplus>                <!-- fast-forward: ahead 30 s -->
+      <red>ActivateWindow(OSDSubtitleSettings)</red>
+      <yellow>ActivateWindow(OSDAudioSettings)</yellow>
+      <blue>Info</blue>
+    </remote>
+  </FullscreenVideo>
+
+  <!-- Watching Live TV -->
+  <FullscreenLiveTV>
+    <remote>
+      <back>Stop</back>
+      <play>PlayPause</play>
+      <pause>PlayPause</pause>
+      <pageplus>ChannelUp</pageplus>               <!-- CH+ -->
+      <pageminus>ChannelDown</pageminus>           <!-- CH- -->
+      <skipminus>ActivateWindow(PVROSDChannels)</skipminus>  <!-- channel list... -->
+      <skipplus>ActivateWindow(PVROSDChannels)</skipplus>
+      <red>ActivateWindow(PVROSDChannels)</red>    <!-- channel list overlay -->
+      <yellow>ActivateWindow(PVROSDGuide)</yellow> <!-- guide overlay -->
+      <blue>Info</blue>
+    </remote>
+  </FullscreenLiveTV>
+
+  <!-- Channel list overlay while watching: rewind / fast-forward switch the
+       group (e.g. ★ Sports -> ★ Entertainment -> ★ Kids). Pick a channel with
+       OK, and CH+/CH- then stay within that group. -->
+  <PVROSDChannels>
+    <remote>
+      <skipminus>PreviousChannelGroup</skipminus>
+      <skipplus>NextChannelGroup</skipplus>
+    </remote>
+  </PVROSDChannels>
+</keymap>

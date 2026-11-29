@@ -1,0 +1,27 @@
+{
+  "groups": [
+    {
+      "name": "Panamá",
+      "channels": [
+        {"name": "Telemetro", "url": "https://www.youtube.com/@TelemetroPa"},
+        {"name": "RPC Deportes", "url": "https://www.youtube.com/@DeportesRPC"},
+        {"name": "TVN", "url": "https://www.youtube.com/@TVNPanamaYT"},
+        {"name": "TVN Noticias", "url": "https://www.youtube.com/@TVNNoticiasYT"},
+        {"name": "TVMax", "url": "https://www.youtube.com/@TVMAXPANAMAYT"},
+        {"name": "ECO TV", "url": "https://www.youtube.com/@ECOtvPanama"},
+        {"name": "SERTV", "url": "https://www.youtube.com/@sertvpanama"}
+      ]
+    },
+    {
+      "name": "Cartoons",
+      "live_label": "LIVE",
+      "channels": [
+        {"name": "Phineas and Ferb TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Phineas"},
+        {"name": "Gravity Falls TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Gravity Falls"},
+        {"name": "Bluey TV", "url": "https://www.youtube.com/@disneyjr", "match": "Bluey"},
+        {"name": "Miraculous Ladybug TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Miraculous"},
+        {"name": "Big City Greens TV", "url": "https://www.youtube.com/@disneychannelanimation", "match": "Big City Greens"}
+      ]
+    }
+  ]
+}

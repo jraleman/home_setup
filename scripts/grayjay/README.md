@@ -6,7 +6,7 @@ Two helpers for the grayjay-kodi add-on
 | File | Runs on | What |
 |---|---|---|
 | `pair-grayjay.sh` | your computer | Pairs the TV with the Grayjay app and copies the app's subscriptions to the TV |
-| `build-youtube-guide.py` + `youtube-guide.service` / `.timer` | the Pi, hourly | Turns those subscriptions into a **YouTube** channel group in Live TV |
+| `build-youtube-guide.py` + `youtube-guide.service` / `.timer` | the Pi, every 15 min | Turns those subscriptions into a **YouTube** channel group in Live TV, plus broadcasters' YouTube live streams (e.g. a **Panamá** group) |
 
 Grayjay has no accounts. Your subscriptions live in the app on each device,
 and devices exchange them directly over your home network. The Kodi add-on
@@ -61,7 +61,40 @@ How it works:
   The URL never changes, so Kodi keeps the channel's number, favourites and
   history while the video behind it changes.
 - A second IPTV Simple Client playlist ("instance") reads the two files and
-  re-reads them every 60 minutes. The timer rebuilds them every hour.
+  re-reads them every 15 minutes. The timer rebuilds them every 15 minutes.
+
+### Broadcasters' live streams (e.g. Panamá)
+
+Many TV stations stream their newscasts, matches and events live on their
+own YouTube channels. List those channels in `/storage/iptv/youtube-channels.json`
+(start from [`youtube-channels.example.json`](youtube-channels.example.json),
+which has Telemetro, RPC Deportes, TVN, TVN Noticias, TVMax, ECO TV and SERTV)
+and each becomes a channel in its own group:
+
+- **Live now:** the guide shows "🔴 EN VIVO: …" and the channel plays the
+  live stream. The add-on also checks when you press play, so a stream that
+  started after the last rebuild still plays live.
+- **Not live:** it plays the most recent broadcast (past streams count).
+
+These are the stations' official YouTube channels, so nothing is
+location-blocked or unofficial. A channel is only as "live" as its YouTube
+schedule: most stream newscasts and events, not 24/7.
+
+Don't use emoji such as flags in group names: Kodi misreads the playlist's
+text encoding and shows the name garbled. `★` and accents are fine.
+
+Options in `youtube-channels.json`:
+
+| Key | Where | What |
+|---|---|---|
+| `match` | channel | Follow the live stream whose title contains this text, for YouTube channels running several at once. E.g. `"match": "Phineas"` on `@disneychannelanimation` makes a *Phineas and Ferb TV*. When none is live, it plays the newest upload with that text in its title. |
+| `logo` | channel | Logo URL. Default: the YouTube channel's avatar, or for `match` channels a thumbnail of the show. |
+| `live_label` | group | Label in the guide when live: `🔴 EN VIVO: …` by default, e.g. `"LIVE"` for English channels. |
+
+**Live streams play through the official YouTube add-on** when it's installed
+and enabled (no API keys needed for this). Some live streams, Disney's
+marathons among them, don't open through Grayjay. Grayjay is still used for
+everything else, and for live streams when the YouTube add-on isn't there.
 
 Needs: grayjay-kodi installed with all three patches, and IPTV Simple Client
 ([03 · D1](../../docs/03-media-sources.md#d1-install-and-add-a-playlist)).
@@ -71,14 +104,15 @@ Needs: grayjay-kodi installed with all three patches, and IPTV Simple Client
 From this folder on your computer:
 
 ```bash
-scp build-youtube-guide.py youtube-guide.service youtube-guide.timer root@192.168.1.3:/storage/
+scp build-youtube-guide.py youtube-guide.service youtube-guide.timer youtube-channels.example.json root@192.168.1.3:/storage/
 ssh root@192.168.1.3 '
   mkdir -p /storage/iptv /storage/.config/system.d
   mv /storage/build-youtube-guide.py /storage/iptv/
+  mv /storage/youtube-channels.example.json /storage/iptv/youtube-channels.json   # optional
   mv /storage/youtube-guide.service /storage/youtube-guide.timer /storage/.config/system.d/
   systemctl daemon-reload
   systemctl start youtube-guide.service        # first run, a few seconds
-  systemctl enable --now youtube-guide.timer   # then hourly
+  systemctl enable --now youtube-guide.timer   # then every 15 minutes
 '
 ```
 
@@ -92,7 +126,7 @@ Add-ons → My add-ons → PVR clients → PVR IPTV Simple Client → Configure 
 | General | Location | Local path (include local network) |
 | General | M3U playlist path | `/storage/iptv/youtube.m3u` |
 | General | Cache M3U at local storage | Off |
-| General | Refresh mode / interval | Repeated refresh / 60 |
+| General | Refresh mode / interval | Repeated refresh / 15 |
 | EPG | Location | Local path (include local network) |
 | EPG | XMLTV path | `/storage/iptv/youtube-guide.xml` |
 | EPG | Cache XMLTV at local storage | Off |
@@ -112,7 +146,7 @@ ssh root@192.168.1.3 '
     <setting id="m3uPath">/storage/iptv/youtube.m3u</setting>
     <setting id="m3uCache">false</setting>
     <setting id="m3uRefreshMode">1</setting>
-    <setting id="m3uRefreshIntervalMins">60</setting>
+    <setting id="m3uRefreshIntervalMins">15</setting>
     <setting id="epgPathType">0</setting>
     <setting id="epgPath">/storage/iptv/youtube-guide.xml</setting>
     <setting id="epgCache">false</setting>
@@ -132,6 +166,6 @@ systemctl start youtube-guide.service              # rebuild now
 systemctl list-timers youtube-guide.timer          # next scheduled run
 ```
 
-New subscriptions show up in Live TV after the next rebuild plus IPTV Simple's
-next re-read, so up to two hours. Restarting Kodi after a rebuild is
-immediate.
+New subscriptions and channels show up in Live TV within about 30 minutes
+(the next rebuild plus IPTV Simple's next re-read). Restarting Kodi after a
+rebuild is immediate.

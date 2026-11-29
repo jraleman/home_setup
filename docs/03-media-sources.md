@@ -494,7 +494,7 @@ group next to the others:
   description, thumbnail). Shorts are left out.
 - Selecting the channel plays that video as a normal video, with a seek bar,
   resume points and watch history.
-- It updates every hour.
+- It updates every 15 minutes.
 
 [`scripts/grayjay/`](../scripts/grayjay/README.md#youtube-channels-in-live-tv)
 does this. A script on the Pi reads Grayjay's subscriptions and gets each
@@ -505,21 +505,85 @@ IPTV Simple Client configuration reads the result.
 
 1. Install grayjay-kodi **with the play-latest patch** (all three patches in
    C4).
-2. Copy the script and its hourly timer to the Pi and run it once:
+2. Copy the script and its timer (every 15 minutes) to the Pi and run it once:
    [install commands](../scripts/grayjay/README.md#install-on-the-pi).
 3. Add a second IPTV Simple Client configuration: *My add-ons → PVR clients →
    PVR IPTV Simple Client → Configure → **Add add-on configuration***:
    - **General → Instance name:** `YouTube (Grayjay)`
    - **General → Location:** *Local path (include local network)*
    - **General → M3U playlist path:** `/storage/iptv/youtube.m3u`
-   - **General → Refresh mode:** *Repeated refresh*, **Refresh interval:** `60`
+   - **General → Refresh mode:** *Repeated refresh*, **Refresh interval:** `15`
    - **EPG → Location:** *Local path (include local network)*
    - **EPG → XMLTV path:** `/storage/iptv/youtube-guide.xml`
 4. Restart Kodi. *TV → Channels*, press **Left** → group **YouTube**.
 
-New subscriptions appear within two hours, or straight away after a rebuild
-(`systemctl start youtube-guide.service`) and a Kodi restart. Starting a video
-takes 10–20 seconds while Grayjay loads it.
+New subscriptions appear within about 30 minutes, or straight away after a
+rebuild (`systemctl start youtube-guide.service`) and a Kodi restart. Starting
+a video takes 10–20 seconds while Grayjay loads it.
+
+### D5. Live channels from YouTube (Panamá, cartoon channels)
+
+Many broadcasters stream live on their **own YouTube channels**: newscasts,
+matches and events, and some kids' channels run non-stop episode marathons.
+The same setup as D4 turns them into Live TV channels that play whatever is
+live right now. Because these are the broadcasters' official channels,
+nothing is unofficial, and nothing is blocked by country.
+
+| Group | Channel | What it plays |
+|---|---|---|
+| **Panamá** | Telemetro, RPC Deportes, TVN, TVN Noticias, TVMax, ECO TV, SERTV | Each station's YouTube live stream (newscasts, LPF matches, national events). When it isn't live, its latest broadcast. |
+| **Cartoons** | **Phineas and Ferb TV** | Disney Channel Animation's live *Phineas and Ferb* full-episode marathon. When none is running, its newest Phineas and Ferb video. |
+| **Cartoons** | **Gravity Falls TV** | The same channel's live *Gravity Falls* marathon (`"match": "Gravity Falls"`). |
+| **Cartoons** | **Bluey TV** | Disney Jr.'s live *Bluey* full-episode marathon (`@disneyjr`, `"match": "Bluey"`). |
+| **Cartoons** | **Miraculous Ladybug TV** | Disney Channel Animation's 24/7 *Miraculous: Tales of Ladybug and Cat Noir* marathon (`"match": "Miraculous"`). |
+| **Cartoons** | **Big City Greens TV** | Disney Channel Animation's live *Big City Greens* full-episode marathon (`"match": "Big City Greens"`). |
+
+The guide shows **🔴 EN VIVO: …** (or **🔴 LIVE: …**) when a channel is on
+air. When you select a channel, it checks again, so a stream that started
+after the last 15-minute update still plays live.
+
+**Set it up** (after D4):
+
+1. Copy the channel list to the Pi:
+   ```bash
+   scp scripts/grayjay/youtube-channels.example.json root@192.168.1.3:/storage/iptv/youtube-channels.json
+   ssh root@192.168.1.3 systemctl start youtube-guide.service
+   ```
+2. Install the official **YouTube** add-on and leave it enabled
+   ([C5](#c5-youtube-with-sign-in-official-add-on)). It plays the live
+   streams, even before you add API keys. Grayjay can't open some of them,
+   such as Disney's marathons.
+3. Restart Kodi. The groups **Panamá** and **Cartoons** appear in *TV →
+   Channels* (press **Left** for the groups).
+
+**How a channel picks its stream:** each entry in `youtube-channels.json`
+names a YouTube channel. Normally the Live TV channel plays whatever that
+YouTube channel has live. Disney Channel Animation runs several marathons at
+once (Phineas and Ferb, Gravity Falls, Big City Greens, Miraculous…), so
+Phineas and Ferb TV also has `"match": "Phineas"`, which picks the live stream
+with *Phineas* in its title:
+
+```json
+{"name": "Cartoons", "live_label": "LIVE", "channels": [
+  {"name": "Phineas and Ferb TV",
+   "url": "https://www.youtube.com/@disneychannelanimation",
+   "match": "Phineas"}
+]}
+```
+
+The same pattern gives you more channels: Gravity Falls TV is the same entry
+with `"match": "Gravity Falls"`, and Bluey TV uses `@disneyjr` with
+`"match": "Bluey"`. Any official channel's *Live* tab works: open it on
+YouTube, see which marathons are running, and match a word from the title. Details:
+[`scripts/grayjay/`](../scripts/grayjay/README.md#broadcasters-live-streams-eg-panamá).
+
+> **Good to know**
+> - A channel is only "live" while its YouTube stream runs. Newscasts and
+>   matches have schedules; Disney's marathons run for days or weeks, then
+>   get replaced by new ones, which `match` finds automatically.
+> - Starting a live channel takes about 30–40 seconds (it looks up the live
+>   stream first).
+> - Don't put emoji such as flags in group names: Kodi garbles them.
 
 ---
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Rebuild the YouTube channels in Live TV from Grayjay subscriptions
+Description=Rebuild the YouTube channels in Live TV (subscriptions and live channels)
 Wants=network-online.target
 After=network-online.target
 

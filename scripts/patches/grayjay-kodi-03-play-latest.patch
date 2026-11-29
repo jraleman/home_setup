@@ -1,11 +1,66 @@
 diff --git a/resources/lib/router.py b/resources/lib/router.py
-index 1bad91c..9abd016 100644
+index 1bad91c..a0e8e38 100644
 --- a/resources/lib/router.py
 +++ b/resources/lib/router.py
-@@ -995,6 +995,54 @@ class Router(object):
+@@ -995,6 +995,121 @@ class Router(object):
                  best, best_h = s.get("url"), h
          return best
  
++    @staticmethod
++    def _youtube_live(channel_url, match=""):
++        """The YouTube channel's live stream if it's on air, else None (no API
++        key). Normally from the player data on the channel's /live page. With
++        `match`, the live stream on its Live tab whose title contains it, for
++        channels running several marathons at once."""
++        import re
++        import json
++        import urllib.request
++        if "youtube.com" not in channel_url:
++            return None
++        req = urllib.request.Request(
++            channel_url.rstrip("/") + ("/streams" if match else "/live"),
++            headers={"User-Agent": "Mozilla/5.0 (X11; Linux aarch64)", "Cookie": "SOCS=CAI"})
++        try:
++            with urllib.request.urlopen(req, timeout=8) as r:
++                page = r.read().decode("utf-8", "replace")
++            if match:
++                m = re.search(r"var ytInitialData\s*=\s*(\{.+?\});</script>", page)
++                data = json.loads(m.group(1)) if m else {}
++            else:
++                m = re.search(r"ytInitialPlayerResponse\s*=\s*(\{.+?\})\s*;\s*(?:var |</script>)", page)
++                pr = json.loads(m.group(1)) if m else {}
++        except Exception as exc:
++            log("play_latest: live check failed: %s" % exc, "warning")
++            return None
++        if match:
++            def walk(o, key):
++                if isinstance(o, dict):
++                    for k, v in o.items():
++                        if k == key:
++                            yield v
++                        yield from walk(v, key)
++                elif isinstance(o, list):
++                    for v in o:
++                        yield from walk(v, key)
++            for item in walk(data, "lockupViewModel"):
++                title = (((item.get("metadata") or {}).get("lockupMetadataViewModel") or {})
++                         .get("title") or {}).get("content", "")
++                live = any(b.get("badgeStyle") == "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"
++                           for b in walk(item.get("contentImage") or {}, "thumbnailBadgeViewModel"))
++                vid = item.get("contentId", "")
++                if live and vid and match.lower() in title.lower():
++                    return {"url": "https://www.youtube.com/watch?v=" + vid,
++                            "title": title.strip(), "channel": "", "live": True,
++                            "thumb": "https://i.ytimg.com/vi/%s/hqdefault_live.jpg" % vid}
++            return None
++        vd = pr.get("videoDetails") or {}
++        if not (vd.get("isLive") and (pr.get("playabilityStatus") or {}).get("status") == "OK"):
++            return None
++        return {"url": "https://www.youtube.com/watch?v=" + vd["videoId"],
++                "title": "\U0001F534 " + vd.get("title", ""),
++                "channel": vd.get("author", ""), "live": True,
++                "thumb": "https://i.ytimg.com/vi/%s/hqdefault_live.jpg" % vd["videoId"]}
++
 +    def action_play_latest(self):
 +        """Play a channel's newest upload. Gives a TV-guide playlist one fixed
 +        URL per channel. The video comes from <profile>/latest.json
@@ -18,11 +73,17 @@ index 1bad91c..9abd016 100644
 +        source_id = self.args.get("source")
 +        channel_url = self.args.get("url", "")
 +        video = {}
-+        try:
-+            with open(os.path.join(profile_path(), "latest.json")) as f:
-+                video = json.load(f).get(channel_url) or {}
-+        except (OSError, ValueError):
-+            pass
++        match = self.args.get("match", "")
++        if self.args.get("live") == "1":
++            # A broadcaster's channel: play its live stream if it's on air now
++            # (the guide may be up to 15 minutes old).
++            video = self._youtube_live(channel_url, match) or {}
++        if not video:
++            try:
++                with open(os.path.join(profile_path(), "latest.json")) as f:
++                    video = json.load(f).get(channel_url + ("#" + match if match else "")) or {}
++            except (OSError, ValueError):
++                pass
 +        if not video.get("url"):
 +            for v in self._run(source_id, "getChannelContents",
 +                               [channel_url, None, None, [], None]):
@@ -44,6 +105,12 @@ index 1bad91c..9abd016 100644
 +        # history work (Kodi times Live TV against the guide entry).
 +        xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem())
 +        play_url = self.url_for(action="play", source=source_id, url=video["url"])
++        vid = video["url"].split("v=")[-1].split("&")[0]
++        if video.get("live") and xbmc.getCondVisibility(
++                "System.AddonIsEnabled(plugin.video.youtube)"):
++            # Some live streams (e.g. Disney's marathons) don't open through
++            # Grayjay; the official YouTube add-on plays them, and faster.
++            play_url = "plugin://plugin.video.youtube/play/?video_id=" + vid
 +        li = xbmcgui.ListItem(label=video.get("title", ""), path=play_url)
 +        li.setProperty("IsPlayable", "true")
 +        tag = li.getVideoInfoTag()
