@@ -201,7 +201,7 @@ music and videos to it.
 | General | **Announce services to other systems** | On (default) | Apps find the TV without typing its address (Zeroconf) |
 | Control | **Allow remote control via HTTP** | On | The web remote and remote apps (port 8080) |
 | Control | **Require authentication** | Your choice (see below) | Username/password for the above |
-| Control | **Allow remote control from applications on other systems** | On | Phone apps send buttons and commands (ports 9090 and 9777) |
+| Control | **Allow remote control from applications on other systems** | On | Phone apps send buttons and commands (ports 9090 and 9777); the web remote's instant updates and pop-up keyboard (9090) |
 | UPnP / DLNA | **Enable UPnP support**, **Allow remote control via UPnP** | On (default) | Casting from phone and computer apps |
 
 Kodi asks for confirmation on several of these ("Anyone who has access to the
@@ -259,10 +259,18 @@ theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/we
 
 | Part | What it does |
 |---|---|
-| **Now playing** (always at the top) | Channel or video with artwork, a LIVE badge, play/pause, stop and volume. For videos, a progress bar and back 10 s / forward 30 s; for live TV those two buttons become **CH−/CH+**. |
-| **Home** | Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is outlined. |
-| **Remote** | Arrows and OK, Back, Home, Options, Info, TV guide, Channels. **Type on the TV**: open a search box on the TV, type on the phone. On a computer, the keyboard's arrows, Enter and Backspace work too. |
-| **Send** | Paste a YouTube link (video, live, Shorts) or a direct video link and it plays on the TV. Keeps your last 8 links for *Play again*. |
+| **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. |
+| **Home** | **Find a channel** searches every channel by name (accents optional: *panama* finds *Panamá*). Below it, Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is marked *On now*. |
+| **Remote** | Arrows (hold one to keep going) and OK, or a **swipe pad** instead: swipe to move, tap for OK, hold for Options. Back, Home, Options, Info, TV guide, Channels. **Type on the TV**: what you type shows up on the TV as you go. When the TV opens its own keyboard (a search box, a sign-in), the phone's keyboard **pops up by itself**. On a computer, the keyboard works too: arrows, Enter, Backspace, Space to pause, + and − for volume, M to mute. |
+| **Send** | Paste a YouTube link (video, live, Shorts) or a direct video link and it plays on the TV, or **Add to queue** while a video is on. Keeps your last 12 links, with their titles, for *Play again*. **Show a message on the TV** puts a note on screen for 10 seconds. |
+
+It fits the screen it's on. On a phone the player sits at the top and the tabs
+at the bottom (a rail down the side when you turn the phone); a tablet gets a
+one-row player; on a computer, or a tablet on its side, the player and the
+remote stay in a panel beside the rows. It uses Kodi's port 9090 (*Allow remote
+control from applications on other systems*, above) to react the moment
+something changes and to pop up the keyboard. Without it, it still works and
+checks the TV every 2 seconds.
 
 Install it (from the repo's `scripts/kodi-addons` folder on your computer):
 

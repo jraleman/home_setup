@@ -3,102 +3,218 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b1530">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Living Room TV">
   <title>Living Room TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="top">
-    <h1 id="tv-name">Living Room TV</h1>
-    <span id="clock" class="muted"></span>
-  </header>
+  <!-- Icons: stroked line icons, filled shapes for the player buttons -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .44.36.8.8.8H10v-6h4v6h3.7c.44 0 .8-.36.8-.8V9"/></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8.5" r="2.2"/><path d="M10.5 14.5h3M10.5 17.5h3"/></symbol>
+      <symbol id="i-cast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5v-2A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.5 19"/><path d="M3 19h.01"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></symbol>
+      <symbol id="i-chev-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
+      <symbol id="i-chev-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chev-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+      <symbol id="i-chev-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.6v.01" stroke-width="2.6"/></symbol>
+      <symbol id="i-guide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.3h18M3 14.7h18M10 9.3v5.4M15 14.7V20M13 4v5.3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.8"/></symbol>
+      <symbol id="i-cc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.6 10.2a2.4 2.4 0 1 0 0 3.6M16.8 10.2a2.4 2.4 0 1 0 0 3.6"/></symbol>
+      <symbol id="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6.5v11M12 4v16M16 8v8M20 10.5v3"/></symbol>
+      <symbol id="i-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h12M4 12h12M4 17.5h7M18 14v7M14.5 17.5h7"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="3"/><path d="m8 2.8 4 4.2 4-4.2"/></symbol>
+      <symbol id="i-back10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4.2 8.4"/><path d="M4 3.8v4.7h4.7"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
+      <symbol id="i-fwd30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9l2.4 2.3"/><path d="M20 3.8v4.7h-4.7"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">30</text></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.3" height="14" rx="1.3"/><rect x="13.7" y="5" width="4.3" height="14" rx="1.3"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5.5" width="2.6" height="13" rx="1.1"/><path d="M19 6.6v10.8a1 1 0 0 1-1.6.8l-7.6-5.4a1 1 0 0 1 0-1.6l7.6-5.4a1 1 0 0 1 1.6.8z"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1.1"/><path d="M5 6.6v10.8a1 1 0 0 0 1.6.8l7.6-5.4a1 1 0 0 0 0-1.6L6.6 5.8A1 1 0 0 0 5 6.6z"/></symbol>
+      <symbol id="i-vol-hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M3 9.6a1 1 0 0 1 1-1h2.9l4.2-3.6a.9.9 0 0 1 1.5.7v12.6a.9.9 0 0 1-1.5.7l-4.2-3.6H4a1 1 0 0 1-1-1z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6M18.5 6.4a8 8 0 0 1 0 11.2"/></symbol>
+      <symbol id="i-vol-lo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M3 9.6a1 1 0 0 1 1-1h2.9l4.2-3.6a.9.9 0 0 1 1.5.7v12.6a.9.9 0 0 1-1.5.7l-4.2-3.6H4a1 1 0 0 1-1-1z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6"/></symbol>
+      <symbol id="i-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M3 9.6a1 1 0 0 1 1-1h2.9l4.2-3.6a.9.9 0 0 1 1.5.7v12.6a.9.9 0 0 1-1.5.7l-4.2-3.6H4a1 1 0 0 1-1-1z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+    </defs>
+  </svg>
 
-  <div id="offline" class="banner" hidden>Can't reach the TV. Is it on, and is this device on the same Wi-Fi?</div>
+  <div class="shell" id="shell" data-tab="home">
+    <header class="top">
+      <h1 id="tv-name">Living Room TV</h1>
+      <nav class="tabs" aria-label="Sections">
+        <button type="button" data-tab="home" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>Home</button>
+        <button type="button" data-tab="remote"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-remote"/></svg></span>Remote</button>
+        <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
+      </nav>
+      <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
+    </header>
 
-  <!-- Now playing -->
-  <section id="now" class="now idle" aria-live="polite">
-    <div class="now-art" id="now-art"></div>
-    <div class="now-body">
-      <div class="now-kicker" id="now-kicker">Nothing playing</div>
-      <div class="now-title" id="now-title">Pick something below</div>
-      <div class="now-sub muted" id="now-sub"></div>
-      <div class="progress" id="now-progress" hidden><div id="now-bar"></div></div>
-      <div class="now-times muted" id="now-times"></div>
+    <div id="offline" class="banner" role="alert" hidden>
+      <span>Can't reach the TV. Check that it's on, and that this device is on the home Wi-Fi.</span>
+      <button type="button" class="btn small" id="retry">Try again</button>
     </div>
-    <div class="now-controls" id="now-controls">
-      <button class="ctl" data-act="back" aria-label="Back 10 seconds / channel down"><span id="ctl-back-icon">⏪</span></button>
-      <button class="ctl big" data-act="playpause" aria-label="Play or pause" id="ctl-pp">⏯</button>
-      <button class="ctl" data-act="fwd" aria-label="Forward 30 seconds / channel up"><span id="ctl-fwd-icon">⏩</span></button>
-      <button class="ctl" data-act="stop" aria-label="Stop">⏹</button>
-      <span class="spacer"></span>
-      <button class="ctl" data-act="voldown" aria-label="Volume down">−</button>
-      <button class="ctl vol" data-act="mute" aria-label="Mute" id="vol">🔊</button>
-      <button class="ctl" data-act="volup" aria-label="Volume up">+</button>
-    </div>
-  </section>
 
-  <main>
-    <!-- Home -->
-    <section id="tab-home" class="tab">
-      <div id="rows"></div>
-    </section>
-
-    <!-- Remote -->
-    <section id="tab-remote" class="tab" hidden>
-      <div class="dpad" role="group" aria-label="Arrows">
-        <button class="pad up" data-key="Input.Up" aria-label="Up">▲</button>
-        <button class="pad left" data-key="Input.Left" aria-label="Left">◀</button>
-        <button class="pad ok" data-key="Input.Select" aria-label="OK">OK</button>
-        <button class="pad right" data-key="Input.Right" aria-label="Right">▶</button>
-        <button class="pad down" data-key="Input.Down" aria-label="Down">▼</button>
-      </div>
-      <div class="keys">
-        <button data-key="Input.Back">↩ Back</button>
-        <button data-key="Input.Home">⌂ Home</button>
-        <button data-key="Input.ContextMenu">☰ Options</button>
-        <button data-key="Input.Info">ⓘ Info</button>
-        <button data-window="tvguide">▦ TV guide</button>
-        <button data-window="tvchannels">≡ Channels</button>
-      </div>
-      <form id="type-form" class="card">
-        <label for="type-text">Type on the TV</label>
-        <p class="muted small">Open a search box on the TV first, then type here.</p>
-        <div class="row-input">
-          <input id="type-text" type="text" autocomplete="off" autocapitalize="off" placeholder="e.g. Bluey">
-          <button type="submit" class="accent">Send</button>
+    <!-- What's on the TV, and the remote. Wide screens show both side by side
+         with the content; phones show the remote as its own tab. -->
+    <aside class="tv" aria-label="TV controls">
+      <section id="now" class="now is-idle" aria-label="Now playing">
+        <div class="now-glow" aria-hidden="true"></div>
+        <div class="now-head">
+          <button type="button" class="icon-btn" id="now-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
         </div>
-      </form>
-    </section>
-
-    <!-- Send -->
-    <section id="tab-send" class="tab" hidden>
-      <form id="send-form" class="card">
-        <label for="send-url">Play a link on the TV</label>
-        <p class="muted small">A YouTube link (video, live or Shorts) or a direct video link.
-          Tip: on your phone, <em>Share → Copy link</em> in the YouTube app, then paste here.</p>
-        <div class="row-input">
-          <input id="send-url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
-          <button type="submit" class="accent">Play</button>
+        <div class="now-art" id="now-art">
+          <img id="now-img" alt="" hidden>
+          <svg class="now-tv" aria-hidden="true"><use href="#i-tv"/></svg>
         </div>
-      </form>
-      <h2 class="row-title">Sent recently</h2>
-      <ul id="recent" class="recent"></ul>
-    </section>
-  </main>
+        <div class="now-info">
+          <p class="now-meta" id="now-meta"></p>
+          <h2 class="now-title" id="now-title">Nothing's playing</h2>
+          <p class="now-sub" id="now-sub">Choose a channel or send a link.</p>
+        </div>
+        <button type="button" class="now-open" id="now-open" aria-label="More about what's playing" aria-expanded="false"></button>
+        <div class="now-bar" id="now-bar" hidden>
+          <span class="t" id="t-pos"></span>
+          <input type="range" class="range seek" id="seek" min="0" max="1000" step="1" value="0" aria-label="Position">
+          <span class="t" id="t-end"></span>
+        </div>
+        <div class="now-transport" id="transport">
+          <button type="button" class="ctl x-only" data-act="prev" aria-label="Previous" hidden><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button type="button" class="ctl" data-act="back" id="ctl-back" aria-label="Back 10 seconds"><svg class="ic" aria-hidden="true"><use href="#i-back10"/></svg><span class="ch" aria-hidden="true">CH</span></button>
+          <button type="button" class="ctl play cord" data-act="playpause" id="ctl-pp" aria-label="Play"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+          <button type="button" class="ctl" data-act="fwd" id="ctl-fwd" aria-label="Forward 30 seconds"><svg class="ic" aria-hidden="true"><use href="#i-fwd30"/></svg><span class="ch" aria-hidden="true">CH</span></button>
+          <button type="button" class="ctl x-only" data-act="next" aria-label="Next" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button type="button" class="ctl stop" data-act="stop" aria-label="Stop"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg></button>
+        </div>
+        <div class="now-volume" id="volume">
+          <button type="button" class="ctl c-only" data-act="voldown" data-repeat aria-label="Volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" class="ctl mute" data-act="mute" id="ctl-mute" aria-label="Mute" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg></button>
+          <input type="range" class="range vol x-only" id="vol" min="0" max="100" step="1" value="0" aria-label="Volume">
+          <span class="vol-num x-only" id="vol-num" aria-hidden="true"></span>
+          <button type="button" class="ctl c-only" data-act="volup" data-repeat aria-label="Volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="now-more x-only" hidden>
+          <div class="pickers" id="pickers" hidden>
+            <label class="pick" id="pick-sub" hidden><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg><span class="sr">Subtitles</span><select id="sel-sub"></select></label>
+            <label class="pick" id="pick-audio" hidden><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg><span class="sr">Audio track</span><select id="sel-audio"></select></label>
+          </div>
+          <p class="now-next" id="now-next" hidden></p>
+          <p class="now-queue" id="now-queue" hidden></p>
+          <div class="now-plot" id="now-plot-wrap" hidden>
+            <p id="now-plot"></p>
+            <button type="button" class="link-btn" id="plot-more" aria-expanded="false">More</button>
+          </div>
+        </div>
+      </section>
 
-  <nav class="tabs" aria-label="Sections">
-    <button data-tab="home" class="active"><span>⌂</span>Home</button>
-    <button data-tab="remote"><span>✥</span>Remote</button>
-    <button data-tab="send"><span>➦</span>Send</button>
-  </nav>
+      <section id="tab-remote" class="remote" aria-label="Remote">
+        <div class="seg" role="group" aria-label="Remote style">
+          <button type="button" data-mode="buttons" aria-pressed="true">Buttons</button>
+          <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
+        </div>
+        <div class="pad">
+          <div class="dpad" id="dpad" role="group" aria-label="Arrows">
+            <button type="button" class="cushion up" data-key="Input.Up" aria-label="Up"><svg class="ic" aria-hidden="true"><use href="#i-chev-up"/></svg></button>
+            <button type="button" class="cushion left" data-key="Input.Left" aria-label="Left"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+            <button type="button" class="cushion ok" data-key="Input.Select">OK</button>
+            <button type="button" class="cushion right" data-key="Input.Right" aria-label="Right"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+            <button type="button" class="cushion down" data-key="Input.Down" aria-label="Down"><svg class="ic" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
+          </div>
+          <div class="swipe" id="swipe" hidden>
+            <span class="swipe-dot" id="swipe-dot" aria-hidden="true"></span>
+            <p>Swipe to move<br>Tap to select<br>Hold for options</p>
+          </div>
+        </div>
+        <div class="keys">
+          <button type="button" data-key="Input.Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
+          <button type="button" data-key="Input.Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+          <button type="button" data-key="Input.ContextMenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Options</button>
+          <button type="button" data-key="Input.Info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Info</button>
+          <button type="button" data-window="tvguide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>TV guide</button>
+          <button type="button" data-window="tvchannels"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Channels</button>
+        </div>
+        <form id="type-form" class="type-box" autocomplete="off">
+          <label for="type-text">Type on the TV</label>
+          <div class="field-row">
+            <input id="type-text" type="text" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Open a search box on the TV first">
+            <button type="submit" class="btn cord">Send</button>
+          </div>
+        </form>
+        <p class="hint kb-hint">Your keyboard works too: arrows, Enter, Backspace, and Space to pause.</p>
+      </section>
+    </aside>
 
-  <div id="toast" class="toast" hidden></div>
+    <main id="main">
+      <section id="tab-home" class="home" aria-label="Home">
+        <form class="search" id="search" role="search" autocomplete="off">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Find a channel" aria-label="Find a channel" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <button type="button" class="icon-btn" id="q-clear" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </form>
+        <section class="results" id="results" hidden>
+          <h2 class="row-title" id="results-title" aria-live="polite"></h2>
+          <p class="hint" id="results-hint" hidden>Try part of the name, like “news” or “cartoon”.</p>
+          <div class="results-grid" id="results-grid"></div>
+        </section>
+        <div id="rows"></div>
+      </section>
+
+      <section id="tab-send" class="send" aria-label="Send to the TV">
+        <form id="send-form" class="send-box" novalidate autocomplete="off">
+          <h2><label for="send-url">Play a link on the TV</label></h2>
+          <p class="hint">A YouTube link (video, live or Shorts) or a direct video link. On a phone: in the YouTube app, <em>Share → Copy link</em>, then paste it here.</p>
+          <div class="field-row">
+            <input id="send-url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="https://youtu.be/…">
+            <button type="submit" class="btn cord">Play</button>
+          </div>
+          <button type="button" class="btn ghost" id="send-queue" hidden><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg>Add to queue</button>
+        </form>
+        <section class="recent-box" aria-labelledby="recent-title">
+          <h2 id="recent-title">Sent recently</h2>
+          <p class="hint" id="recent-empty">Links you send show up here.</p>
+          <ul id="recent" class="recent"></ul>
+        </section>
+        <form id="msg-form" class="send-box" autocomplete="off">
+          <h2><label for="msg-text">Show a message on the TV</label></h2>
+          <div class="field-row">
+            <input id="msg-text" type="text" maxlength="140" enterkeyhint="send" placeholder="Dinner's ready!">
+            <button type="submit" class="btn">Show</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Opens by itself when the TV shows its keyboard (search boxes, sign-ins…) -->
+  <dialog id="kbd" class="kbd" aria-labelledby="kbd-title">
+    <form id="kbd-form" autocomplete="off">
+      <h2 id="kbd-title">The TV wants some text</h2>
+      <p class="hint">It shows up on the TV as you type.</p>
+      <input id="kbd-text" type="text" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-labelledby="kbd-title">
+      <div class="kbd-actions">
+        <button type="button" class="btn ghost" id="kbd-close">Close</button>
+        <button type="submit" class="btn cord">Send</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <p id="announce" class="sr" aria-live="polite"></p>
   <script src="app.js"></script>
 </body>
 </html>

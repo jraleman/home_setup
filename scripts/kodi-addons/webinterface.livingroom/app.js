@@ -1,5 +1,8 @@
 /* Living Room TV remote. Talks to Kodi over JSON-RPC on the same address
-   (http://<tv>:8080/jsonrpc), so it needs no configuration. */
+   (http://<tv>:8080/jsonrpc), so it needs no configuration. When Kodi also
+   allows remote control from other systems, it listens on Kodi's WebSocket
+   (port 9090) too: the player updates the moment something changes, and the
+   phone's keyboard opens by itself when the TV asks for text. */
 "use strict";
 
 // Home rows, top to bottom: Continue watching, then Live TV channel groups
@@ -16,295 +19,1166 @@ const ROWS = [
   { title: "LGBTQ+", group: "★ LGBTQ+" },
 ];
 const CONTINUE = "plugin://plugin.video.continuewatching/";
-const POLL_MS = 2000;
+const WS_PORT = 9090;
+const SEEK_BACK = -10, SEEK_FWD = 30;     // seconds, for videos
 
-const $ = (sel, el = document) => el.querySelector(sel);
-const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const wide = matchMedia("(min-width: 1024px)");   // content + TV panel side by side
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const shell = $("#shell");
 
-// ---- JSON-RPC ------------------------------------------------------------
+// ---- JSON-RPC ----------------------------------------------------------------
 let rpcId = 0;
 async function rpc(method, params = {}) {
-  const res = await fetch("jsonrpc", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
-  });
+  let res;
+  try {
+    res = await fetch("jsonrpc", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
+    });
+  } catch (e) { setOffline(true); throw e; }
+  if (!res.ok) throw new Error(res.status === 401 ? "The TV wants a password" : `The TV answered ${res.status}`);
   const json = await res.json();
-  if (json.error) throw new Error(json.error.message || "Kodi error");
   setOffline(false);
+  if (json.error) throw new Error(json.error.message || "The TV couldn't do that");
   return json.result;
 }
-async function safe(fn) {
+// Run a call; on failure say why (unless quiet) and return null.
+async function safe(fn, quiet) {
   try { return await fn(); }
-  catch (e) { if (e instanceof TypeError) setOffline(true); else toast(e.message); return null; }
+  catch (e) { if (!quiet && !(e instanceof TypeError)) toast(e.message); return null; }
 }
-function setOffline(on) { $("#offline").hidden = !on; }
 
-// Kodi artwork: image://… goes through Kodi's image cache; plain URLs as is.
+let offline = false;
+function setOffline(on) {
+  if (on === offline) return;
+  offline = on;
+  $("#offline").hidden = !on;
+}
+
+// ---- artwork -----------------------------------------------------------------
+// Everything goes through Kodi's image cache (/image/<image://…>). It fetches
+// outside pictures such as channel logos for us, so they load from the TV,
+// fast, and the page can look at their pixels (see plate()).
+function kodiQuote(s) {   // Kodi's own URL encoding: lower-case hex, keeps -_.!()
+  return encodeURIComponent(s)
+    .replace(/[~*']/g, (c) => "%" + c.charCodeAt(0).toString(16))
+    .replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase());
+}
 function imageUrl(u) {
   if (!u) return "";
-  return u.startsWith("image://") ? "image/" + encodeURIComponent(u) : u;
-}
-function bg(el, url, cover) {
-  if (url) el.style.backgroundImage = `url("${imageUrl(url)}")`;
-  el.classList.toggle("cover", !!cover);
+  if (!u.startsWith("image://")) u = "image://" + kodiQuote(u) + "/";
+  return "image/" + encodeURIComponent(u);
 }
 
-// ---- small UI helpers ----------------------------------------------------
-let toastTimer;
-function toast(msg) {
-  const t = $("#toast");
-  t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2200);
+// Logos come in every colour, and a black one vanishes on navy. Look at each
+// logo once: mostly see-through and dark gets a light plate behind it. A logo
+// with its own background (a JPEG, a coloured box) stays on navy.
+const PLATES = "logo-plates-1";     // bump if the rule below changes
+let plates = {};
+try { plates = JSON.parse(localStorage.getItem(PLATES) || "{}"); } catch { plates = {}; }
+let platesTimer;
+function plate(img, art, key) {
+  if (plates[key]) { art.dataset.plate = plates[key]; return; }
+  const look = () => {
+    let kind = "dark";
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 24;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 24, 24);
+      const d = g.getImageData(0, 0, 24, 24).data;
+      let lum = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 160) continue;
+        lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        n++;
+      }
+      if (n && n < 0.9 * 576 && lum / n < 128) kind = "light";
+    } catch { return; }   // couldn't read it: leave it on navy
+    plates[key] = kind;
+    art.dataset.plate = kind;
+    clearTimeout(platesTimer);
+    platesTimer = setTimeout(() => {
+      const keys = Object.keys(plates);
+      keys.slice(0, Math.max(0, keys.length - 800)).forEach((k) => delete plates[k]);
+      try { localStorage.setItem(PLATES, JSON.stringify(plates)); } catch { /* full or private */ }
+    }, 1500);
+  };
+  if (img.complete && img.naturalWidth) look();
+  else img.addEventListener("load", look, { once: true });
 }
-function buzz() { if (navigator.vibrate) navigator.vibrate(12); }
-function fmt(t) {
-  if (!t) return "0:00";
-  const s = String(t.seconds).padStart(2, "0");
-  return t.hours ? `${t.hours}:${String(t.minutes).padStart(2, "0")}:${s}` : `${t.minutes}:${s}`;
-}
+
+// ---- small helpers -----------------------------------------------------------
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;
   return e;
 }
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("class", "ic");
+  s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS(ns, "use");
+  u.setAttribute("href", "#i-" + name);
+  s.append(u);
+  return s;
+}
+function useIcon(root, name) {
+  const u = $("use", root);
+  if (u && u.getAttribute("href") !== "#i-" + name) u.setAttribute("href", "#i-" + name);
+}
+function setText(target, text) {
+  const e = typeof target === "string" ? $(target) : target;
+  if (e.textContent !== text) e.textContent = text;
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("is-on"), 2400);
+}
+const announce = (msg) => setText("#announce", msg);
+function buzz() { if (navigator.vibrate) navigator.vibrate(10); }
+// Kodi labels can carry formatting like [B]…[/B] or [COLOR red]…[/COLOR]
+const cleanLabel = (s) => String(s ?? "")
+  .replace(/\[(?:\/?(?:B|I|LIGHT|UPPERCASE|LOWERCASE|CAPITALIZE)|\/?COLOR[^\]]*|CR)\]/gi, (m) => (m.toUpperCase() === "[CR]" ? " " : ""))
+  .replace(/\s+/g, " ").trim();
+const toSecs = (t) => (t ? t.hours * 3600 + t.minutes * 60 + t.seconds : 0);
+function fmt(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const initials = (name) => cleanLabel(name).split(/\s+/).filter((w) => /\w/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+// Run fn once, ms from now, however many times it's asked for meanwhile.
+const timers = new Map();
+function soon(fn, ms = 150) { clearTimeout(timers.get(fn)); timers.set(fn, setTimeout(fn, ms)); }
+function langName(code) {
+  try { return code ? new Intl.DisplayNames([navigator.language || "en"], { type: "language" }).of(code) : ""; }
+  catch { return code || ""; }
+}
 
-// ---- tabs ----------------------------------------------------------------
+// ---- tabs and layout -----------------------------------------------------------
+const TABS = ["home", "remote", "send"];
+const scrollMemo = {};
 function showTab(name) {
-  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);  // bookmarkable
-  $$(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  $$(".tab").forEach((t) => (t.hidden = t.id !== "tab-" + name));
-  if (name === "home") loadRows();
+  if (!TABS.includes(name)) name = "home";
+  const was = shell.dataset.tab;
+  if (was !== name) scrollMemo[was] = window.scrollY;
+  shell.dataset.tab = name;
+  if (location.hash !== "#" + name) history.replaceState(history.state, "", "#" + name);
+  const shown = wide.matches && name === "remote" ? "home" : name;   // the remote is always on screen when wide
+  $$(".tabs button").forEach((b) => {
+    if (b.dataset.tab === shown) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  if (shown === "home") loadRows();
+  if (was !== name) window.scrollTo(0, scrollMemo[name] || 0);
 }
 $$(".tabs button").forEach((b) => b.addEventListener("click", () => { buzz(); showTab(b.dataset.tab); }));
 
-// ---- now playing -----------------------------------------------------------
-let player = null;      // { playerid, live, file }
+// The full player: a sheet over the page on phones and tablets, always open in
+// the TV panel on wide screens.
+let sheetOpen = false;
+function applyFull() {
+  const now = $("#now"), sheet = sheetOpen && !wide.matches;
+  now.classList.toggle("is-full", wide.matches || sheet);
+  now.classList.toggle("is-sheet", sheet);
+  document.documentElement.classList.toggle("sheet-open", sheet);
+  $("#now-open").setAttribute("aria-expanded", String(sheet));
+  // Wide: the details (tracks, next, queue, description) get their own card
+  // under the remote, so the remote stays on screen. Phones: inside the sheet.
+  const more = $(".now-more"), home = wide.matches ? $(".tv") : now;
+  if (more.parentElement !== home) home.append(more);
+  checkPlot();
+}
+function morph(change) {
+  if (!document.startViewTransition || calm.matches || document.hidden) { change(); return; }
+  // if the browser skips the animation, the change still happens
+  document.startViewTransition(change).ready.catch(() => {});
+}
+function setSheet(open) {
+  if (open === sheetOpen || (open && wide.matches)) return;
+  sheetOpen = open;
+  morph(applyFull);
+  if (open) {
+    history.pushState({ sheet: true }, "", location.hash);   // the phone's Back button closes it
+    $("#now-close").focus({ preventScroll: true });
+  } else {
+    if (history.state && history.state.sheet) history.back();
+    $("#now-open").focus({ preventScroll: true });
+  }
+}
+window.addEventListener("popstate", () => { if (sheetOpen) { sheetOpen = false; morph(applyFull); } });
+$("#now-open").addEventListener("click", () => setSheet(true));
+$("#now-close").addEventListener("click", () => setSheet(false));
+wide.addEventListener("change", () => {
+  if (wide.matches && sheetOpen) { sheetOpen = false; if (history.state && history.state.sheet) history.back(); }
+  applyFull();
+  showTab(shell.dataset.tab);
+});
+
+// ---- now playing ---------------------------------------------------------------
+const np = {
+  player: null,          // { playerid, channelid, playlistid, position }
+  key: "",               // which item is showing, to notice a change
+  live: false,           // no end: Live TV, or a live stream
+  tv: false,             // a Live TV channel (CH−/CH+)
+  windowed: false, last: null, seekAt: 0,   // spotting live streams that say they aren't
+  time: 0, total: 0, speed: 0, at: 0,     // seconds; at = when time was read
+  epg: null,             // live TV: the programme now and next
+  plot: "",
+  queue: 0, prev: false, // playlist items after/before this one
+  vol: { volume: 0, muted: false },
+  seeking: false, volDrag: false,
+};
+
+let pollSeq = 0;
 async function pollNow() {
   if (document.hidden) return;
-  const players = await safe(() => rpc("Player.GetActivePlayers"));
-  if (!players) return;
+  const seq = ++pollSeq;
+  const players = await safe(() => rpc("Player.GetActivePlayers"), true);
+  if (!players || seq !== pollSeq) return;
   const p = players.find((x) => x.type === "video") || players[0];
-  const now = $("#now");
-  if (!p) {
-    player = null;
-    now.classList.add("idle");
-    $("#now-kicker").textContent = "Nothing playing";
-    $("#now-title").textContent = "Pick something below";
-    $("#now-sub").textContent = "";
-    $("#now-progress").hidden = true;
-    $("#now-times").textContent = "";
-    $("#now-art").style.backgroundImage = "";
-    return;
-  }
-  const [{ item }, props] = await Promise.all([
+  if (!p) { renderIdle(); return; }
+  const res = await safe(() => Promise.all([
     rpc("Player.GetItem", { playerid: p.playerid,
-      properties: ["title", "showtitle", "channel", "art", "thumbnail", "file"] }),
+      properties: ["title", "showtitle", "channel", "art", "thumbnail", "file", "plot"] }),
     rpc("Player.GetProperties", { playerid: p.playerid,
-      properties: ["time", "totaltime", "percentage", "speed", "live"] }),
-  ]);
-  const live = item.type === "channel" || props.live;
-  player = { playerid: p.playerid, live, file: item.file,
-             channelid: item.type === "channel" ? item.id : null };
-  now.classList.remove("idle");
-  $("#now-kicker").innerHTML = live ? '<span class="live-badge">LIVE</span>Now playing' : "Now playing";
-  $("#now-title").textContent = item.type === "channel" ? (item.label || item.channel) : (item.title || item.label);
-  $("#now-sub").textContent = item.type === "channel" ? (item.title || "") : (item.showtitle || item.channel || "");
-  const art = (item.art && (item.art.thumb || item.art["tvshow.fanart"] || item.art.fanart || item.art.icon)) || item.thumbnail;
-  bg($("#now-art"), art, true);
-  const hasTime = !live && props.totaltime && (props.totaltime.hours || props.totaltime.minutes || props.totaltime.seconds);
-  $("#now-progress").hidden = !hasTime;
-  $("#now-bar").style.width = (props.percentage || 0) + "%";
-  $("#now-times").textContent = hasTime ? `${fmt(props.time)} / ${fmt(props.totaltime)}` : "";
-  $("#ctl-pp").textContent = props.speed === 0 ? "▶" : "⏸";
-  $("#ctl-back-icon").textContent = live ? "CH−" : "⏪";
-  $("#ctl-fwd-icon").textContent = live ? "CH+" : "⏩";
+      properties: ["time", "totaltime", "speed", "live", "canseek", "playlistid", "position",
+                   "subtitleenabled", "currentsubtitle", "subtitles", "currentaudiostream", "audiostreams"] }),
+  ]), true);
+  if (!res || seq !== pollSeq) return;
+  renderNow(p, res[0].item, res[1]);
+}
+
+function renderNow(p, item, props) {
+  const channel = item.type === "channel";
+  const key = [p.playerid, item.type, item.id ?? "", item.file || item.label].join("|");
+  const changed = key !== np.key;
+  const title = cleanLabel(channel ? item.label || item.channel : item.title || item.label);
+  const time = toSecs(props.time), total = toSecs(props.totaltime);
+  // YouTube live streams arrive as a "video" with a short sliding window (or
+  // one that keeps growing): Kodi says live: false, but the position hovers
+  // near the end and even steps back. Spot that, and show it as live.
+  if (changed) np.windowed = total > 0 && total <= 120 && /🔴|\bLIVE\b/.test(title);
+  else if (!np.windowed && np.last && props.speed >= 1 && performance.now() - np.seekAt > 4000) {
+    const gone = (performance.now() - np.last.at) / 1000;
+    np.windowed = (np.last.total > 0 && total > np.last.total + 1.5)      // the window keeps growing
+      || time < np.last.time - 1.5                                         // or it slides back
+      || (total <= 120 && gone >= 3 && time - np.last.time < gone * props.speed - 2.5);   // or holds still
+  }
+  np.last = { time, total, at: performance.now() };
+  // a Live TV channel: the skip buttons change channel instead
+  const tv = channel || (!!props.live && /^pvr:\/\//.test(item.file || ""));
+  const live = tv || !!props.live || np.windowed;
+  np.key = key;
+  np.live = live;
+  np.tv = tv;
+  np.player = { playerid: p.playerid, channelid: channel ? item.id : null,
+                playlistid: props.playlistid, position: props.position };
+  if (!np.seeking) { np.time = time; np.at = performance.now(); }
+  np.total = total;
+  np.speed = props.speed;
+
+  const now = $("#now");
+  now.classList.remove("is-idle");
+  now.classList.toggle("is-live", live);
+  now.classList.toggle("is-tv", tv);
+  setText("#now-title", title);
+  setText("#now-sub", cleanLabel(channel ? item.title : item.showtitle || item.channel || ""));
+  setPlayIcon(props.speed);
+  const back = $("#ctl-back"), fwd = $("#ctl-fwd");
+  useIcon(back, tv ? "chev-down" : "back10");
+  useIcon(fwd, tv ? "chev-up" : "fwd30");
+  back.setAttribute("aria-label", tv ? "Channel down" : "Back 10 seconds");
+  fwd.setAttribute("aria-label", tv ? "Channel up" : "Forward 30 seconds");
+  $("#seek").disabled = live || !props.canseek || !np.total;
+  renderStreams(props);
+
+  if (changed) {
+    announce("Now playing: " + title);
+    setNowArt(item);
+    np.epg = null;
+    np.plot = cleanLabel(item.plot);
+    renderMore();
+    refreshQueue();
+    if (np.player.channelid) loadEpg(true);
+    // a YouTube video sent from this page: remember its title for "Sent recently"
+    const vid = /(?:video_id=|[?&]file=)([\w-]{11})(?![\w-])/.exec(item.file || "");
+    if (vid && title) nameRecent(vid[1], title);
+  } else if (np.player.channelid) loadEpg(false);
+  tick();
   markPlaying();
 }
 
-async function pollVolume() {
-  const r = await safe(() => rpc("Application.GetProperties", { properties: ["volume", "muted"] }));
-  if (r) $("#vol").textContent = r.muted ? "🔇" : r.volume > 50 ? "🔊" : "🔉";
+function setNowArt(item) {
+  const a = item.art || {};
+  const url = a.thumb || a["tvshow.fanart"] || a.fanart || a.icon || item.thumbnail || "";
+  const now = $("#now"), art = $("#now-art"), img = $("#now-img");
+  delete art.dataset.plate;
+  if (!url) {
+    img.hidden = true; img.removeAttribute("src");
+    now.style.removeProperty("--art");
+    art.classList.remove("is-logo");
+    return;
+  }
+  const src = imageUrl(url);
+  // a channel whose picture is just its logo: fit it, don't crop it
+  let plain = url;
+  try { plain = decodeURIComponent(url); } catch { /* keep it as is */ }
+  const logo = item.type === "channel" && !/ytimg\.com/i.test(plain) && (!a.thumb || a.thumb === a.icon);
+  art.classList.toggle("is-logo", logo);
+  now.classList.toggle("no-glow", logo);
+  img.hidden = false;
+  if (img.getAttribute("src") !== src) img.src = src;
+  if (logo) plate(img, art, url);
+  now.style.setProperty("--art", `url("${src}")`);
 }
 
-$("#now-controls").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("button"); if (!b) return;
-  buzz();
-  const act = b.dataset.act;
-  await safe(async () => {
-    if (act === "voldown") await rpc("Application.SetVolume", { volume: "decrement" });
-    else if (act === "volup") await rpc("Application.SetVolume", { volume: "increment" });
-    else if (act === "mute") await rpc("Application.SetMute", { mute: "toggle" });
-    else if (!player) return;
-    else if (act === "playpause") await rpc("Player.PlayPause", { playerid: player.playerid });
-    else if (act === "stop") await rpc("Player.Stop", { playerid: player.playerid });
-    else if (act === "back")
-      player.live ? await rpc("Input.ExecuteAction", { action: "channeldown" })
-                  : await rpc("Player.Seek", { playerid: player.playerid, value: { seconds: -10 } });
-    else if (act === "fwd")
-      player.live ? await rpc("Input.ExecuteAction", { action: "channelup" })
-                  : await rpc("Player.Seek", { playerid: player.playerid, value: { seconds: 30 } });
+function renderIdle() {
+  if (np.key === "idle") return;
+  Object.assign(np, { key: "idle", player: null, live: false, tv: false, windowed: false, last: null,
+                      epg: null, plot: "", total: 0, speed: 0, queue: 0, prev: false });
+  const now = $("#now");
+  now.classList.add("is-idle");
+  now.classList.remove("is-live", "is-tv");
+  setText("#now-title", "Nothing's playing");
+  setText("#now-sub", "Choose a channel or send a link.");
+  setMeta("", false);
+  const img = $("#now-img");
+  img.hidden = true; img.removeAttribute("src");
+  now.style.removeProperty("--art");
+  $("#now-art").classList.remove("is-logo");
+  delete $("#now-art").dataset.plate;
+  $("#now-bar").hidden = true;
+  useIcon($("#ctl-back"), "back10");
+  useIcon($("#ctl-fwd"), "fwd30");
+  setPlayIcon(1);
+  renderStreams({});
+  renderMore();
+  markPlaying();
+  announce("Nothing's playing");
+}
+
+function setPlayIcon(speed) {
+  const b = $("#ctl-pp"), paused = speed === 0;
+  useIcon(b, paused ? "play" : "pause");
+  b.setAttribute("aria-label", paused ? "Play" : "Pause");
+}
+
+function setMeta(text, live) {
+  const m = $("#now-meta"), sig = (live ? "live|" : "") + text;
+  if (m.dataset.sig === sig) return;
+  m.dataset.sig = sig;
+  m.replaceChildren();
+  if (live) m.append(el("span", "live", "Live"));
+  if (text) m.append(el("span", null, text));
+}
+
+function setSeek(frac, label) {
+  const s = $("#seek"), v = Math.round(Math.min(1, Math.max(0, frac)) * 1000);
+  if (+s.value !== v) s.value = v;
+  s.style.setProperty("--p", v / 10 + "%");
+  if (label) s.setAttribute("aria-valuetext", label);
+}
+
+// Runs every second: moves the progress along between polls.
+function tick() {
+  const bar = $("#now-bar");
+  if (!np.player) { bar.hidden = true; return; }
+  if (np.live) {
+    const e = np.epg, t = Date.now();
+    if (!e || !(e.end > e.start)) { bar.hidden = true; setMeta("", true); return; }
+    bar.hidden = false;
+    setSeek((t - e.start) / (e.end - e.start), `Programme from ${hhmm(e.start)} to ${hhmm(e.end)}`);
+    setText("#t-pos", hhmm(e.start));
+    setText("#t-end", hhmm(e.end));
+    setMeta("", true);
+    if (t > e.end + 5000 && t - e.fetched > 15000) loadEpg(true);
+    return;
+  }
+  if (!np.total) { bar.hidden = true; setMeta(np.speed === 0 ? "Paused" : "", false); return; }
+  bar.hidden = false;
+  if (np.seeking) return;
+  const cur = Math.min(np.total, np.time + (np.speed ? ((performance.now() - np.at) / 1000) * np.speed : 0));
+  setSeek(cur / np.total, `${fmt(cur)} of ${fmt(np.total)}`);
+  setText("#t-pos", fmt(cur));
+  setText("#t-end", "−" + fmt(np.total - cur));
+  setMeta(np.speed === 0 ? "Paused" : np.speed === 1 ? `Ends at ${hhmm(Date.now() + (np.total - cur) * 1000)}` : "", false);
+}
+
+// Live TV: what's on now and next, from the TV guide.
+let epgBusy = false;
+async function loadEpg(force) {
+  const id = np.player && np.player.channelid;
+  if (!id || epgBusy) return;
+  if (!force && np.epg && np.epg.channelid === id && Date.now() - np.epg.fetched < 60000) return;
+  epgBusy = true;
+  const r = await safe(() => rpc("PVR.GetChannelDetails", { channelid: id, properties: ["broadcastnow", "broadcastnext"] }), true);
+  epgBusy = false;
+  const d = r && r.channeldetails;
+  if (!d || !np.player || np.player.channelid !== id) return;
+  const b = d.broadcastnow, n = d.broadcastnext, t = Date.now();
+  if (!b) { np.epg = { channelid: id, fetched: t }; renderMore(); tick(); return; }
+  // Work from "seconds in" and the length, so the TV's time zone doesn't matter.
+  const parse = (s) => Date.parse(String(s).replace(" ", "T") + "Z");
+  const len = parse(b.endtime) - parse(b.starttime);
+  const start = t - (b.progress || 0) * 1000;
+  np.epg = { channelid: id, fetched: t, start, end: start + (len > 0 ? len : (b.runtime || 0) * 60000),
+             plot: cleanLabel(b.plot || b.plotoutline), next: n && n.title ? cleanLabel(n.title) : "" };
+  renderMore();
+  tick();
+}
+
+function renderMore() {
+  const e = np.epg, next = $("#now-next");
+  next.hidden = !(e && e.next && e.end);
+  if (!next.hidden) next.replaceChildren(el("span", "when", "Next at " + hhmm(e.end)), el("span", null, e.next));
+  const plot = (np.live && e && e.plot) || np.plot || "";
+  const wrap = $("#now-plot-wrap");
+  if ($("#now-plot").textContent !== plot) {
+    setText("#now-plot", plot);
+    wrap.classList.remove("is-open");
+    setText("#plot-more", "More");
+    $("#plot-more").setAttribute("aria-expanded", "false");
+  }
+  wrap.hidden = !plot;
+  renderQueue();
+  checkPlot();
+}
+// the details card is left out when it would be empty
+function moreEmpty() {
+  $(".now-more").hidden = ["#pickers", "#now-next", "#now-queue", "#now-plot-wrap"].every((s) => $(s).hidden);
+}
+// "More" only when the description is cut short
+function checkPlot() {
+  requestAnimationFrame(() => {
+    const wrap = $("#now-plot-wrap"), p = $("#now-plot");
+    $("#plot-more").hidden = !wrap.classList.contains("is-open") && p.scrollHeight <= p.clientHeight + 2;
   });
-  setTimeout(() => { pollNow(); pollVolume(); }, 300);
+}
+$("#plot-more").addEventListener("click", () => {
+  const wrap = $("#now-plot-wrap"), open = !wrap.classList.contains("is-open");
+  wrap.classList.toggle("is-open", open);
+  setText("#plot-more", open ? "Less" : "More");
+  $("#plot-more").setAttribute("aria-expanded", String(open));
 });
 
-// ---- home rows -----------------------------------------------------------
-let groups = null;      // { name: id }
-let lastRowsLoad = 0;
+// subtitles and audio tracks
+function renderStreams(props) {
+  const subs = props.subtitles || [], auds = props.audiostreams || [];
+  $("#pick-sub").hidden = !subs.length;
+  $("#pick-audio").hidden = auds.length < 2;
+  $("#pickers").hidden = !subs.length && auds.length < 2;
+  if (subs.length) {
+    fillSelect($("#sel-sub"), [["off", "Subtitles off"], ...subs.map((s) => [String(s.index), streamName(s, "Subtitles")])],
+      props.subtitleenabled && props.currentsubtitle ? String(props.currentsubtitle.index) : "off");
+  }
+  if (auds.length > 1) {
+    fillSelect($("#sel-audio"), auds.map((a) => [String(a.index), streamName(a, "Audio")]),
+      props.currentaudiostream ? String(props.currentaudiostream.index) : "0");
+  }
+  moreEmpty();
+}
+function streamName(s, kind) { return cleanLabel(s.name) || langName(s.language) || `${kind} ${s.index + 1}`; }
+function fillSelect(sel, options, value) {
+  const sig = JSON.stringify(options);
+  if (sel.dataset.sig !== sig) {
+    sel.replaceChildren(...options.map(([v, label]) => { const o = el("option", null, label); o.value = v; return o; }));
+    sel.dataset.sig = sig;
+  }
+  if (document.activeElement !== sel) sel.value = value;
+}
+$("#sel-sub").addEventListener("change", (e) => {
+  const p = np.player, v = e.target.value;
+  if (!p) return;
+  safe(() => rpc("Player.SetSubtitle", v === "off"
+    ? { playerid: p.playerid, subtitle: "off" }
+    : { playerid: p.playerid, subtitle: +v, enable: true }));
+  soon(pollNow, 400);
+});
+$("#sel-audio").addEventListener("change", (e) => {
+  const p = np.player;
+  if (!p) return;
+  safe(() => rpc("Player.SetAudioStream", { playerid: p.playerid, stream: +e.target.value }));
+  soon(pollNow, 400);
+});
+
+// the queue (Kodi's video playlist)
+async function refreshQueue() {
+  const p = np.player;
+  if (!p || np.live || !(p.playlistid >= 0)) { np.queue = 0; np.prev = false; renderQueue(); return; }
+  const r = await safe(() => rpc("Playlist.GetProperties", { playlistid: p.playlistid, properties: ["size"] }), true);
+  np.queue = r ? Math.max(0, r.size - (p.position || 0) - 1) : 0;
+  np.prev = (p.position || 0) > 0;
+  renderQueue();
+}
+function renderQueue() {
+  const q = $("#now-queue");
+  q.hidden = !np.queue;
+  setText(q, np.queue === 1 ? "1 more in the queue" : `${np.queue} more in the queue`);
+  $('#transport [data-act="next"]').hidden = !np.queue;
+  $('#transport [data-act="prev"]').hidden = !np.prev;
+  $("#send-queue").hidden = !(np.player && !np.live);
+  moreEmpty();
+}
+
+// ---- player buttons ----------------------------------------------------------------
+$("#now").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-act]");
+  if (b && !b.hasAttribute("data-repeat")) transport(b.dataset.act);
+});
+async function transport(act) {
+  buzz();
+  if (act === "mute") {
+    const r = await safe(() => rpc("Application.SetMute", { mute: "toggle" }));
+    if (typeof r === "boolean") setVolume({ muted: r });
+    return;
+  }
+  if (act === "volup" || act === "voldown") { volStep(act === "volup" ? 1 : -1); return; }
+  const p = np.player;
+  if (!p) return;
+  const id = p.playerid;
+  await safe(async () => {
+    if (act === "playpause") {
+      const r = await rpc("Player.PlayPause", { playerid: id, play: "toggle" });
+      if (r && typeof r.speed === "number") {
+        np.time = np.time + (np.speed ? ((performance.now() - np.at) / 1000) * np.speed : 0);
+        np.at = performance.now();
+        np.speed = r.speed;
+        setPlayIcon(r.speed);
+        tick();
+      }
+    } else if (act === "stop") {
+      await rpc("Player.Stop", { playerid: id });
+    } else if (act === "back" || act === "fwd") {
+      if (np.tv) {
+        await rpc("Input.ExecuteAction", { action: act === "back" ? "channeldown" : "channelup" });
+      } else {
+        const d = act === "back" ? SEEK_BACK : SEEK_FWD;
+        np.seekAt = performance.now();
+        await rpc("Player.Seek", { playerid: id, value: { seconds: d } });
+        np.time = Math.max(0, np.time + d);
+        tick();
+      }
+    } else if (act === "prev" || act === "next") {
+      await rpc("Player.GoTo", { playerid: id, to: act === "prev" ? "previous" : "next" });
+    }
+  });
+  soon(pollNow, 350);
+}
+
+// dragging the progress bar
+const seek = $("#seek");
+seek.addEventListener("input", () => {
+  np.seeking = true;
+  const f = seek.value / 1000;
+  seek.style.setProperty("--p", f * 100 + "%");
+  setText("#t-pos", fmt(f * np.total));
+  setText("#t-end", "−" + fmt(np.total * (1 - f)));
+});
+seek.addEventListener("change", async () => {
+  const f = seek.value / 1000, p = np.player;
+  if (p && !np.live && np.total) {
+    np.time = f * np.total;
+    np.at = np.seekAt = performance.now();
+    await safe(() => rpc("Player.Seek", { playerid: p.playerid, value: { percentage: f * 100 } }));
+  }
+  np.seeking = false;
+  soon(pollNow, 400);
+});
+
+// volume
+async function pollVolume() {
+  const r = await safe(() => rpc("Application.GetProperties", { properties: ["volume", "muted"] }), true);
+  if (r) setVolume(r);
+}
+function setVolume({ volume, muted }) {
+  if (volume != null) np.vol.volume = Math.round(volume);
+  if (muted != null) np.vol.muted = !!muted;
+  const { volume: v, muted: m } = np.vol;
+  const b = $("#ctl-mute");
+  useIcon(b, m || v === 0 ? "vol-off" : v > 50 ? "vol-hi" : "vol-lo");
+  b.setAttribute("aria-pressed", String(m));
+  b.setAttribute("aria-label", m ? "Unmute" : "Mute");
+  const s = $("#vol");
+  if (!np.volDrag) {
+    s.value = v;
+    s.style.setProperty("--p", v + "%");
+    setText("#vol-num", m ? "Muted" : String(v));
+  }
+  s.setAttribute("aria-valuetext", m ? `Muted, ${v}%` : v + "%");
+}
+async function volStep(dir) {
+  const r = await safe(() => rpc("Application.SetVolume", { volume: dir > 0 ? "increment" : "decrement" }));
+  if (typeof r === "number") { setVolume({ volume: r }); toast(`Volume ${r}`); }
+  soon(pollVolume, 500);
+}
+const vol = $("#vol");
+let volSentAt = 0, volTimer;
+vol.addEventListener("input", () => {
+  np.volDrag = true;
+  vol.style.setProperty("--p", vol.value + "%");
+  setText("#vol-num", vol.value);
+  const send = () => { volSentAt = performance.now(); safe(() => rpc("Application.SetVolume", { volume: +vol.value }), true); };
+  clearTimeout(volTimer);
+  if (performance.now() - volSentAt > 150) send(); else volTimer = setTimeout(send, 150);
+});
+vol.addEventListener("change", async () => {
+  clearTimeout(volTimer);
+  const r = await safe(() => rpc("Application.SetVolume", { volume: +vol.value }));
+  np.volDrag = false;
+  if (typeof r === "number") setVolume({ volume: r });
+});
+
+// Press and hold to repeat (arrows, volume). Fires on touch-down, so it feels
+// like a real remote; Enter or Space on a focused button fires it once.
+function holdRepeat(btn, fire) {
+  let wait, again;
+  const stop = () => { clearTimeout(wait); clearInterval(again); btn.classList.remove("is-held"); };
+  btn.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();               // no focus ring, no text selection
+    stop();
+    fire();
+    wait = setTimeout(() => { btn.classList.add("is-held"); again = setInterval(fire, 140); }, 420);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => btn.addEventListener(t, stop));
+  btn.addEventListener("click", (e) => { if (e.detail === 0) fire(); });
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+$$("#volume [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
+
+// ---- home rows -----------------------------------------------------------------
+let groups = null, rowsAt = 0, rowsBusy = false;
 
 async function loadRows(force) {
-  if (!force && Date.now() - lastRowsLoad < 30000 && $("#rows").children.length) return;
-  lastRowsLoad = Date.now();
   const box = $("#rows");
-  if (!box.children.length) {
-    ROWS.forEach((r) => {
-      const row = el("section", "row"); row.dataset.title = r.title;
-      row.append(el("h2", "row-title", r.title));
-      const strip = el("div", "strip");
-      for (let i = 0; i < 4; i++) strip.append(el("div", "skeleton"));
-      row.append(strip); box.append(row);
-    });
-  }
+  if (rowsBusy || (!force && Date.now() - rowsAt < 30000 && box.children.length)) return;
+  rowsBusy = true;
+  rowsAt = Date.now();
+  if (!box.children.length) ROWS.forEach((r) => box.append(rowEl(r)));
   if (!groups) {
-    const g = await safe(() => rpc("PVR.GetChannelGroups", { channeltype: "tv" }));
-    groups = {};
-    (g ? g.channelgroups : []).forEach((x) => (groups[x.label] = x.channelgroupid));
+    const g = await safe(() => rpc("PVR.GetChannelGroups", { channeltype: "tv" }), true);
+    if (g) { groups = {}; (g.channelgroups || []).forEach((x) => (groups[x.label] = x.channelgroupid)); }
   }
-  ROWS.forEach((r, i) => fillRow(box.children[i], r));
+  await Promise.all(ROWS.map((r, i) => fillRow(box.children[i], r)));
+  rowsBusy = false;
+}
+
+function rowEl(r) {
+  const row = el("section", "row");
+  const head = el("div", "row-head"), nav = el("div", "row-nav");
+  const back = el("button", "icon-btn"), on = el("button", "icon-btn");
+  back.type = on.type = "button";
+  back.append(icon("chev-left")); on.append(icon("chev-right"));
+  back.setAttribute("aria-label", `Scroll ${r.title} back`);
+  on.setAttribute("aria-label", `Scroll ${r.title} on`);
+  nav.append(back, on);
+  head.append(el("h2", "row-title", r.title), nav);
+  const strip = el("div", "strip");
+  for (let i = 0; i < 6; i++) strip.append(el("div", "skeleton"));
+  row.append(head, strip);
+  const step = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.85, behavior: calm.matches ? "auto" : "smooth" });
+  back.addEventListener("click", () => step(-1));
+  on.addEventListener("click", () => step(1));
+  row.ends = () => {
+    const start = strip.scrollLeft < 8, end = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
+    back.disabled = start;
+    on.disabled = end;
+    strip.classList.toggle("at-end", end);
+  };
+  strip.addEventListener("scroll", () => requestAnimationFrame(row.ends), { passive: true });
+  return row;
 }
 
 async function fillRow(row, r) {
-  const strip = $(".strip", row);
-  let tiles = [];
+  let tiles;
   if (r.type === "continue") {
     const res = await safe(() => rpc("Files.GetDirectory", { directory: CONTINUE, media: "video",
-      properties: ["art", "thumbnail", "title", "resume"] }));
-    tiles = ((res && res.files) || []).map((f) => {
-      const m = /[?&]action=channel&id=(\d+)/.exec(f.file);
-      const pct = f.resume && f.resume.total ? (100 * f.resume.position) / f.resume.total : 0;
-      const art = f.art || {};
-      const thumb = art.thumb || art.landscape || f.thumbnail;
-      // a channel whose picture is just its logo: fit it, don't crop it
-      const logo = !!m && (!thumb || thumb === art.icon || /logo/i.test(thumb));
-      return { name: f.label, art: thumb, cover: !logo, pct,
-               channelid: m ? +m[1] : null, play: m ? { channelid: +m[1] } : { file: f.file } };
-    });
+      properties: ["art", "thumbnail", "title", "resume"] }), true);
+    if (!res) return;
+    tiles = (res.files || []).map(continueTile);
   } else {
-    const id = groups && groups[r.group];
+    if (!groups) return;                       // couldn't ask yet: keep the placeholders
+    const id = groups[r.group];
     if (id == null) { row.hidden = true; return; }
     const res = await safe(() => rpc("PVR.GetChannels", { channelgroupid: id,
-      properties: ["icon", "broadcastnow", "hidden"] }));
-    tiles = ((res && res.channels) || []).filter((c) => !c.hidden).map((c) => ({
-      name: c.label, info: (c.broadcastnow && c.broadcastnow.title) || "", art: c.icon,
-      cover: /ytimg\.com/.test(c.icon || ""),   // YouTube channels use a video thumbnail, not a logo
-      channelid: c.channelid, play: { channelid: c.channelid } }));
+      properties: ["icon", "broadcastnow", "hidden"] }), true);
+    if (!res) return;
+    tiles = (res.channels || []).filter((c) => !c.hidden).map(channelTile);
   }
-  strip.replaceChildren();
-  if (!tiles.length) {
-    strip.append(el("p", "empty muted", r.type === "continue"
-      ? "Channels you watch and videos you start show up here." : "No channels."));
-    return;
+  row.hidden = false;
+  const strip = $(".strip", row), sig = tiles.map((t) => t.key).join("|");
+  if (tiles.length && strip.dataset.sig === sig) {
+    // same tiles as before: update what's on, keep the scroll position
+    tiles.forEach((t, i) => updateTile(strip.children[i], t));
+  } else {
+    strip.dataset.sig = sig;
+    strip.replaceChildren(...(tiles.length ? tiles.map(tileEl)
+      : [el("p", "empty", r.type === "continue" ? "Channels you watch and videos you start show up here." : "No channels in this group yet.")]));
+    strip.scrollLeft = 0;
   }
-  tiles.forEach((t) => {
-    const b = el("button", "tile");
-    if (t.channelid) b.dataset.channelid = t.channelid;
-    const art = el("div", "art"); bg(art, t.art, t.cover);
-    if (t.pct) { const bar = el("div", "bar"); bar.style.width = t.pct + "%"; art.append(bar); }
-    b.append(art, el("div", "name", t.name));
-    if (t.info) b.append(el("div", "info", t.info));
-    b.addEventListener("click", () => play(t.play, t.name));
-    strip.append(b);
-  });
+  row.ends();
   markPlaying();
 }
 
+function continueTile(f) {
+  const m = /[?&]action=channel&id=(\d+)/.exec(f.file);
+  const pct = f.resume && f.resume.total ? (100 * f.resume.position) / f.resume.total : 0;
+  const art = f.art || {};
+  const thumb = art.thumb || art.landscape || f.thumbnail;
+  // a channel whose picture is just its logo: fit it, don't crop it
+  // (a YouTube picture is never a logo, even when Kodi uses it as the icon too)
+  const logo = !!m && !/ytimg\.com/i.test(thumb || "") && (!thumb || thumb === art.icon || /logo/i.test(thumb));
+  return { key: f.file.replace(/[?&]r=[^&]*/, ""), name: cleanLabel(f.label), art: thumb, cover: !logo, pct,
+           channelid: m ? +m[1] : null, play: m ? { channelid: +m[1] } : { file: f.file } };
+}
+function channelTile(c) {
+  const b = c.broadcastnow;
+  return { key: "ch" + c.channelid, name: cleanLabel(c.label), info: b ? cleanLabel(b.title) : "",
+           art: c.icon, cover: /ytimg\.com/i.test(c.icon || ""),   // YouTube channels use a video picture, not a logo
+           pct: b ? b.progresspercentage : 0, channelid: c.channelid, play: { channelid: c.channelid } };
+}
+
+function tileEl(t) {
+  const b = el("button", "tile");
+  b.type = "button";
+  if (t.channelid) b.dataset.channelid = t.channelid;
+  const art = el("div", "art " + (t.cover ? "is-cover" : "is-logo"));
+  art.dataset.initials = initials(t.name);
+  if (t.art) {
+    const img = el("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", () => { img.remove(); art.classList.add("is-missing"); }, { once: true });
+    img.src = imageUrl(t.art);
+    if (!t.cover) plate(img, art, t.art);
+    art.append(img);
+  } else art.classList.add("is-missing");
+  const bar = el("div", "bar");
+  art.append(bar);
+  b.append(art, el("div", "name", t.name), el("div", "info"));
+  updateTile(b, t);
+  b.addEventListener("click", () => {
+    // tapping what's already on shows the player instead of starting it again
+    if (t.channelid && np.player && np.player.channelid === t.channelid) {
+      if (wide.matches) toast(`${t.name} is on now`); else setSheet(true);
+      return;
+    }
+    play(t.play, t.name);
+  });
+  return b;
+}
+function updateTile(b, t) {
+  if (!b || !b.classList.contains("tile")) return;
+  setText($(".info", b), t.info || "");
+  $(".info", b).hidden = !t.info;
+  const bar = $(".bar", b);
+  bar.hidden = !(t.pct > 0);
+  bar.style.width = Math.min(100, t.pct || 0) + "%";
+}
+
 function markPlaying() {
-  // outline the tiles of the channel that's on
-  const id = player && player.channelid;
-  $$(".tile").forEach((t) => t.classList.toggle("playing", !!id && +t.dataset.channelid === id));
+  const id = np.player && np.player.channelid;
+  $$(".tile[data-channelid]").forEach((t) => {
+    const on = !!id && +t.dataset.channelid === id;
+    t.classList.toggle("is-playing", on);
+    if (on) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+  });
 }
 
 async function play(item, name) {
   buzz();
-  toast("Playing " + (name || "") + " on the TV…");
-  await safe(() => rpc("Player.Open", { item }));
-  setTimeout(pollNow, 1500);
+  toast(`Starting ${name || "it"}…`);
+  const r = await safe(() => rpc("Player.Open", { item }));
+  if (r == null) return;
+  setTimeout(pollNow, 1200);
   setTimeout(() => loadRows(true), 6000);
 }
 
-// ---- remote --------------------------------------------------------------
-$$("[data-key]").forEach((b) => b.addEventListener("click", () => { buzz(); safe(() => rpc(b.dataset.key)); }));
-$$("[data-window]").forEach((b) => b.addEventListener("click", () => {
-  buzz(); safe(() => rpc("GUI.ActivateWindow", { window: b.dataset.window }));
-}));
-// Hardware keyboard on a computer: arrows, Enter, Backspace/Escape
-document.addEventListener("keydown", (e) => {
-  if ($("#tab-remote").hidden || e.target.tagName === "INPUT") return;
-  const map = { ArrowUp: "Input.Up", ArrowDown: "Input.Down", ArrowLeft: "Input.Left",
-                ArrowRight: "Input.Right", Enter: "Input.Select", Backspace: "Input.Back",
-                Escape: "Input.Back", c: "Input.ContextMenu", i: "Input.Info", h: "Input.Home" };
-  if (map[e.key]) { e.preventDefault(); safe(() => rpc(map[e.key])); }
+// ---- find a channel ------------------------------------------------------------
+let all = null, allAt = 0, allLoading = null;
+const fold = (s) => cleanLabel(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function loadAll() {
+  if (all && Date.now() - allAt < 10 * 60000) return Promise.resolve(all);
+  if (!allLoading) {
+    allLoading = safe(() => rpc("PVR.GetChannels", { channelgroupid: "alltv", properties: ["icon", "hidden", "broadcastnow"] }), true)
+      .then((r) => {
+        allLoading = null;
+        if (r) { all = (r.channels || []).filter((c) => !c.hidden).map((c) => ({ c, key: fold(c.label) })); allAt = Date.now(); }
+        return all || [];
+      });
+  }
+  return allLoading;
+}
+async function search() {
+  const q = $("#q"), raw = q.value.trim();
+  $("#q-clear").hidden = !q.value;
+  $("#results").hidden = !raw;
+  $("#rows").hidden = !!raw;
+  if (!raw) return;
+  const words = fold(raw).split(/\s+/).filter(Boolean);
+  if (!all) setText("#results-title", "Looking…");
+  const list = await loadAll();
+  if (q.value.trim() !== raw) return;          // they kept typing
+  const found = [];
+  for (const x of list) {
+    let score = 0;
+    for (const w of words) {
+      const i = x.key.indexOf(w);
+      if (i < 0) { score = -1; break; }
+      score += i === 0 ? 3 : /[^a-z0-9]/.test(x.key[i - 1]) ? 2 : 1;   // start of name > start of a word > inside
+    }
+    if (score > 0) found.push([score, x]);
+  }
+  found.sort((a, b) => b[0] - a[0] || a[1].key.length - b[1].key.length || a[1].key.localeCompare(b[1].key));
+  const shown = found.slice(0, 60);
+  setText("#results-title", !found.length ? `No channel called “${raw}”`
+    : (found.length === 1 ? "1 channel" : `${found.length} channels`) + (found.length > shown.length ? `, showing the first ${shown.length}` : ""));
+  $("#results-hint").hidden = !!found.length;
+  $("#results-grid").replaceChildren(...shown.map(([, x]) => tileEl(channelTile(x.c))));
+  markPlaying();
+}
+$("#q").addEventListener("input", () => soon(search, 120));
+$("#q").addEventListener("focus", () => { loadAll(); }, { once: true });
+$("#search").addEventListener("submit", (e) => { e.preventDefault(); $("#q").blur(); });
+$("#q").addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#q").value) { e.preventDefault(); clearSearch(); } });
+function clearSearch() { $("#q").value = ""; search(); $("#q").focus(); }
+$("#q-clear").addEventListener("click", clearSearch);
+
+// ---- remote ------------------------------------------------------------------------
+function sendKey(method) { buzz(); safe(() => rpc(method)); }
+$$("#dpad [data-key]").forEach((b) => {
+  if (b.dataset.key === "Input.Select") {
+    b.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") e.preventDefault(); });
+    b.addEventListener("click", () => sendKey("Input.Select"));
+  } else holdRepeat(b, () => sendKey(b.dataset.key));
 });
+$$(".keys button").forEach((b) => {
+  b.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") e.preventDefault(); });
+  b.addEventListener("click", () => {
+    if (b.dataset.window) { buzz(); safe(() => rpc("GUI.ActivateWindow", { window: b.dataset.window })); }
+    else sendKey(b.dataset.key);
+  });
+});
+function flashKey(method) {
+  const b = $(`#dpad [data-key="${method}"]`);
+  if (!b || $("#dpad").hidden) return;
+  b.classList.add("is-flash");
+  setTimeout(() => b.classList.remove("is-flash"), 140);
+}
+
+// Buttons or a swipe pad, remembered on this device.
+const MODE = "remote-mode";
+function setMode(mode) {
+  if (mode !== "swipe") mode = "buttons";
+  $$(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $("#dpad").hidden = mode === "swipe";
+  $("#swipe").hidden = mode !== "swipe";
+  try { localStorage.setItem(MODE, mode); } catch { /* private mode */ }
+}
+$$(".seg button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+// The swipe pad: each finger-width of travel is one arrow press, so a long
+// drag scrolls a long list; a tap is OK; holding still is Options.
+(function swipePad() {
+  const pad = $("#swipe"), dot = $("#swipe-dot"), STEP = 44;
+  let s = null, hold;
+  const place = (e) => { const r = pad.getBoundingClientRect(); dot.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`; };
+  const pulse = () => { dot.classList.remove("is-pulse"); void dot.offsetWidth; dot.classList.add("is-pulse"); };
+  const dir = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "Input.Right" : "Input.Left") : (dy > 0 ? "Input.Down" : "Input.Up"));
+  pad.addEventListener("pointerdown", (e) => {
+    try { pad.setPointerCapture(e.pointerId); } catch { /* not every pointer can be captured */ }
+    s = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, held: false };
+    place(e);
+    dot.classList.add("is-on");
+    hold = setTimeout(() => { if (s && !s.moved) { s.held = true; sendKey("Input.ContextMenu"); pulse(); } }, 600);
+  });
+  pad.addEventListener("pointermove", (e) => {
+    if (!s) return;
+    place(e);
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > 10) clearTimeout(hold);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < STEP) return;
+    s.moved = true;
+    sendKey(dir(dx, dy));
+    pulse();
+    s.x = e.clientX; s.y = e.clientY;
+  });
+  const end = (e) => {
+    if (!s) return;
+    clearTimeout(hold);
+    if (e.type === "pointerup" && !s.moved && !s.held) {
+      const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+      if (Math.hypot(dx, dy) < 12) { sendKey("Input.Select"); pulse(); }
+      else if (performance.now() - s.t < 350) { sendKey(dir(dx, dy)); pulse(); }   // a short flick
+    }
+    s = null;
+    dot.classList.remove("is-on");
+  };
+  pad.addEventListener("pointerup", end);
+  pad.addEventListener("pointercancel", end);
+})();
+
+// Text typed here shows up in the TV's text box as you type; Send confirms it.
+function liveText(input) {
+  let busy = false, sent = null;
+  const push = async () => {
+    if (busy || input.value === sent) return;
+    busy = true;
+    sent = input.value;
+    await safe(() => rpc("Input.SendText", { text: sent, done: false }), true);
+    busy = false;
+    if (input.value !== sent) push();
+  };
+  input.addEventListener("input", push);
+  return { reset() { sent = null; } };
+}
+const typeLive = liveText($("#type-text"));
 $("#type-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const text = $("#type-text").value;
-  if (!text) return;
-  const ok = await safe(() => rpc("Input.SendText", { text, done: true }));
-  if (ok !== null) { toast("Sent to the TV"); $("#type-text").value = ""; }
+  const input = $("#type-text");
+  if (!input.value) return;
+  const ok = await safe(() => rpc("Input.SendText", { text: input.value, done: true }));
+  if (ok !== null) { toast("Sent to the TV"); input.value = ""; typeLive.reset(); }
 });
 
-// ---- send a link -----------------------------------------------------------
+// The TV asked for text: open a box here, with the phone's own keyboard.
+const kbd = $("#kbd"), kbdText = $("#kbd-text"), kbdLive = liveText(kbdText);
+function openKeyboard(data) {
+  setText("#kbd-title", cleanLabel(data.title) || "The TV wants some text");
+  kbdText.type = data.type === "password" ? "password" : "text";
+  kbdText.inputMode = data.type === "number" || data.type === "seconds" ? "numeric" : data.type === "ip" ? "decimal" : "text";
+  kbdText.value = data.value || "";
+  kbdLive.reset();
+  if (!kbd.open) kbd.showModal();
+  kbdText.focus();
+}
+$("#kbd-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ok = await safe(() => rpc("Input.SendText", { text: kbdText.value, done: true }));
+  if (ok !== null) { kbd.close(); toast("Sent to the TV"); }
+});
+$("#kbd-close").addEventListener("click", () => kbd.close());
+
+// A computer's keyboard drives the TV whenever the remote is on screen.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && sheetOpen) { e.preventDefault(); setSheet(false); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat && e.key === " ") return;
+  if (kbd.open || sheetOpen || !(wide.matches || shell.dataset.tab === "remote")) return;
+  const t = e.target;
+  if (t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
+  if ((e.key === "Enter" || e.key === " ") && t.closest && t.closest("button, a")) return;
+  const keys = { ArrowUp: "Input.Up", ArrowDown: "Input.Down", ArrowLeft: "Input.Left", ArrowRight: "Input.Right",
+                 Enter: "Input.Select", Backspace: "Input.Back", Escape: "Input.Back",
+                 c: "Input.ContextMenu", i: "Input.Info", h: "Input.Home" };
+  const acts = { " ": "playpause", "+": "volup", "=": "volup", "-": "voldown", m: "mute", x: "stop" };
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (keys[k]) { e.preventDefault(); sendKey(keys[k]); flashKey(keys[k]); }
+  else if (acts[k]) { e.preventDefault(); transport(acts[k]); }
+  else if (k === "g") { e.preventDefault(); safe(() => rpc("GUI.ActivateWindow", { window: "tvguide" })); }
+});
+
+// ---- send a link, or a message ------------------------------------------------------
 function youtubeId(url) {
-  const m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/.exec(url);
+  const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/))([\w-]{11})/.exec(url);
   return m && m[1];
 }
-function loadRecent() { try { return JSON.parse(localStorage.getItem("recent") || "[]"); } catch { return []; } }
-function saveRecent(url) {
-  const list = [url, ...loadRecent().filter((u) => u !== url)].slice(0, 8);
-  localStorage.setItem("recent", JSON.stringify(list));
-  renderRecent();
-}
-function renderRecent() {
-  const ul = $("#recent"); ul.replaceChildren();
-  const list = loadRecent();
-  if (!list.length) { ul.append(el("li", "muted", "Nothing yet.")); return; }
-  list.forEach((u) => {
-    const li = el("li"); li.append(el("span", "", u));
-    const b = el("button", "", "Play again"); b.addEventListener("click", () => sendUrl(u));
-    li.append(b); ul.append(li);
-  });
-}
-async function sendUrl(raw) {
-  const url = raw.trim();
-  if (!url) return;
+// Returns false (and says why) when it isn't a link we can play.
+function sendUrl(raw, mode = "play") {
+  let url = raw.trim();
+  if (!url) return false;
+  if (!/^[a-z][\w+.-]*:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+\//.test(url)) url = "https://" + url;
   const id = youtubeId(url);
   let file;
   if (id) file = "plugin://plugin.video.youtube/play/?video_id=" + id;
   else if (/^https?:\/\//i.test(url)) file = url;
-  else { toast("That doesn't look like a link"); return; }
-  saveRecent(url);
-  await play({ file }, id ? "the YouTube video" : "the link");
+  else { toast("That doesn't look like a link. Paste the whole address."); return false; }
+  saveRecent({ url, id });
+  if (mode === "queue" && np.player && !np.live) {
+    safe(() => rpc("Playlist.Add", { playlistid: np.player.playlistid >= 0 ? np.player.playlistid : 1, item: { file } }))
+      .then((r) => { if (r != null) { toast("Added to the queue"); refreshQueue(); } });
+  } else play({ file }, id ? "the YouTube video" : "the link");
+  return true;
 }
-$("#send-form").addEventListener("submit", (e) => { e.preventDefault(); sendUrl($("#send-url").value); $("#send-url").value = ""; });
+$("#send-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (sendUrl($("#send-url").value)) $("#send-url").value = "";
+});
+$("#send-queue").addEventListener("click", () => { if (sendUrl($("#send-url").value, "queue")) $("#send-url").value = ""; });
 
-// ---- start -------------------------------------------------------------------
-async function init() {
-  const info = await safe(() => rpc("XBMC.GetInfoLabels", { labels: ["System.FriendlyName"] }));
-  if (info && info["System.FriendlyName"]) {
-    $("#tv-name").textContent = info["System.FriendlyName"];
-    document.title = info["System.FriendlyName"];
-  }
-  const tick = () => ($("#clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
-  tick(); setInterval(tick, 15000);
+// "Sent recently" stays in this browser, not on the TV.
+const RECENT = "recent";
+function loadRecent() {
+  let list;
+  try { list = JSON.parse(localStorage.getItem(RECENT) || "[]"); } catch { list = []; }
+  return (Array.isArray(list) ? list : [])
+    .map((r) => (typeof r === "string" ? { url: r, id: youtubeId(r) } : r))     // older versions kept plain links
+    .filter((r) => r && r.url);
+}
+function storeRecent(list) {
+  try { localStorage.setItem(RECENT, JSON.stringify(list.slice(0, 12))); } catch { /* full or private */ }
   renderRecent();
-  const shared = new URLSearchParams(location.search).get("send");   // ?send=<url>
-  const start = ["home", "remote", "send"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
-  if (shared) { history.replaceState(null, "", location.pathname); showTab("send"); sendUrl(shared); }
-  else showTab(start);
-  pollNow(); pollVolume();
-  setInterval(pollNow, POLL_MS);
-  setInterval(pollVolume, 10000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { pollNow(); loadRows(true); } });
+}
+function saveRecent(entry) {
+  const list = loadRecent(), old = list.find((r) => r.url === entry.url);
+  storeRecent([{ ...old, ...entry }, ...list.filter((r) => r.url !== entry.url)]);
+}
+function nameRecent(id, title) {
+  const list = loadRecent();
+  let changed = false;
+  list.forEach((r) => { if (r.id === id && r.title !== title) { r.title = title; changed = true; } });
+  if (changed) storeRecent(list);
+}
+function prettyUrl(u) { return u.replace(/^https?:\/\/(www\.)?/i, ""); }
+// What to call a link before (or without) the TV telling us its title
+function linkName(r) {
+  if (r.title) return r.title;
+  if (r.id) return "YouTube video";
+  try {
+    const u = new URL(r.url), file = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
+    return file || u.hostname.replace(/^www\./, "");
+  } catch { return prettyUrl(r.url); }
+}
+function renderRecent() {
+  const list = loadRecent();
+  $("#recent-empty").hidden = !!list.length;
+  $("#recent").replaceChildren(...list.map((r) => {
+    const li = el("li"), thumb = el("div", "recent-thumb"), text = el("div");
+    if (r.id) {
+      const img = el("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.addEventListener("error", () => img.replaceWith(icon("link")), { once: true });
+      img.src = imageUrl(`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`);
+      thumb.append(img);
+    } else thumb.append(icon("link"));
+    text.append(el("span", "recent-title", linkName(r)), el("span", "recent-url", prettyUrl(r.url)));
+    const again = el("button", "icon-btn play"), rm = el("button", "icon-btn");
+    again.type = rm.type = "button";
+    again.append(icon("play"));
+    rm.append(icon("x"));
+    again.setAttribute("aria-label", "Play again: " + linkName(r));
+    rm.setAttribute("aria-label", "Remove from the list");
+    again.addEventListener("click", () => sendUrl(r.url));
+    rm.addEventListener("click", () => storeRecent(loadRecent().filter((x) => x.url !== r.url)));
+    li.append(thumb, text, again, rm);
+    return li;
+  }));
+}
+
+$("#msg-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#msg-text"), text = input.value.trim();
+  if (!text) return;
+  const ok = await safe(() => rpc("GUI.ShowNotification", { title: "Message", message: text, displaytime: 10000 }));
+  if (ok !== null) { toast("Shown on the TV"); input.value = ""; }
+});
+
+// ---- live updates from the TV -------------------------------------------------------
+let ws = null, wsOk = false, wsTries = 0, wsTimer;
+function connectWs() {
+  if (!("WebSocket" in window) || document.hidden || (ws && ws.readyState <= 1)) return;
+  clearTimeout(wsTimer);
+  try { ws = new WebSocket(`ws://${location.hostname}:${WS_PORT}/jsonrpc`); } catch { return; }
+  ws.onopen = () => { wsOk = true; wsTries = 0; };
+  ws.onmessage = (ev) => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    if (m && m.method) onNotify(m.method, (m.params && m.params.data) || {});
+  };
+  ws.onclose = () => {
+    wsOk = false;
+    ws = null;
+    if (!document.hidden) wsTimer = setTimeout(connectWs, Math.min(30000, 2000 * 2 ** wsTries++));
+  };
+}
+function onNotify(method, data) {
+  if (method.startsWith("Player.")) {
+    if (method === "Player.OnSeek") np.seekAt = performance.now();
+    soon(pollNow, 120);
+    if (method === "Player.OnStop") setTimeout(() => loadRows(true), 4000);   // Continue watching updates ~3 s after
+  } else if (method.startsWith("Playlist.")) soon(refreshQueue, 200);
+  else if (method === "Application.OnVolumeChanged") setVolume(data);
+  else if (method === "Input.OnInputRequested") openKeyboard(data);
+  else if (method === "Input.OnInputFinished") { if (kbd.open) kbd.close(); }
+  else if (method === "System.OnQuit" || method === "System.OnRestart" || method === "System.OnSleep") setOffline(true);
+}
+
+// polling: the fallback without the WebSocket, and the clock for progress with it
+let pollTimer;
+async function pollLoop() {
+  clearTimeout(pollTimer);
+  await pollNow();
+  pollTimer = setTimeout(pollLoop, wsOk ? 5000 : 2000);
+}
+
+// ---- header: name, weather, clock -------------------------------------------------
+async function loadInfo(tries = 0) {
+  const r = await safe(() => rpc("XBMC.GetInfoLabels",
+    { labels: ["System.FriendlyName", "Weather.Temperature", "Weather.Conditions"] }), true);
+  if (!r) return;
+  const ready = (v) => v && !/busy/i.test(v);         // Kodi answers "Busy" while it looks things up
+  const name = r["System.FriendlyName"];
+  if (ready(name)) { setText("#tv-name", name); document.title = name; }
+  const temp = r["Weather.Temperature"], cond = r["Weather.Conditions"];
+  if (ready(temp) && ready(cond)) {
+    const w = $("#weather");
+    w.replaceChildren(el("b", null, temp.replace(/\s+/g, "")), el("span", "cond", " " + cond));
+    w.hidden = false;
+  } else if (tries < 3) setTimeout(() => loadInfo(tries + 1), 4000);
+}
+function clock() {
+  const c = $("#clock"), d = new Date();
+  setText(c, hhmm(d));
+  c.dateTime = d.toISOString();
+}
+
+// ---- start ---------------------------------------------------------------------
+function init() {
+  let mode = null;
+  try { mode = localStorage.getItem(MODE); } catch { /* private mode */ }
+  setMode(mode);
+  renderRecent();
+  clock();
+  setInterval(clock, 15000);
+  loadInfo();
+  setInterval(loadInfo, 15 * 60000);
+  $("#retry").addEventListener("click", () => { pollNow(); pollVolume(); loadRows(true); connectWs(); });
+  const shared = new URLSearchParams(location.search).get("send");    // ?send=<link>
+  if (shared) {
+    history.replaceState(null, "", location.pathname + "#send");
+    showTab("send");
+    sendUrl(shared);
+  } else showTab(location.hash.slice(1));
+  applyFull();
+  connectWs();
+  pollLoop();
+  pollVolume();
+  setInterval(tick, 1000);
+  setInterval(() => { if (!document.hidden && !wsOk) pollVolume(); }, 10000);
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { $$(".row").forEach((r) => r.ends && r.ends()); checkPlot(); }, 150);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    pollNow();
+    pollVolume();
+    connectWs();
+    if (shell.dataset.tab !== "send" || wide.matches) loadRows(true);
+  });
 }
 init();

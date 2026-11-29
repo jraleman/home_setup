@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="webinterface.livingroom" version="1.0.0" name="Living Room TV remote" provider-name="home_setup">
+<addon id="webinterface.livingroom" version="1.1.0" name="Living Room TV remote" provider-name="home_setup">
   <requires>
     <import addon="xbmc.json" version="6.0.0"/>
   </requires>
   <extension point="xbmc.webinterface"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">A phone-first web remote for this TV</summary>
-    <description lang="en_GB">Now playing with controls, Continue watching and your channel rows, a remote with a type-to-TV box, and a "send a link" page. Open http://&lt;TV address&gt;:8080 on a phone or computer.</description>
+    <description lang="en_GB">Now playing with seek, volume, subtitles and audio tracks; Continue watching, your channel rows and a channel search; a remote with buttons or a swipe pad that pops up the phone keyboard when the TV asks for text; and a page to send links and messages. Open http://&lt;TV address&gt;:8080 on a phone or computer.</description>
     <platform>all</platform>
     <license>MIT</license>
     <assets>

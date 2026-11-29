@@ -87,27 +87,53 @@ chosen in *Settings → Services → Control → Web interface*. Install it as i
 
 | File | What it is |
 |---|---|
-| `index.html`, `app.css` | The page: Now playing bar, Home / Remote / Send tabs, navy and rust theme |
+| `index.html` | The page: Now playing, Home / Remote / Send, the pop-up keyboard, and its icons (inline SVG) |
+| `app.css` | The look: navy velvet and rust corduroy like the couch, the TV's aurora behind; phone, tablet and computer layouts |
 | `app.js` | Everything it does, through Kodi's JSON-RPC at `/jsonrpc` on the same address, so it needs no settings |
+| `fonts/rubik.woff2`, `fonts/OFL.txt` | The Rubik typeface (Latin), served from the TV so it works offline; SIL Open Font License |
 | `manifest.json`, `icon.png`, `icon-192.png` | *Add to Home Screen* name and icons |
 
 How it works:
 
-- **Now playing** asks Kodi what's playing every 2 seconds (only while the
-  page is open and visible), and the volume every 10.
+- **Live updates** come over Kodi's WebSocket (`ws://<TV>:9090/jsonrpc`):
+  `Player.*` notifications refresh Now playing at once,
+  `Application.OnVolumeChanged` moves the volume, and `Input.OnInputRequested`
+  opens the pop-up keyboard. It reconnects by itself. Without port 9090 the page
+  falls back to asking every 2 seconds (5 with the WebSocket, to keep the
+  progress honest), and the volume every 10. Nothing is asked while the page
+  is hidden.
+- **Now playing** reads `Player.GetItem` and `Player.GetProperties`, including
+  subtitles and audio tracks (`Player.SetSubtitle`, `Player.SetAudioStream`).
+  Seeking is `Player.Seek` by percentage; the queue is the video playlist
+  (`Playlist.GetProperties`, `Player.GoTo`). For a Live TV channel,
+  `PVR.GetChannelDetails` gives what's on now and next; its times are worked out
+  from "seconds in" and the length, so the TV's time zone doesn't matter.
+- **YouTube live streams** reach Kodi as a "video" with a short window that
+  slides or grows (`live: false`, a 30-second total, a position that steps
+  back). The page spots that and shows them as live.
 - **Home rows** come from `ROWS` at the top of `app.js`: Continue watching
   reads the Continue Watching add-on's folder (`Files.GetDirectory`), the rest
   are Live TV channel groups by name (`PVR.GetChannels`). A group that doesn't
   exist is skipped. Tapping a tile calls `Player.Open` with the channel.
-  Channel logos are fitted inside the tile; YouTube-based channels and
-  programme pictures fill it.
+  **Find a channel** loads every channel once (`channelgroupid: "alltv"`, kept
+  for 10 minutes) and searches it in the browser.
+- **Artwork** all goes through Kodi's image cache (`/image/image://…`),
+  channel logos from other websites included: they load from the TV, and the
+  page can look at their pixels. Channel logos are fitted inside the tile, and
+  a logo that's mostly dark and see-through (black on navy would vanish) gets a
+  light plate behind it, remembered in the browser. YouTube-based channels and
+  programme pictures fill the tile.
 - **Remote** sends `Input.*` (arrows, Select, Back, Home, ContextMenu, Info),
-  `GUI.ActivateWindow` (TV guide, channels) and `Input.SendText` for typing.
+  `GUI.ActivateWindow` (TV guide, channels) and `Input.SendText`: with
+  `done: false` while you type, so the TV's text box follows along, and
+  `done: true` on *Send*. The swipe pad turns each finger-width of travel into
+  one arrow press.
 - **Send** turns YouTube links (`youtu.be/…`, `watch?v=`, `/shorts/`,
   `/live/`) into `plugin://plugin.video.youtube/play/?video_id=…` for the
-  official YouTube add-on, and plays other `http(s)` links directly. Recent
-  links stay in the browser (`localStorage`), not on the TV. Opening
-  `…:8080/?send=<link>` plays a link straight away.
+  official YouTube add-on, and plays other `http(s)` links directly (or adds
+  them with `Playlist.Add`). Recent links stay in the browser
+  (`localStorage`), not on the TV. Opening `…:8080/?send=<link>` plays a link
+  straight away. Messages use `GUI.ShowNotification`.
 
 To change it, edit the files here and copy the folder again; no Kodi restart
 needed, just reload the page.
