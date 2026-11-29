@@ -289,8 +289,8 @@ repository, which then keeps it updated. The same author's **Arctic Horizon
 
 ### Prepare your Favourites
 
-The Favourites item below shows Kodi's Favourites, so add what you want there
-first:
+The **My Channels** item below opens Kodi's Favourites screen when you press
+it, so add what you want there first:
 
 - **YouTube**: the official add-on, signed in with your account
   ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
@@ -311,7 +311,7 @@ This is the menu used in this setup, top to bottom:
 | # | Menu item | Opens | Rows on the home screen |
 |---|---|---|---|
 | 1 | **Home** | Kodi's Favourites screen | A Google TV-style "For you" page, see below |
-| 2 | **Favourites** | Kodi's Favourites screen | Your favourites (*square* style) |
+| 2 | **My Channels** | Kodi's Favourites screen | Your channels by category: Entertainment, Cartoons, Sports, Panamá, Home & Food, Nature & Learning, Reality, LGBTQ+ (see *The My Channels tab*) |
 | 3 | **Live TV** | The TV guide | Last played channels |
 | 4 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
 | 5 | **Movies** | The movie library | In progress, top rated, … |
@@ -324,8 +324,8 @@ it: *Settings → Skin settings → Customise shortcuts → Widgets*. This opens
 menu editor ("Edit categories and widgets"), where you can:
 
 1. **Add** an item **Home** with the rows below (see *The Home tab*).
-2. **Add** an item **Favourites** (action: *Favourites*), with a widget from
-   *Favourites*.
+2. **Add** an item **My Channels** (action: *Favourites*; rename it to
+   `My Channels`), with the rows in *The My Channels tab* below.
 3. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
 4. **Move** items into the order above, and **delete** *Discover* (the
    Search hub, which the built-in search replaces), *TV Shows* and *Music*.
@@ -365,6 +365,39 @@ with these rows under it:
   item. Add them to Home too once your library has content.
 - **Broken channel logos:** free channel lists include some dead logo links.
   Those channels just show without a logo.
+
+### The My Channels tab
+
+The second menu item collects the TV channels you actually watch, one row per
+category, like Google TV's channel rows:
+
+| Row | Widget source | Style | Where the channels come from |
+|---|---|---|---|
+| **Entertainment** | *TV → Channels → group* `★ Entertainment` | Landscape | Your favourite IPTV channels ([03 · D3](03-media-sources.md#d3-organise-the-channels)): ION, Paramount Network, The Walking Dead Universe, Law & Order, Comedy Central |
+| **Cartoons** | *TV → Channels → group* `Cartoons` | Landscape | Live cartoon marathons from YouTube ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
+| **Sports** | *TV → Channels → group* `★ Sports` | Landscape | Your favourite IPTV channels |
+| **Panamá** | *TV → Channels → group* `Panamá` | Landscape | Panamanian stations' YouTube live streams ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
+| **Home & Food** | *TV → Channels → group* `★ Home & Food` | Landscape | Free 24/7 channels: Property Brothers, Food Network's Home Cooking and Bobby Flay |
+| **Nature & Learning** | *TV → Channels → group* `★ Nature & Learning` | Landscape | PBS (KQED's live broadcast) and PBS Nature |
+| **Reality** | *TV → Channels → group* `★ Reality` | Landscape | Pluto TV's 24/7 show channels: Hell's Kitchen, Love Island, Ink Master, Survivor, Big Brother, The Amazing Race, The Challenge, Bar Rescue |
+| **LGBTQ+** | *TV → Channels → group* `★ LGBTQ+` | Landscape | Logo (RuPaul's Drag Race), Pride, Revry (Queer as Folk), Real Housewives Vault, Project Runway, America's Next Top Model |
+
+The tab is channels only. Apps such as YouTube are on the Home tab's rows and
+in the Favourites screen.
+
+- **Tiles show what's on:** a channel row shows the current programme's
+  artwork from the TV guide, e.g. a cartoon's thumbnail with its LIVE badge,
+  or tonight's newscast, and falls back to the channel logo. The bar under a
+  tile is how far into that programme it is.
+- **Row titles without ★:** the groups keep their ★ in Live TV, where it
+  marks them as yours; on this tab the row title is just the category. Set
+  it with *Rename* on the row in the editor.
+- **Order:** change it with *Move* in the editor.
+- **Keeping it tidy:** a channel that stops working (unofficial streams come
+  and go) is best taken out of `favourites.json`, so it leaves the row and the
+  channel number list. See [03 · D3](03-media-sources.md#d3-organise-the-channels).
+- **Pressing the item** opens Kodi's Favourites screen, which also has
+  YouTube for quick access.
 
 ### Look and feel
 
@@ -460,15 +493,28 @@ entries like these:
 
 ```json
 {
-    "label": "$LOCALIZE[1036]",
+    "label": "My Channels",
     "icon": "special://skin/extras/icons/favourites.png",
     "path": "ActivateWindow(favouritesbrowser)",
     "target": "",
-    "widgets": [{"label": "$LOCALIZE[1036]", "path": "favourites://",
-                 "widget_style": "Square", "target": "videos", "guid": "guid-5a1e0c01"}],
+    "widgets": [
+        {"label": "Cartoons", "path": "pvr://channels/tv/Cartoons@2/",
+         "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c01"},
+        {"label": "Sports", "path": "pvr://channels/tv/%E2%98%85%20Sports@1/",
+         "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c03"},
+        {"label": "Panamá", "path": "pvr://channels/tv/Panam%C3%A1@2/",
+         "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c04"}
+    ],
     "guid": "guid-5a1e0c02"
 }
 ```
+
+A channel group's path is `pvr://channels/tv/<group name, URL-encoded>@<n>/`:
+`@1` for groups from the first IPTV Simple configuration (the IPTV list, e.g.
+`★ Sports` → `%E2%98%85%20Sports`), `@2` for the second one (the YouTube
+channels: `Cartoons`, `Panam%C3%A1`, `YouTube`). The number is the
+configuration's client ID; `sqlite3 /storage/.kodi/userdata/Database/TV46.db
+"select sName, iClientId from channelgroups;"` lists them.
 
 For Games, use label `$LOCALIZE[15016]`, icon `gamepad.png`, path
 `ActivateWindow(games)` and widget path `sources://games/` (target `games`).

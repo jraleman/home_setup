@@ -442,6 +442,10 @@ script that fixes this:
 - A systemd timer re-runs it every day at 04:30.
 - On the US list, about **470 of 1,500 channels (31%)** get a guide. The
   rest are mostly small local stations that no free guide covers.
+- It also adds **all of Pluto TV** (about 280 more channels, each with its
+  guide, grouped by Pluto's categories such as *Reality* or *True Crime*),
+  and repairs iptv-org's outdated Pluto links: see
+  [All of Pluto TV](../scripts/iptv-guide/README.md#all-of-pluto-tv---pluto-all).
 
 **Set it up:**
 
@@ -475,8 +479,15 @@ yet.
 
 With hundreds of channels, a short list of the ones you watch helps:
 
-- **Favourites group:** *TV → Channels*, press **Left** to open the side
-  menu → **Group manager** → **Add group** (e.g. `Favourites`) → add
+- **Favourites by category (this setup):** list the channels you watch in
+  `/storage/iptv/favourites.json`, by category. The guide builder puts them
+  in groups like **★ Sports** and **★ Entertainment**, as channels 1, 2, 3…
+  in your order, and they become rows on the **My Channels** tab
+  ([02 · Step 10](02-pi5-libreelec.md#the-my-channels-tab)). Details:
+  [`scripts/iptv-guide/`](../scripts/iptv-guide/README.md#favourite-channel-groups-optional).
+  Take out channels that stop working, so the rows stay clean.
+- **Favourites group by hand:** *TV → Channels*, press **Left** to open the
+  side menu → **Group manager** → **Add group** (e.g. `Favourites`) → add
   channels. Switch groups from the same side menu. A group can also be a
   home-screen row ([02 · Step 10](02-pi5-libreelec.md#step-10-optional-a-nicer-home-screen-with-arctic-fuse-2)).
 - **Single channels on the home screen:** context menu (long-press OK, or

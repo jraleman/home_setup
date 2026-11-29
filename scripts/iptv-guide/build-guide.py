@@ -9,6 +9,9 @@ rest by channel name), and writes:
     <out>/playlist.m3u   the playlist, with tvg-ids pointing at the guide
     <out>/guide.xml.gz   one guide with only the channels that matched
 
+With --pluto-all, every Pluto TV channel the iptv-org list is missing is
+added too (Pluto's official streams, grouped by Pluto's own categories).
+
 If <out>/favourites.json exists, the channels it lists are also put in extra
 groups (e.g. "★ Sports") and moved to the top of the playlist, in its order.
 Names and stream URLs stay the same, so Kodi keeps them as the same channels.
@@ -18,7 +21,7 @@ Only the Python standard library is used, so it runs on LibreELEC as-is.
 If a download fails, that guide is skipped; if everything fails, the previous
 output is kept.
 
-    python3 build-guide.py [--out DIR] [--playlist URL] [--favourites FILE] [--cache DIR]
+    python3 build-guide.py [--out DIR] [--playlist URL] [--pluto-all] [--favourites FILE] [--cache DIR]
 """
 import argparse
 import gzip
@@ -33,6 +36,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 PLAYLIST_URL = "https://iptv-org.github.io/iptv/countries/us.m3u"
+PLUTO_CHANNELS = "https://api.pluto.tv/v2/channels.json"  # Pluto's public lineup (US)
+PLUTO_SKIP = re.compile(r"\btest", re.I)  # Pluto's own test channels
 
 # (key, url). Order is the priority for name matches.
 GUIDES = [
@@ -104,7 +109,66 @@ def parse_playlist(text):
     return header, entries
 
 
-def apply_favourites(rows, path):
+def add_pluto(rows, used, guides):
+    """Append every Pluto TV channel that isn't in the playlist yet, with its
+    official stream (jmp2.uk/plu-<id>), logo, guide and Pluto's category as
+    its group. Returns how many were added."""
+    have = {m.group(1) for r in rows for m in [PLUTO_ID.search(r[2])] if m}
+    try:
+        lineup = json.loads(fetch(PLUTO_CHANNELS, timeout=60))
+    except Exception as exc:
+        log("pluto: lineup not loaded (%s), skipped" % exc)
+        return 0
+    # iptv-org sometimes lists a Pluto channel under an ID Pluto no longer
+    # uses (the stream fails). Point those at the current ID, matched by name.
+    current = {c.get("_id") for c in lineup}
+    by_name = {norm(c.get("name", "")): c.get("_id") for c in lineup}
+    fixed = 0
+    for r in rows:
+        m = PLUTO_ID.search(r[2])
+        if m and m.group(1) not in current and by_name.get(norm(r[3])) not in (None, m.group(1)):
+            new = by_name[norm(r[3])]
+            r[2] = "https://jmp2.uk/plu-%s.m3u8" % new
+            have.discard(m.group(1))
+            have.add(new)
+            fixed += 1
+    if fixed:
+        log("pluto: updated %d outdated channel IDs" % fixed)
+    # ...and sometimes under an old name (a Pluto ID can be reused for a new
+    # channel). Pluto's current name wins, so favourites can find it.
+    names = {c.get("_id"): c.get("name", "") for c in lineup}
+    renamed = 0
+    for r in rows:
+        m = PLUTO_ID.search(r[2])
+        new = names.get(m.group(1)) if m else None
+        if new and norm(new) != norm(r[3]):
+            r[0] = r[0][:r[0].rindex(",") + 1] + new
+            r[3] = new
+            renamed += 1
+    if renamed:
+        log("pluto: renamed %d channels to Pluto's current names" % renamed)
+    added = 0
+    for ch in sorted(lineup, key=lambda c: c.get("number", 0)):
+        cid, name, cat = ch.get("_id", ""), ch.get("name", ""), ch.get("category", "")
+        if not cid or cid in have or PLUTO_SKIP.search(cat) or PLUTO_SKIP.search(name):
+            continue
+        attrs = ""
+        if "pluto" in guides and cid in guides["pluto"][1]:
+            attrs += ' tvg-id="%s"' % used.setdefault(("pluto", cid), "pluto." + cid)
+        logo = (ch.get("colorLogoPNG") or {}).get("path", "")
+        if logo:
+            attrs += ' tvg-logo="%s"' % logo
+        if cat:
+            attrs += ' group-title="%s"' % cat.replace('"', "'")
+        rows.append(["#EXTINF:-1%s,%s" % (attrs, name), [],
+                     "https://jmp2.uk/plu-%s.m3u8" % cid, name])
+        have.add(cid)
+        added += 1
+    log("pluto: added %d channels (%d in Pluto's lineup)" % (added, len(lineup)))
+    return added
+
+
+def apply_favourites(rows, path, used, guides):
     """Tag the channels listed in favourites.json with extra groups and move
     them to the top, in the file's order. rows: [extinf, extra, url, name].
 
@@ -112,8 +176,11 @@ def apply_favourites(rows, path):
       {"prefix": "★ ",
        "groups": [{"name": "Sports", "channels": ["Fox Sports 1 (720p)", ...]}]}
 
-    Channels are matched by their exact playlist name first, then loosely
-    (ignoring case, punctuation and "(720p)"-style tags)."""
+    A channel is a playlist name: matched by its exact name first, then
+    loosely (ignoring case, punctuation and "(720p)"-style tags). It can also
+    be a channel the playlist doesn't have, added to it:
+      {"name": "Law & Order", "pluto": "<Pluto TV channel id>"}  (with its guide)
+      {"name": "Some channel", "url": "https://.../index.m3u8"}"""
     try:
         with open(path, encoding="utf-8") as f:
             fav = json.load(f)
@@ -123,14 +190,35 @@ def apply_favourites(rows, path):
         log("favourites: %s is not valid JSON (%s), skipped" % (path, exc))
         return rows
     prefix = fav.get("prefix", "★ ")
-    exact, loose = {}, {}
+    exact, loose, by_pluto = {}, {}, {}
     for i, r in enumerate(rows):
         exact.setdefault(r[3], i)
         loose.setdefault(norm(r[3]), i)
+        m = PLUTO_ID.search(r[2])
+        if m:
+            by_pluto.setdefault(m.group(1), i)
     picked = []
     for group in fav.get("groups", []):
         gname = prefix + group["name"]
         for want in group.get("channels", []):
+            if isinstance(want, dict) and want.get("pluto") in by_pluto:
+                want = rows[by_pluto[want["pluto"]]][3]  # already there (e.g. --pluto-all)
+            if isinstance(want, dict):  # a channel the playlist doesn't have
+                url, tvg = want.get("url"), ""
+                if want.get("pluto"):
+                    url = url or "https://jmp2.uk/plu-%s.m3u8" % want["pluto"]
+                    if "pluto" in guides and want["pluto"] in guides["pluto"][1]:
+                        tvg = used.setdefault(("pluto", want["pluto"]), "pluto." + want["pluto"])
+                if not url:
+                    log("favourites: %r has no url or pluto id" % want.get("name"))
+                    continue
+                attrs = ' tvg-id="%s"' % tvg if tvg else ""
+                if want.get("logo"):
+                    attrs += ' tvg-logo="%s"' % want["logo"]
+                rows.append(['#EXTINF:-1%s group-title="%s",%s' % (attrs, gname, want["name"]),
+                             [], url, want["name"]])
+                picked.append(len(rows) - 1)
+                continue
             i = exact.get(want, loose.get(norm(want)))
             if i is None:
                 log("favourites: no channel named %r (group %s)" % (want, group["name"]))
@@ -166,6 +254,8 @@ def main():
     ap.add_argument("--out", default="/storage/iptv")
     ap.add_argument("--playlist", default=PLAYLIST_URL)
     ap.add_argument("--favourites", help="favourites file (default: <out>/favourites.json)")
+    ap.add_argument("--pluto-all", action="store_true",
+                    help="also add every Pluto TV channel the playlist is missing")
     ap.add_argument("--cache", help="read <key>.xml.gz / playlist.m3u from here instead of downloading (testing)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -238,7 +328,10 @@ def main():
     log("matched %d of %d channels (%d by Pluto ID, %d by name)"
         % (total, len(entries), matched["id"], matched["name"]))
 
-    rows = apply_favourites(rows, args.favourites or os.path.join(args.out, "favourites.json"))
+    if args.pluto_all:
+        add_pluto(rows, used, guides)
+    rows = apply_favourites(rows, args.favourites or os.path.join(args.out, "favourites.json"),
+                            used, guides)
     out_lines = [header]
     for extinf, extra, url, _ in rows:
         out_lines.append(extinf)

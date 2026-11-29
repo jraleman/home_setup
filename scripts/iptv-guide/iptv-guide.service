@@ -6,4 +6,4 @@ After=network-online.target
 [Service]
 Type=oneshot
 Nice=10
-ExecStart=/usr/bin/python3 -I /storage/iptv/build-guide.py --out /storage/iptv
+ExecStart=/usr/bin/python3 -I /storage/iptv/build-guide.py --out /storage/iptv --pluto-all

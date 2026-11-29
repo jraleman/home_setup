@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.program.weathertile" name="Weather Tile" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Current weather as a home-screen banner</summary>
+    <description lang="en_GB">Shows Kodi's current weather (from your weather add-on) as one wide tile, for a home-screen row. Selecting it opens the forecast.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

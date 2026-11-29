@@ -51,9 +51,29 @@ Simple Client → Configure*:
 Restart Kodi afterwards (*Power → Reboot*), or the add-on keeps using
 its old settings.
 
+## All of Pluto TV (`--pluto-all`)
+
+The iptv-org list has about 200 of Pluto TV's ~470 US channels. With
+`--pluto-all` (set in `iptv-guide.service`), each rebuild also:
+
+- adds every Pluto channel the list is missing, with Pluto's official
+  stream, logo and guide, in a group named after Pluto's own category
+  (*Reality*, *Competition Reality*, *True Crime*, *Classic TV*, *Westerns*,
+  *Sci-Fi*, *En Español*…);
+- repairs iptv-org entries that point at a Pluto channel ID Pluto no longer
+  uses (their streams fail), by switching them to the current ID with the
+  same name, and renames entries whose ID now belongs to a different
+  channel to Pluto's current name (e.g. *Pluto TV Pride*, listed by iptv-org
+  as "Pluto TV Reality"). Kodi sees a repaired or renamed channel as a new
+  one.
+
+Pluto's lineup comes from its public channel list (`api.pluto.tv`). Pluto is
+free and official, and US-only: outside the US most of it won't play.
+
 ## Favourite channel groups (optional)
 
-To get rows like **★ Sports** and **★ Kids**, list your favourite channels in
+To get groups like **★ Sports** and **★ Entertainment** (the rows of the
+**My Channels** tab), list your favourite channels in
 `/storage/iptv/favourites.json` (start from
 [`favourites.example.json`](favourites.example.json)). Each rebuild then:
 
@@ -64,7 +84,27 @@ To get rows like **★ Sports** and **★ Kids**, list your favourite channels i
 
 Channel names must match the playlist (e.g. `Fox Sports 1 (720p)`). Small
 differences like a changed `(720p)` tag still match. Names that don't match
-are reported in the log. The channels' names and stream URLs don't change, so
+are reported in the log.
+
+A favourite can also be a channel **the iptv-org list doesn't have**. Free
+services like Pluto TV carry hundreds more channels, including 24/7 shows
+(*Law & Order*, *Property Brothers*, Food Network's channels). Add those as
+an object instead of a name:
+
+```json
+{"name": "Law & Order", "pluto": "68758038552299d2b08162e3"}
+{"name": "Some channel", "url": "https://example.com/live/index.m3u8"}
+```
+
+`pluto` takes the Pluto TV channel ID. The builder adds the channel with
+Pluto's official stream and its guide data. With `--pluto-all` every Pluto
+channel is already in the playlist, so you can list it by name instead
+(e.g. `"Ink Master"`). To find IDs, search the channel
+names in Pluto's guide, e.g.
+`curl -s https://i.mjh.nz/PlutoTV/us.xml.gz | zcat | grep -B1 -i "law & order"`:
+the ID is the `<channel id="…">` above the name. Pluto's channels are free,
+official and US-only. Some other services' channels (e.g. the Roku Channel's
+NBC and National Geographic ones) are protected and won't play. The channels' names and stream URLs don't change, so
 Kodi keeps them as the same channels: favourites and history still work.
 
 After editing the file:
@@ -74,9 +114,14 @@ systemctl start iptv-guide.service   # rebuild now
 systemctl restart kodi               # or wait for the daily 05:00 refresh
 ```
 
-Each group can be a row in Arctic Fuse 2. Its widget path is
-`pvr://channels/tv/%E2%98%85%20Sports@1/` (the group name URL-encoded, `@1`
-for the first IPTV Simple configuration).
+Each group can be a row in Arctic Fuse 2, as on the **My Channels** tab
+([02 · Step 10](../../docs/02-pi5-libreelec.md#the-my-channels-tab)). Its
+widget path is `pvr://channels/tv/%E2%98%85%20Sports@1/` (the group name
+URL-encoded, `@1` for the first IPTV Simple configuration).
+
+A channel that stops working (FX and HGTV's unofficial streams did) is best
+removed from the file: it leaves the group, and the remaining favourites move
+up.
 
 To show a channel under a shorter name ("FX" instead of "FX (United States)
 (720p)"), rename it in Kodi: *Settings → PVR & Live TV → General → **Channel

@@ -12,16 +12,62 @@
       "name": "Entertainment",
       "channels": [
         "ION TV (1080p)",
-        "FX (United States) (720p)",
-        "HGTV (United States) (720p)",
         "ION Plus (1080p)",
-        "Paramount Network (United States) (1080p)"
+        "Paramount Network (United States) (1080p)",
+        "The Walking Dead Universe (1080p)",
+        {
+          "name": "Law & Order",
+          "pluto": "68758038552299d2b08162e3"
+        },
+        "Comedy Central Pluto TV"
       ]
     },
     {
-      "name": "Kids",
+      "name": "Home & Food",
       "channels": [
-        "Disney Channel (United States) (720p)"
+        {
+          "name": "Property Brothers",
+          "pluto": "698384cb7230043f21f4a3f4"
+        },
+        {
+          "name": "Home Cooking by Food Network",
+          "pluto": "68bb16916523408b14bac7f8"
+        },
+        {
+          "name": "Best of Bobby Flay by Food Network",
+          "pluto": "68bb167e00a2f063fdf7ee8f"
+        }
+      ]
+    },
+    {
+      "name": "Nature & Learning",
+      "channels": [
+        "PBS KQED (1080p)",
+        "PBS Nature (1080p)"
+      ]
+    },
+    {
+      "name": "Reality",
+      "channels": [
+        "Gordon Ramsay's Hell's Kitchen",
+        "World of Love Island",
+        "Ink Master",
+        "Survivor",
+        "Big Brother",
+        "The Amazing Race",
+        "The Challenge",
+        "Bar Rescue"
+      ]
+    },
+    {
+      "name": "LGBTQ+",
+      "channels": [
+        "Logo Pluto TV",
+        "Pluto TV Pride",
+        "Revry",
+        "Real Housewives Vault",
+        "Project Runway",
+        "America's Next Top Model"
       ]
     }
   ]
