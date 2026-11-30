@@ -421,12 +421,17 @@ button. Add what you want there:
 
 This is the menu used in this setup, top to bottom:
 
-| # | Menu item | Opens | Rows on the home screen |
-|---|---|---|---|
-| 1 | **Home** | Nothing: **OK** moves into the rows, like **Right** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
-| 2 | **Live TV** | The TV guide | Last played channels |
-| 3 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
-| 4 | **Movies** | The movie library: about 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) | In progress, top rated, … |
+| # | Menu item | Rows on the home screen |
+|---|---|---|
+| 1 | **Home** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
+| 2 | **Live TV** | Channels, Recordings, **Browse** (a *TV guide* tile) |
+| 3 | **Games** | Your game sources ([04](04-retroplay-controllers.md)), **Browse** (an *All games* tile) |
+| 4 | **Movies** | In progress, Top rated, Recently added, Random, **Browse** (an *All movies* tile). About 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) |
+
+Pressing **OK** on any menu item moves into its rows, like **Right**: no
+item opens a screen of its own. The full screens (the TV guide, the Games
+screen, the whole movie library) are the one tile in each item's last row,
+**Browse** ([below](#ok-moves-into-the-rows)).
 
 There's no Search item: the skin has search built in at the top of the
 screen.
@@ -436,9 +441,9 @@ it: *Settings → Skin settings → Customise shortcuts → Widgets*. This opens
 menu editor ("Edit categories and widgets"), where you can:
 
 1. **Add** an item **Home** with the rows below (see *The Home tab*). The
-   editor gives every item an action; set Home's to `Action(Right)` over SSH
-   afterwards ([below](#home-ok-moves-into-the-rows)), so OK on Home moves into
-   the rows instead of opening another screen.
+   editor gives every item an action; set them all to `Action(Right)` over
+   SSH afterwards ([below](#ok-moves-into-the-rows)), so OK moves into the
+   rows instead of opening another screen.
 2. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
 3. **Move** items into the order above, and **delete** *Discover* (the
    Search hub, which the built-in search replaces), *TV Shows* and *Music*.
@@ -446,23 +451,45 @@ menu editor ("Edit categories and widgets"), where you can:
 Leaving the editor rebuilds the home screen. Rows take a few seconds to fill
 the first time.
 
-#### Home: OK moves into the rows
+#### OK moves into the rows
 
-Each menu item runs its action when you press OK on it. Home doesn't need a
-screen of its own (out of the box it opened Kodi's Favourites screen, with its
-*All items* list), so give it `Action(Right)`: OK then does what **Right**
-does, and moves into the first row. The editor only offers windows and
-add-ons, so set it in the skin's menu file:
+Each menu item runs its action when you press OK on it. Here every item's
+action is `Action(Right)`: OK does what **Right** does, and moves into the
+item's first row. Home has no screen of its own (out of the box it opened
+Kodi's Favourites screen, with its *All items* list). The others used to open
+the TV guide, the Games screen and the movie library; those now sit in a
+last row called **Browse**, one wide tile each, drawn by the
+[Browse Tile add-on](../scripts/kodi-addons/README.md#browse-tile) in the
+theme's navy and rust:
+
+| Item | Browse tile | Opens |
+|---|---|---|
+| Live TV | **TV guide** · what's on now and next on 1,815 channels | The TV guide |
+| Games | **All games** · every game in your sources | Kodi's Games screen |
+| Movies | **All movies** · 428 movies, A to Z | The movie library, by title |
+
+The editor only offers windows and add-ons as actions, so set them in the
+skin's menu file. After installing the Browse Tile add-on
+([`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#install)):
 
 ```bash
 ssh root@192.168.1.3 'python3 - <<EOF
 import json
 p = "/storage/.kodi/userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.2/skinvariables-shortcut-sidemenu.json"
 menu = json.load(open(p))
+# Each item's original action -> the screen its Browse tile opens.
+screens = {"ActivateWindow(TVGuide)": "tvguide", "ActivateWindow(games)": "games",
+           "ActivateWindow(videos,videodb://movies/titles,return)": "movies"}
 for item in menu:
-    if item.get("label") == "Home":
+    screen = screens.get(item.get("path"))
+    if item.get("label") == "Home" or screen:
         item["path"], item["target"] = "Action(Right)", ""
-        print("Home:", item["path"])
+    if screen:
+        rows = [w for w in item.get("widgets", []) if "browsetile" not in w.get("path", "")]
+        rows.append({"label": "Browse", "path": "plugin://plugin.program.browsetile/?screen=" + screen,
+                     "widget_style": "Banner", "target": "videos", "guid": "guid-browse-" + screen})
+        item["widgets"] = rows
+    print(item["label"], item["path"])
 json.dump(menu, open(p, "w"), indent=4)
 EOF
 kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"'
@@ -473,8 +500,27 @@ the skin only rebuilds its menu by itself when the skin changes, not when this
 file does, so the `buildtemplate,force` line is what applies it. (Add
 `,no_reload` to it while something's playing: it rebuilds without reloading
 the screen, and the change shows from the next restart.) The Favourites are
-still in the Options panel. Editing the Home item in the editor again may put an action
-back: run the command again.
+still in the Options panel. Editing an item in the editor again may put its
+action back: run the command again. It only recognises the original actions,
+so for an item you've changed in the editor, set its `path` by hand.
+
+#### Start-up: the side menu on Home, Options closed
+
+After a restart Kodi opens on Home with the side menu showing and **Home**
+highlighted, and the rows beside it. To get there, Back on Home is set to do
+nothing: *Skin settings → Home → Back on Home → Do nothing*, or over SSH:
+
+```bash
+ssh root@192.168.1.3 'kodi-send --action="Skin.SetBool(Home.DisableMenuOnBack)"'
+```
+
+Without it, the **Options** panel (on the right: Settings, Favourites, Quit…)
+opens by itself a few seconds after start-up. The YouTube add-on causes this:
+when a YouTube row (Subscriptions, YouTube) fails to load, the add-on presses
+Back to leave the failed folder. On a home-screen row there's no folder to
+leave, and in this skin Back on Home opens Options. The Options panel still
+opens from **Options** at the bottom of the side menu, or with the **Info**
+button.
 
 ### The Home tab
 
@@ -802,8 +848,21 @@ scp files/icon-white.png root@192.168.1.3:$K/media/kaster-kodi-logo.png
 ```
 
 Press *Preview* in the screensaver settings to see it. It's made for Kaster
-1.3.6 (what Kodi 21 installs) and 1.4.0, which share the same window; an
-update of Kaster puts its own layout back: copy them again.
+1.3.6 (what Kodi 21 installs) and 1.4.0, which share the same window.
+
+**Turn off auto-update for Kaster.** When Kaster updates, it puts back its own
+layout and the Kodi logo (that's how 1.3.6 → 1.4.0 undid this). Turn off
+updates for this one add-on: *Settings → Add-ons → My add-ons → Screensaver →
+Kaster →* **Auto-update** off. Or, over SSH (Kodi reads it at the next restart):
+
+```bash
+ssh root@192.168.1.3 "sqlite3 /storage/.kodi/userdata/Database/Addons33.db \
+  \"insert or ignore into update_rules (addonID, updateRule) values ('screensaver.kaster', 1);\""
+```
+
+Kodi still shows a Kaster update in *Available updates*, but won't install it
+on its own. To take one by hand, update Kaster and then run the two `scp`
+lines above again.
 
 > **Alternatives** in the same list: **Aerial** (Apple TV drone footage),
 > **Bing: Photos of the Week**, **Unsplash**, and **Picture Slideshow** for a

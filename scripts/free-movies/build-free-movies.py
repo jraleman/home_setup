@@ -532,7 +532,7 @@ def main():
 
     sources = [("archive", "Internet Archive", archive_movies, archive_files, cache),
                ("pluto", "Pluto TV", pluto_movies, pluto_files, args.data)]
-    taken, changed = set(), False
+    taken = set()
     for key, folder, pick, make_files, extra in sources:
         previous = state.get(key, {})
         try:
@@ -549,7 +549,6 @@ def main():
         log("%s: %d movies (%d new, %d removed)" % (key, len(folders), added, removed))
         state[key] = folders
         taken |= {film_key(f["title"], f["year"]) for f in films}  # Pluto skips these
-        changed |= bool(added or removed)
         with open(state_path + ".tmp", "w") as fh:
             json.dump(state, fh, indent=1, sort_keys=True)
         os.replace(state_path + ".tmp", state_path)
@@ -560,11 +559,22 @@ def main():
         library = args.library.rstrip("/") + "/"
         kodi_rpc(cfg["kodi"], "VideoLibrary.Scan", {"directory": library, "showdialogs": False})
         log("kodi: library scan started")
-        if changed:
-            # Clean waits for the scan to finish (Kodi runs one job at a time).
-            kodi_rpc(cfg["kodi"], "VideoLibrary.Clean",
-                     {"showdialogs": False, "content": "movies", "directory": library})
-            log("kodi: library clean queued")
+        # Then clean out movies whose folders were removed, after every run
+        # (it only checks local files, so it's quick). Kodi refuses to clean
+        # while it's scanning, so wait for the scan first; a first scan of
+        # hundreds of movies can take longer, and then the next run cleans.
+        for _ in range(180):
+            time.sleep(5)
+            busy = kodi_rpc(cfg["kodi"], "XBMC.GetInfoBooleans",
+                            {"booleans": ["Library.IsScanningVideo"]})
+            if not busy.get("result", {}).get("Library.IsScanningVideo"):
+                break
+        else:
+            log("kodi: still scanning after 15 minutes; clean skipped")
+            return 0
+        kodi_rpc(cfg["kodi"], "VideoLibrary.Clean",
+                 {"showdialogs": False, "content": "movies", "directory": library})
+        log("kodi: library cleaned of removed movies")
     except Exception as exc:
         log("kodi: not reached (%s); the movies appear after the next library update" % exc)
     return 0

@@ -14,6 +14,8 @@
     font13 as before.
 
   Control ids 32500, 32503 and 32504 are the ones Kaster's Python fills in.
+  The caption labels are right-aligned, so their posx is the RIGHT edge (1680,
+  30 px left of the crest), not the left one: Kodi's legacy rule for labels.
 -->
 <window type="window">
     <controls>
@@ -148,7 +150,7 @@
         <!-- Bottom right: the photo's caption, then the crest -->
         <control type="label" id="32503">
             <description>Line one</description>
-            <posx>680</posx>
+            <posx>1680</posx>
             <posy>900</posy>
             <width>1000</width>
             <height>36</height>
@@ -162,7 +164,7 @@
         </control>
         <control type="label" id="32504">
             <description>Line two</description>
-            <posx>680</posx>
+            <posx>1680</posx>
             <posy>940</posy>
             <width>1000</width>
             <height>36</height>

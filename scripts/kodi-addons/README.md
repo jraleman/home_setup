@@ -6,9 +6,11 @@ Two make the first rows of the Home tab
 older Weather Tile) is the weather alone, the fourth is the web remote for
 phones and computers
 ([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
-the fifth gives that remote its TV power button, and the sixth plays the
+the fifth gives that remote its TV power button, the sixth plays the
 Pluto TV movies in the Movies library
-([`scripts/free-movies/`](../free-movies/README.md)).
+([`scripts/free-movies/`](../free-movies/README.md)), and the seventh makes
+the **Browse** row on Live TV, Games and Movies
+([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)).
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -17,6 +19,7 @@ Pluto TV movies in the Movies library
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
+| [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 
 ## Install
@@ -24,7 +27,7 @@ Pluto TV movies in the Movies library
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -39,8 +42,8 @@ curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
 It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
 adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
-Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary**
-(Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
+Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary** and
+**Browse Tile** (Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -48,8 +51,28 @@ or over SSH with these paths:
 |---|---|---|
 | Summary | `plugin://plugin.program.summary/` | Banner |
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
+| Browse (Live TV, Games, Movies) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games`, `?screen=movies` | Banner |
 
 To update an add-on, copy its folder again and restart Kodi.
+
+## Browse Tile
+
+The last row (**Browse**) of Live TV, Games and Movies. OK on those menu
+items moves into their rows
+([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)),
+so the screens they used to open get one wide tile each, drawn with Pillow
+in the theme's navy and rust, with the item's menu icon:
+
+| Path | Tile | OK opens |
+|---|---|---|
+| `?screen=tvguide` | **TV guide** · what's on now and next on *N* channels | The TV guide |
+| `?screen=games` | **All games** · every game in your sources | Kodi's Games screen |
+| `?screen=movies` | **All movies** · *N* movies, A to Z | The movie library, by title |
+
+The counts are read from Kodi each time the row loads. Kodi caches images
+by name, so a new count gets a new file in the add-on's data folder and the
+old one is deleted. Like Summary, the tile has no fanart, so the tab's
+background stays visible behind the rows.
 
 ## Weather Tile
 

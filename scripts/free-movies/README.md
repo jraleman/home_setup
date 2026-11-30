@@ -69,8 +69,10 @@ Pluto only answers browsers, so the builder and the add-on identify
 themselves as Chrome, the way Pluto's web app does.
 
 After writing, the script asks Kodi (JSON-RPC, `127.0.0.1:8080`) to scan the
-folder, and to clean the library if movies were removed. Only the Python
-standard library is used, so it runs on LibreELEC as-is.
+folder. When the scan is done, it asks Kodi to clean the library, which takes
+out movies whose folders were removed. Kodi won't clean while it's scanning,
+so the script waits for the scan, up to 15 minutes. Only the Python standard
+library is used, so it runs on LibreELEC as-is.
 
 ## Install on the Pi
 

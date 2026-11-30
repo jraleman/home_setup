@@ -351,6 +351,14 @@ for your own keys, so continue. The add-on may ask you to approve twice.
 Optional: *Configure → Advanced → **Update playback history on Youtube***
 sends what you watch on the TV to your YouTube history.
 
+> **Signed in, but Subscriptions and Recommendations stay empty?** If the
+> sign-in happened before your keys were entered, the add-on only signs in
+> its built-in TV client, and Kodi's log says *"User is partially logged
+> in"* and *"Request skipped: Invalid or disabled client"*. Enter your keys
+> (step 2), then sign in again: new keys sign the add-on out by themselves.
+> (Those failing rows also send a stray **Back** at start-up, which is why
+> Back on Home is set to do nothing: [02](02-pi5-libreelec.md#start-up-the-side-menu-on-home-options-closed).)
+
 #### 4. Close the key page again
 
 Once you're signed in, set **Enable API configuration page** off and **Select
