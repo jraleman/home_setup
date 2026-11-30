@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.plutovod" name="Pluto TV Movies" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Plays Pluto TV's free movies from the movie library</summary>
+    <description lang="en_GB">The free-movies builder puts Pluto TV's on-demand movies in the Movies library as .strm files that point here. Pressing play starts a fresh Pluto TV session (its stream links expire) and plays the movie, with Pluto's ads. US only.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

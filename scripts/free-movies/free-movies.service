@@ -1,0 +1,9 @@
+[Unit]
+Description=Fill the Movies library with free movies (Internet Archive, Pluto TV)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I /storage/free-movies/build-free-movies.py --library /storage/movies --data /storage/free-movies

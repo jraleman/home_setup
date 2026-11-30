@@ -1,0 +1,9 @@
+{
+  "_comment": "Copy to /storage/free-movies/free-movies.json. Leave a setting out to use its default. genres: family, horror-scifi, crime, comedy-silent. max: how many movies from each source (0 removes them all). archive.min_views: leave out films with fewer views on archive.org. min_minutes: shortest movie. archive.max_mbps: skip copies too big to stream smoothly. pluto.skip_leaving_days: don't add movies Pluto removes this soon. Titles in exclude are never added.",
+  "genres": ["family", "horror-scifi", "crime", "comedy-silent"],
+  "archive": {"max": 200, "min_views": 5000, "min_minutes": 40, "max_mbps": 8},
+  "pluto": {"max": 250, "min_minutes": 60, "skip_leaving_days": 7},
+  "exclude": [
+    "The Birth of a Nation"
+  ]
+}

@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh the free movies in the Movies library daily
+
+[Timer]
+# Daily (Pluto TV's catalogue changes monthly, with titles leaving any day),
+# plus 10 minutes after boot if a run was missed while the Pi was off.
+OnCalendar=*-*-* 05:15
+Persistent=true
+OnBootSec=10min
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

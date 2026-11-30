@@ -1,6 +1,6 @@
 # 03 · Media sources
 
-Kodi on the Pi 5 pulls from four places:
+Kodi on the Pi 5 pulls from five places:
 
 | Source | Best for | Section |
 |---|---|---|
@@ -8,6 +8,7 @@ Kodi on the Pi 5 pulls from four places:
 | **Self-hosted media server** (Jellyfin) | One library shared to Kodi *and* phones, laptops, other TVs | [B](#b-self-hosted-media-server) |
 | **Streaming add-ons** | Legitimate online services (YouTube, etc.) | [C](#c-streaming-add-ons) |
 | **Live TV** (IPTV Simple Client) | TV channels from an M3U playlist, with a TV guide | [D](#d-live-tv-with-iptv-simple-client) |
+| **Free movies** (Internet Archive, Pluto TV) | About 430 free movies in the Movies library: public-domain classics (no ads) and Pluto TV's on-demand movies (with ads) | [E](#e-free-movies-internet-archive-pluto-tv) |
 
 You can use all of them at once. Pick one *primary* way to browse your own
 library, either Kodi's library (A) or Jellyfin (B). Otherwise you'll have two
@@ -606,6 +607,44 @@ Laboratory…) needs no `match`: the channel's own live stream is the marathon. 
 > - Starting a live channel takes about 30–40 seconds (it looks up the live
 >   stream first).
 > - Don't put emoji such as flags in group names: Kodi garbles them.
+
+---
+
+## E. Free movies (Internet Archive, Pluto TV)
+
+The Movies library starts out empty without a NAS. A script on the Pi fills it
+with about 430 free, legal movies in four genres (family and animation;
+horror and sci-fi; noir, crime and thrillers; comedy and silent films):
+
+| Source | What | Ads |
+|---|---|---|
+| **Internet Archive** | About 180 public-domain classics: Night of the Living Dead, His Girl Friday, House on Haunted Hill, Metropolis, The General, Detour, Carnival of Souls | No |
+| **Pluto TV** | 250 of Pluto's free on-demand movies, old and new: The Matrix, GoodFellas, Clue, Annie Hall, Arrival, Airplane! (US only) | Yes |
+
+They look like any library movie, with posters, plots and cast, tagged
+*Internet Archive* or *Pluto TV*.
+
+- **Internet Archive, public domain only:** the list comes from Wikidata's
+  public-domain films, not from archive.org's uploads (many of those aren't
+  free to share). Films are ranked by how often they're watched on
+  archive.org, and each one uses its best copy that streams smoothly (most
+  480p, some 720p/1080p). They play straight from archive.org.
+- **Pluto TV, the popular ones:** Pluto's own *Most Popular*, *Trending*,
+  *Staff Picks* and *Award-Winning* rows first. Films the Internet Archive
+  has are skipped (no ads there). A small add-on, *Pluto TV Movies*
+  (`plugin.video.plutovod`), gets a fresh stream link when you press play,
+  because Pluto's links expire. It isn't an official Pluto add-on (Pluto has
+  none for Kodi): it talks to Pluto the way Pluto's web app does, so it can
+  break if Pluto changes that.
+- **Daily refresh** (05:15): Pluto's catalogue changes monthly, so a few
+  Pluto movies come and go each week. Movies stay while they're available,
+  so watched status and resume points survive.
+
+Setup: copy the script, its timer and the add-on to the Pi, then add
+`/storage/movies/` as a **Movies** source (*Videos → Files → Add videos…*,
+content **Movies**, The Movie Database Python, **Scan recursively** on).
+Steps, settings (genres, how many from each source, titles to leave out) and
+commands are in [`scripts/free-movies/`](../scripts/free-movies/README.md).
 
 ---
 

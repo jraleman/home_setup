@@ -6,7 +6,9 @@ Two make the first rows of the Home tab
 older Weather Tile) is the weather alone, the fourth is the web remote for
 phones and computers
 ([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
-and the fifth gives that remote its TV power button.
+the fifth gives that remote its TV power button, and the sixth plays the
+Pluto TV movies in the Movies library
+([`scripts/free-movies/`](../free-movies/README.md)).
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -15,6 +17,7 @@ and the fifth gives that remote its TV power button.
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
+| [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 
 ## Install
 

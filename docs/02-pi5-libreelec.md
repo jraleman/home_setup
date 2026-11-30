@@ -426,7 +426,7 @@ This is the menu used in this setup, top to bottom:
 | 1 | **Home** | Nothing: **OK** moves into the rows, like **Right** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | The TV guide | Last played channels |
 | 3 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
-| 4 | **Movies** | The movie library | In progress, top rated, … |
+| 4 | **Movies** | The movie library: about 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) | In progress, top rated, … |
 
 There's no Search item: the skin has search built in at the top of the
 screen.
