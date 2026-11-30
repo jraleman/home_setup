@@ -52,10 +52,20 @@ async function safe(fn, quiet) {
 }
 
 let offline = false;
+let restarting = null;             // a restart under way: { until, text, down } (see restartTV)
+const OFFLINE_TEXT = "Can't reach the TV. Check that it's on, and that this device is on the home Wi-Fi.";
 function setOffline(on) {
   if (on === offline) return;
   offline = on;
   $("#offline").hidden = !on;
+  if (on) {
+    const r = restarting && Date.now() < restarting.until ? restarting : null;
+    if (r) r.down = true;
+    $("#offline-text").textContent = r ? r.text : OFFLINE_TEXT;
+  } else if (restarting && restarting.down) {
+    toast("The TV box is back");
+    restarting = null;
+  }
 }
 
 // ---- artwork -----------------------------------------------------------------
@@ -962,6 +972,35 @@ async function togglePower() {
   powerTimers = [2500, 6000, 11000, 16000].map((ms) => setTimeout(readPower, ms));
 }
 $("#power").addEventListener("click", togglePower);
+
+// Restart: Kodi alone, or the whole Raspberry Pi, after asking (#restart).
+// LibreELEC starts Kodi again by itself 2 seconds after it quits
+// (kodi.service: Restart=always), so Application.Quit is a restart.
+// While it's down, the offline banner says it's restarting, and the page
+// reconnects by itself (WebSocket, polling).
+const restartDlg = $("#restart");
+$("#restart-btn").addEventListener("click", () => { buzz(); restartDlg.showModal(); });
+restartDlg.addEventListener("click", (e) => { if (e.target === restartDlg) restartDlg.close(); });   // outside it
+for (const b of $$("[data-restart]", restartDlg)) {
+  b.addEventListener("click", () => { buzz(); restartDlg.close(); restartTV(b.dataset.restart); });
+}
+async function restartTV(kind) {
+  const pi = kind === "reboot";
+  if (offline) { toast("Can't reach the TV right now"); return; }
+  restarting = {
+    until: Date.now() + (pi ? 180000 : 90000),
+    text: pi ? "Restarting the Raspberry Pi… This page reconnects by itself in a minute or so."
+             : "Restarting Kodi… This page reconnects by itself in a few seconds.",
+    down: false,
+  };
+  try {
+    await rpc(pi ? "System.Reboot" : "Application.Quit");
+  } catch (e) {
+    // Kodi can close the connection before it answers: that's it going down.
+    if (!(e instanceof TypeError)) { restarting = null; toast(e.message); return; }
+  }
+  toast(pi ? "Restarting the Raspberry Pi…" : "Restarting Kodi…");
+}
 
 // ---- home rows -----------------------------------------------------------------
 let groups = null, rowsAt = 0, rowsBusy = false;

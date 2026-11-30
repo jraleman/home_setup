@@ -1,16 +1,17 @@
 # Kodi add-ons for this setup
 
 Small add-ons written for this setup; they aren't in any Kodi repository.
-Two make the first rows of the Home tab
-([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the third
+Three make the first rows of the Home tab
+([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the fourth
 is the web remote for phones and computers
 ([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
-and the fourth gives that remote its TV power button.
+and the fifth gives that remote its TV power button.
 
 | Add-on | Row | What it does |
 |---|---|---|
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | **Weather** (style *Banner*) | Current weather as one banner tile |
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
+| [`plugin.program.localevents`](plugin.program.localevents/) | **Local events** (style *Landscape*) | Free events in Tempe in the next two weeks |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 
@@ -19,7 +20,7 @@ and the fourth gives that remote its TV power button.
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.weathertile plugin.video.continuewatching script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.weathertile plugin.video.continuewatching plugin.program.localevents script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -34,8 +35,8 @@ curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
 It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
 adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
-Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Weather Tile**
-(Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
+Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Weather Tile** and
+**Local Events** (Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -43,6 +44,7 @@ or over SSH with these paths:
 |---|---|---|
 | Weather | `plugin://plugin.program.weathertile/` | Banner |
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
+| Local events | `plugin://plugin.program.localevents/` | Landscape |
 
 To update an add-on, copy its folder again and restart Kodi.
 
@@ -61,6 +63,41 @@ Pressing **OK** opens Kodi's weather screen.
   add-on's data folder and older ones are deleted.
 - No weather yet (first start, no weather add-on): the tile says "Weather not
   loaded yet".
+
+## Local Events
+
+Free things to do near home, for a Home row: the next two weeks' events,
+soonest first. Both sources are in Tempe, well inside 10 miles.
+
+| Source | How it's read | What's kept |
+|---|---|---|
+| **Tempe Public Library** | Its calendar (Communico) answers JSON: `tempepubliclibrary.libnet.info/eeventcaldata` | Every in-person event (they're free): storytimes, LEGO, crafts, gaming, talks |
+| **Downtown Tempe** | No feed, so the cards on `downtowntempe.com/events?d=next30` are read | Dated events: parades, markets, festivals, concerts. Left out: the *Specials and Happy Hours* category, titles with *happy hour*, *dining* or *upcoming shows*, and listings with no date (ongoing promotions) |
+
+The City of Tempe's own calendar (tempe.gov) refuses requests that don't come
+from a browser (403), so it can't be used.
+
+- **One tile per event**, at its next date: a weekly storytime shows once,
+  with its later dates in the description ("Also: …"). At most 20 library
+  events and 10 Downtown ones, so the library's many weekly programmes don't
+  push a parade off the end of the row; 30 in all.
+- **The tile** (960×540, drawn with Pillow) has the date big on the left (day,
+  number, month, time) in the theme's navy and rust, readable from the couch,
+  and the event's picture on the right, over a blurred copy of it. Without a
+  picture, the title goes there instead. The skin shows the title, date,
+  place and summary above the row.
+- **OK** opens the details: date and time, place, ages, every date it's on,
+  the full description (for Downtown events it's read from the event's page
+  then) and the link.
+- **Fetched at most every 3 hours** (`events.json` in the add-on's data
+  folder); Home reloads the row each time it opens, so in between it comes
+  from that file. Offline, the last list stays. Pictures are downloaded once;
+  tiles and pictures no event uses any more are deleted.
+- The sources, how far ahead, the limits and the words to leave out are at
+  the top of [`events.py`](plugin.program.localevents/events.py). It runs on a
+  computer too, to see what the row will show: `python3 events.py`.
+- If a site changes its pages, that source is skipped (the reason is in
+  Kodi's log, `[localevents]`) and the other still shows.
 
 ## Continue Watching
 
@@ -144,6 +181,14 @@ How it works:
   a logo that's mostly dark and see-through (black on navy would vanish) gets a
   light plate behind it, remembered in the browser. YouTube-based channels and
   programme pictures fill the tile.
+- **Restart** (the ⟳ button in the header) opens a dialog that asks first,
+  with Cancel focused: *Restart Kodi* sends `Application.Quit`, and LibreELEC
+  starts Kodi again 2 seconds later (`kodi.service` has `Restart=always`);
+  *Restart the Raspberry Pi* sends `System.Reboot`. Kodi may drop the
+  connection before answering, so a network error right then counts as done.
+  Until the TV answers again (at most 1½ or 3 minutes), the offline banner
+  says it's restarting instead of "Can't reach the TV", then a toast says
+  it's back.
 - **TV power** (the ⏻ button in the header) works like the power button on
   the TV's remote: one tap turns the TV off if it's on, on if it's off. It runs
   the [`script.livingroom.power`](script.livingroom.power/) add-on with

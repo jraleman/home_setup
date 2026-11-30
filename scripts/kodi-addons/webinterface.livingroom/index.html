@@ -43,6 +43,7 @@
       <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="3"/><path d="m8 2.8 4 4.2 4-4.2"/></symbol>
       <symbol id="i-back10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4.2 8.4"/><path d="M4 3.8v4.7h4.7"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
       <symbol id="i-fwd30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9l2.4 2.3"/><path d="M20 3.8v4.7h-4.7"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">30</text></symbol>
+      <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12.5a7.8 7.8 0 1 0 2.3-6"/><path d="M4.5 3.8v4.6h4.6"/></symbol>
       <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
@@ -65,11 +66,12 @@
         <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
+      <button type="button" class="icon-btn restart" id="restart-btn" aria-label="Restart the TV box" title="Restart the TV box" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg></button>
       <button type="button" class="icon-btn power" id="power" aria-label="TV power" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
     </header>
 
     <div id="offline" class="banner" role="alert" hidden>
-      <span>Can't reach the TV. Check that it's on, and that this device is on the home Wi-Fi.</span>
+      <span id="offline-text">Can't reach the TV. Check that it's on, and that this device is on the home Wi-Fi.</span>
       <button type="button" class="btn small" id="retry">Try again</button>
     </div>
 
@@ -213,6 +215,22 @@
       <div class="kbd-actions">
         <button type="button" class="btn ghost" id="kbd-close">Close</button>
         <button type="submit" class="btn cord">Send</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Restart: asks first, with the two kinds side by side. Cancel has the
+       focus, so Enter or a stray tap on a computer doesn't restart anything. -->
+  <dialog id="restart" class="kbd confirm" aria-labelledby="restart-title" aria-describedby="restart-desc">
+    <form method="dialog">
+      <h2 id="restart-title">Restart the TV box?</h2>
+      <p class="hint" id="restart-desc">Whatever is playing stops. Handy when Kodi is stuck or slow, or after changing its add-ons or skin.</p>
+      <div class="choices">
+        <button type="button" class="choice" data-restart="kodi"><b>Restart Kodi</b><span>Quicker: back in about 20 seconds</span></button>
+        <button type="button" class="choice" data-restart="reboot"><b>Restart the Raspberry Pi</b><span>The whole box: back in about a minute</span></button>
+      </div>
+      <div class="kbd-actions">
+        <button type="submit" class="btn ghost" autofocus>Cancel</button>
       </div>
     </form>
   </dialog>

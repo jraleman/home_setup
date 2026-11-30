@@ -260,6 +260,7 @@ theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/we
 | Part | What it does |
 |---|---|
 | **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
+| **Restart** (⟳, top right) | Asks first, then restarts **Kodi** (back in about 20 seconds) or the whole **Raspberry Pi** (about a minute). Whatever is playing stops. For when Kodi is stuck or slow, or after changing add-ons or the skin. The page says it's restarting and reconnects by itself. |
 | **TV power** (⏻, top right) | Works like the power button on the TV's remote: one tap turns the TV off if it's on (stopping what's playing), or on and over to Kodi if it's off. The button shows which: orange with a green dot when the TV is on, dim when it's off. Over HDMI-CEC; needs the small [TV Power add-on](../scripts/kodi-addons/README.md#install). Kodi stays on, so the page keeps working while the TV is off. |
 | **Home** | **Find a channel** searches every channel by name (accents optional: *panama* finds *Panamá*). Below it, Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is marked *On now*. |
 | **Remote** | Arrows (hold one to keep going) and OK, or a **swipe pad** instead: swipe to move, tap for OK, hold for Options. Back, Home, Options, Info, TV guide, Channels. **Type on the TV**: what you type shows up on the TV as you go. When the TV opens its own keyboard (a search box, a sign-in), the phone's keyboard **pops up by itself**. On a computer, the keyboard works too: arrows, Enter, Backspace, Space to pause, + and − for volume, M to mute. |
@@ -407,9 +408,8 @@ repository, which then keeps it updated. The same author's **Arctic Horizon
 
 ### Prepare your Favourites
 
-Pressing the **Home** item opens Kodi's Favourites screen, and the skin's
-**Options** panel (bottom of the side menu) has a **Favourites** button too.
-Add what you want there:
+The skin's **Options** panel (bottom of the side menu) has a **Favourites**
+button. Add what you want there:
 
 - **YouTube**: the official add-on, signed in with your account
   ([03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)).
@@ -423,7 +423,7 @@ This is the menu used in this setup, top to bottom:
 
 | # | Menu item | Opens | Rows on the home screen |
 |---|---|---|---|
-| 1 | **Home** | Kodi's Favourites screen | Weather, Continue watching, your channels by category, YouTube (see *The Home tab*) |
+| 1 | **Home** | Nothing: **OK** moves into the rows, like **Right** | Weather, Continue watching, Local events, your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | The TV guide | Last played channels |
 | 3 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
 | 4 | **Movies** | The movie library | In progress, top rated, … |
@@ -435,13 +435,46 @@ The default menu is *Discover, Movies, TV Shows, Music, Live TV*. To change
 it: *Settings → Skin settings → Customise shortcuts → Widgets*. This opens the
 menu editor ("Edit categories and widgets"), where you can:
 
-1. **Add** an item **Home** with the rows below (see *The Home tab*).
+1. **Add** an item **Home** with the rows below (see *The Home tab*). The
+   editor gives every item an action; set Home's to `Action(Right)` over SSH
+   afterwards ([below](#home-ok-moves-into-the-rows)), so OK on Home moves into
+   the rows instead of opening another screen.
 2. **Add** an item **Games** (action: *Games*), with a widget from *Games*.
 3. **Move** items into the order above, and **delete** *Discover* (the
    Search hub, which the built-in search replaces), *TV Shows* and *Music*.
 
 Leaving the editor rebuilds the home screen. Rows take a few seconds to fill
 the first time.
+
+#### Home: OK moves into the rows
+
+Each menu item runs its action when you press OK on it. Home doesn't need a
+screen of its own (out of the box it opened Kodi's Favourites screen, with its
+*All items* list), so give it `Action(Right)`: OK then does what **Right**
+does, and moves into the first row. The editor only offers windows and
+add-ons, so set it in the skin's menu file:
+
+```bash
+ssh root@192.168.1.3 'python3 - <<EOF
+import json
+p = "/storage/.kodi/userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.2/skinvariables-shortcut-sidemenu.json"
+menu = json.load(open(p))
+for item in menu:
+    if item.get("label") == "Home":
+        item["path"], item["target"] = "Action(Right)", ""
+        print("Home:", item["path"])
+json.dump(menu, open(p, "w"), indent=4)
+EOF
+kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"'
+```
+
+The home screen reloads after about 20 seconds. Restarting Kodi isn't enough:
+the skin only rebuilds its menu by itself when the skin changes, not when this
+file does, so the `buildtemplate,force` line is what applies it. (Add
+`,no_reload` to it while something's playing: it rebuilds without reloading
+the screen, and the change shows from the next restart.) The Favourites are
+still in the Options panel. Editing the Home item in the editor again may put an action
+back: run the command again.
 
 ### The Home tab
 
@@ -452,6 +485,7 @@ The first menu item gathers everything in one place, like Google TV's
 |---|---|---|---|
 | **Weather** | *Add-ons → Weather Tile* | Banner | A banner with the current weather (see below) |
 | **Continue watching** | *Add-ons → Continue Watching* | Landscape | Channels you watched and videos you didn't finish, newest first (see below) |
+| **Local events** | *Add-ons → Local Events* | Landscape | Free things to do in Tempe in the next two weeks: Tempe Public Library and Downtown Tempe (see below) |
 | **Entertainment** | *TV → Channels → group* `★ Entertainment` | Landscape | Your favourite IPTV channels ([03 · D3](03-media-sources.md#d3-organise-the-channels)): ION, Paramount Network, The Walking Dead Universe, Law & Order, Comedy Central |
 | **Cartoons** | *TV → Channels → group* `Cartoons` | Landscape | Live cartoon marathons from YouTube ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
 | **Sports** | *TV → Channels → group* `★ Sports` | Landscape | Your favourite IPTV channels |
@@ -463,6 +497,12 @@ The first menu item gathers everything in one place, like Google TV's
 | **YouTube** | *Add-ons → YouTube → Recommendations* | Landscape | Your YouTube home (needs sign-in, [03 · C5](03-media-sources.md#c5-youtube-with-sign-in-official-add-on)) |
 | **Subscriptions** | *Add-ons → YouTube → My Subscriptions* | Landscape | New videos from channels you follow (needs sign-in) |
 
+- **A clock** in the bottom-right corner: *Skin settings → Interface →
+  **Clock*** (it replaces the studio logo there). Over SSH:
+  `kodi-send --action="Skin.SetBool(Furniture.EnableClock)"`. It shows
+  Kodi's time zone: if it's an hour or more off, set *Settings → Interface →
+  Regional → Timezone country / Timezone* (Arizona: *United States*,
+  *America/Phoenix*). LibreELEC starts out on UTC.
 - **Channel tiles show what's on:** a channel row shows the current
   programme's artwork from the TV guide, e.g. a cartoon's thumbnail with its
   LIVE badge, and falls back to the channel logo. The bar under a tile is how
@@ -479,25 +519,26 @@ The first menu item gathers everything in one place, like Google TV's
 - **Library rows** (In progress movies, recently added) live on the *Movies*
   item. Add them to Home too once your library has content.
 
-#### The Weather and Continue watching add-ons
+#### The Weather, Continue watching and Local events add-ons
 
-Two small add-ons in this repository make the first two rows. They're not in
-any Kodi repository, so install them by copying:
+Three small add-ons in this repository make the first three rows. They're not
+in any Kodi repository, so install them by copying:
 
 | Add-on | What it does |
 |---|---|
 | **Weather Tile** (`plugin.program.weathertile`) | Draws a banner from the weather Kodi already has (your weather add-on, e.g. Open-Meteo): condition icon, temperature, conditions, today's high/low, "feels like" and location, in the theme's navy and rust. Pressing **OK** on it opens the forecast. It redraws whenever Home loads. |
+| **Local Events** (`plugin.program.localevents`) | Free events near home: the Tempe Public Library's calendar and Downtown Tempe's (parades, markets, festivals; bar specials and happy hours left out), soonest first, at most 30. Each tile shows the date big, in navy and rust, next to the event's picture; the skin shows the title and description above the row. **OK** shows the details. Fetched at most every 3 hours. |
 | **Continue Watching** (`plugin.video.continuewatching`) | Like Google TV's row: TV channels you watched (Kodi's own last-watched times), the YouTube-based Live TV channels (recorded by Grayjay's play-latest patch, since Kodi doesn't record those), and videos you started but didn't finish in Grayjay, newest first. Selecting a channel tunes it; a video resumes. A small background service refreshes the row a few seconds after playback stops. |
 
 ```bash
 cd scripts/kodi-addons
-scp -r plugin.program.weathertile plugin.video.continuewatching root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.weathertile plugin.video.continuewatching plugin.program.localevents root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
-Then enable both in *Settings → Add-ons → My add-ons* (Program add-ons →
-**Weather Tile**, Video add-ons → **Continue Watching** → **Enable**), and add
-the two rows in the editor with the styles above. Details:
+Then enable them in *Settings → Add-ons → My add-ons* (Program add-ons →
+**Weather Tile** and **Local Events**, Video add-ons → **Continue Watching** →
+**Enable**), and add the rows in the editor with the styles above. Details:
 [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md).
 
 > **The YouTube rows need a small fix.** The official YouTube add-on (7.4.4)
@@ -555,6 +596,43 @@ Then pick it under *Skin settings → Customise window background → Custom*
 > The blurred copy is also only remade when you pick the background in the
 > skin's own settings, not when the setting is changed over SSH.
 
+#### Your own logo instead of Kodi's
+
+The house crest (`files/logo.jpg`, navy and orange on cream) replaces the Kodi
+logo in three places. [`scripts/skin/make-logo.py`](../scripts/skin/make-logo.py)
+cuts it out of its cream background and adds an outline, so its navy edge
+doesn't disappear into the navy theme (needs Python with Pillow):
+
+```bash
+python3 scripts/skin/make-logo.py        # reads files/logo.jpg, writes into files/
+```
+
+| File | What it is | Used for |
+|---|---|---|
+| `logo-white.png`, `logo-black.png` | The crest on transparency, white or black outline, full size | Your own use (white for dark backgrounds, black for light ones) |
+| `icon-white.png`, `icon-black.png` | The same, 256×256 | The skin's loading icon and the screensaver |
+| `splash.png` | 1920×1080, the crest on navy | Kodi's start-up screen |
+
+Copy them to the Pi:
+
+```bash
+ssh root@192.168.1.3 'mkdir -p /storage/.kodi/media
+  cd /storage/.kodi/addons/skin.arctic.fuse.2/extras/icons && [ -e kodi.png.orig ] || cp kodi.png kodi.png.orig'
+scp files/splash.png root@192.168.1.3:/storage/.kodi/media/splash.png
+scp files/icon-white.png root@192.168.1.3:/storage/.kodi/addons/skin.arctic.fuse.2/extras/icons/kodi.png
+ssh root@192.168.1.3 'kodi-send --action="ReloadSkin()"'
+```
+
+- **Start-up screen:** Kodi shows `special://home/media/splash.png`
+  (`/storage/.kodi/media/`) instead of its own while it starts. It's in your
+  profile, so updates leave it alone.
+- **The skin's icon** (`extras/icons/kodi.png`) is in the middle of its
+  loading spinner and on a few dialogs. The skin tints it with the theme's
+  text colour: white in this dark theme, so the crest keeps its colours. With a
+  light theme, copy `icon-black.png` instead. A skin update puts Kodi's logo
+  back: copy it again (`kodi.png.orig` is the original).
+- **The screensaver**: see [Step 11](#the-clock-and-weather-layout).
+
 <details>
 <summary>Advanced: apply the same look over SSH</summary>
 
@@ -573,6 +651,7 @@ ssh root@192.168.1.3 '
   done
   k "Skin.SetBool(DisableMonochromeHighlight)"     # use the gradient colour
   k "Skin.SetBool(Home.ExpandedMenu)"              # side menu with labels
+  k "Skin.SetBool(Furniture.EnableClock)"          # clock, bottom right
   k "Skin.SetBool(Widgets.DontHideArtworkOnClassic)"
   k "Skin.Reset(TMDbHelper.EnableBlur)"            # Background style: Fanart (Performance)
   k "RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-build-colortemplates.json,use_rules,reload=Home)"
@@ -603,7 +682,7 @@ entries like these:
 {
     "label": "Home",
     "icon": "special://skin/extras/icons/house.png",
-    "path": "ActivateWindow(favouritesbrowser)",
+    "path": "Action(Right)",
     "target": "",
     "widgets": [
         {"label": "Weather", "path": "plugin://plugin.program.weathertile/",
@@ -632,6 +711,7 @@ The Home item's other rows use these paths:
 | Row | `path` | `target` |
 |---|---|---|
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | `videos` |
+| Local events | `plugin://plugin.program.localevents/` | `videos` |
 | YouTube | `plugin://plugin.video.youtube/special/recommendations/` | `videos` |
 | Subscriptions | `plugin://plugin.video.youtube/special/my_subscriptions/` | `videos` |
 
@@ -684,6 +764,47 @@ Optional, under *Screensaver → Kaster → Settings*:
 The photos come from the internet. With the CEC settings from
 [Step 7](#step-7-remote-controls), any key on the TV remote ends the
 screensaver.
+
+### The clock and weather layout
+
+Out of the box, Kaster puts a Kodi logo bottom left, and the clock, weather
+icon and temperature in a row bottom right, above the photo's caption. With
+Arctic Fuse 2 the clock is also small: Kaster only has font settings for
+Estuary and a few other skins, and falls back to the 30 px body font.
+[`scripts/kaster/screensaver-kaster.xml`](../scripts/kaster/screensaver-kaster.xml)
+rearranges it:
+
+```
+┌────────────────────────────────────────────────────┐
+│                                                    │
+│                      (photo)                       │
+│                                                    │
+│ 3:42 PM                                    ┌─────┐ │
+│                      Lake Louise, Canada   │crest│ │
+│ ☀ 72°F  Sunny · Tempe, AZ     Photo by …   └─────┘ │
+└────────────────────────────────────────────────────┘
+```
+
+- **Bottom left**, one block: a big clock (Arctic Fuse 2's 90 px bold font),
+  and under it the weather icon, temperature, conditions and place.
+- **Bottom right**: the photo's caption (it still fades after 15 seconds),
+  and the house crest instead of the Kodi logo.
+- Kaster's own settings still work: *Hide clock*, *Hide weather*, *Hide
+  picture info* and *Hide Kodi logo* hide each part.
+
+Copy it over Kaster's own (keeping a copy of the original), with the crest
+from [Your own logo](#your-own-logo-instead-of-kodis):
+
+```bash
+K=/storage/.kodi/addons/screensaver.kaster/resources/skins/default
+ssh root@192.168.1.3 "cd $K && for f in 1080i/screensaver-kaster.xml media/kaster-kodi-logo.png; do [ -e \$f.orig ] || cp \$f \$f.orig; done"
+scp scripts/kaster/screensaver-kaster.xml root@192.168.1.3:$K/1080i/
+scp files/icon-white.png root@192.168.1.3:$K/media/kaster-kodi-logo.png
+```
+
+Press *Preview* in the screensaver settings to see it. It's made for Kaster
+1.3.6 (what Kodi 21 installs) and 1.4.0, which share the same window; an
+update of Kaster puts its own layout back: copy them again.
 
 > **Alternatives** in the same list: **Aerial** (Apple TV drone footage),
 > **Bing: Photos of the Week**, **Unsplash**, and **Picture Slideshow** for a

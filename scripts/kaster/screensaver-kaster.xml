@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!--
+  Kaster's screensaver window (1.3.6 and 1.4.0 are the same), rearranged for this setup
+  (docs/02-pi5-libreelec.md, Step 11):
+
+  - bottom left: the clock, and under it the weather (icon, temperature,
+    conditions, place) as one block, like Google TV's ambient mode;
+  - bottom right: the photo's caption, and the house crest instead of the
+    Kodi logo (kaster-kodi-logo.png, replaced by the install command);
+  - Arctic Fuse 2 fonts: Kaster only knows the fonts of Estuary and a few
+    other skins. With any other skin its clock fell back to the 30 px body
+    font. For those skins ("fontmainmenu") this uses font_title_huge and
+    font_head, which Arctic Fuse 2 has; a skin without them falls back to
+    font13 as before.
+
+  Control ids 32500, 32503 and 32504 are the ones Kaster's Python fills in.
+-->
+<window type="window">
+    <controls>
+        <control type="image">
+            <description>Overlay</description>
+            <posx>0</posx>
+            <posy>0</posy>
+            <width>1920</width>
+            <height>1080</height>
+            <texture>blackbackground.png</texture>
+            <visible>!String.IsEqual(Window.Property(show-blackbackground),"false")</visible>
+        </control>
+        <control type="image" id="32500">
+            <description>Fade image</description>
+            <posx>0</posx>
+            <posy>0</posy>
+            <fadetime>1000</fadetime>
+            <aspectratio scalediffuse="false" align="center" aligny="center">scale</aspectratio>
+            <width>1920</width>
+            <height>1080</height>
+            <texture></texture>
+            <animation effect="zoom" start="110" end="130" center="auto" time="25000" tween="cubic" easing="inout" condition="StringCompare(Window.Property(animation),panzoom)" pulse="true">Conditional</animation>
+            <animation effect="slide" start="-10,-10" end="20,20" time="9000" tween="cubic" easing="inout" condition="StringCompare(Window.Property(animation),panzoom)" pulse="true">Conditional</animation>
+        </control>
+        <control type="image">
+            <description>Overlay: darker towards the bottom, so the text stays readable</description>
+            <posx>0</posx>
+            <posy>250</posy>
+            <colordiffuse>FF555555</colordiffuse>
+            <width>1920</width>
+            <height>830</height>
+            <texture>overlayfade.png</texture>
+            <visible>!String.IsEqual(Window.Property(hide-overlay),"true")</visible>
+        </control>
+
+        <!-- Bottom left: clock, with the weather under it -->
+        <control type="group">
+            <description>Clock</description>
+            <posx>90</posx>
+            <posy>790</posy>
+            <visible>!String.IsEqual(Window.Property(hide-clock-info),"true")</visible>
+            <control type="label">
+                <width>1000</width>
+                <height>150</height>
+                <aligny>center</aligny>
+                <font>font_clock</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[System.Time]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"fontclock")</visible>
+            </control>
+            <control type="label">
+                <width>1000</width>
+                <height>150</height>
+                <aligny>center</aligny>
+                <font>font_title_huge</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[System.Time]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"fontmainmenu")</visible>
+            </control>
+            <control type="label">
+                <width>1000</width>
+                <height>150</height>
+                <aligny>center</aligny>
+                <font>HomeFO</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[System.Time]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"fontzephyr")</visible>
+            </control>
+            <control type="label">
+                <width>1000</width>
+                <height>150</height>
+                <aligny>center</aligny>
+                <font>Font-Header</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[System.Time]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"fonteminence") | String.IsEqual(Window.Property(clockfont),"fontaura")</visible>
+            </control>
+            <control type="label">
+                <width>1000</width>
+                <height>150</height>
+                <aligny>center</aligny>
+                <font>Clock</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[System.Time]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"box")</visible>
+            </control>
+        </control>
+
+        <control type="grouplist">
+            <description>Weather: icon, temperature, conditions, place</description>
+            <posx>84</posx>
+            <posy>915</posy>
+            <width>1100</width>
+            <height>72</height>
+            <orientation>horizontal</orientation>
+            <itemgap>14</itemgap>
+            <usecontrolcoords>true</usecontrolcoords>
+            <visible>Weather.IsFetched + !String.IsEqual(Window.Property(hide-weather-info),"true")</visible>
+            <control type="image">
+                <width>72</width>
+                <height>72</height>
+                <aspectratio>keep</aspectratio>
+                <texture>icons/$INFO[Weather.fanartcode].png</texture>
+            </control>
+            <control type="label" id="32502">
+                <width>auto</width>
+                <height>72</height>
+                <aligny>center</aligny>
+                <font>font_head</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[Weather.Temperature]$INFO[Weather.Conditions,   ,]$INFO[Weather.Location,  ·  ,]</label>
+                <visible>String.IsEqual(Window.Property(clockfont),"fontmainmenu")</visible>
+            </control>
+            <control type="label">
+                <width>auto</width>
+                <height>72</height>
+                <aligny>center</aligny>
+                <font>font13</font>
+                <shadowcolor>FF000000</shadowcolor>
+                <textcolor>whitesmoke</textcolor>
+                <label>$INFO[Weather.Temperature]$INFO[Weather.Conditions,   ,]$INFO[Weather.Location,  ·  ,]</label>
+                <visible>!String.IsEqual(Window.Property(clockfont),"fontmainmenu")</visible>
+            </control>
+        </control>
+
+        <!-- Bottom right: the photo's caption, then the crest -->
+        <control type="label" id="32503">
+            <description>Line one</description>
+            <posx>680</posx>
+            <posy>900</posy>
+            <width>1000</width>
+            <height>36</height>
+            <font>font13</font>
+            <shadowcolor>FF000000</shadowcolor>
+            <textcolor>whitesmoke</textcolor>
+            <align>right</align>
+            <label></label>
+            <animation effect="fade" start="100" end="0" time="15000">Visible</animation>
+            <visible>!String.IsEqual(Window.Property(hide-pic-info),"true")</visible>
+        </control>
+        <control type="label" id="32504">
+            <description>Line two</description>
+            <posx>680</posx>
+            <posy>940</posy>
+            <width>1000</width>
+            <height>36</height>
+            <font>font13</font>
+            <shadowcolor>FF000000</shadowcolor>
+            <textcolor>whitesmoke</textcolor>
+            <align>right</align>
+            <label></label>
+            <animation effect="fade" start="100" end="0" time="15000">Visible</animation>
+            <visible>!String.IsEqual(Window.Property(hide-pic-info),"true")</visible>
+        </control>
+        <control type="image">
+            <description>House crest (kaster-kodi-logo.png)</description>
+            <posx>1710</posx>
+            <posy>867</posy>
+            <width>120</width>
+            <height>120</height>
+            <aspectratio>keep</aspectratio>
+            <texture>kaster-kodi-logo.png</texture>
+            <visible>!String.IsEqual(Window.Property(hide-kodi-logo),"true")</visible>
+        </control>
+    </controls>
+</window>

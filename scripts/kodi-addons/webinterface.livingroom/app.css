@@ -92,6 +92,8 @@ h1, h2, p { margin: 0; }
 /* the TV's power: lit rust when it's on, dim when it's off, pulsing while it switches */
 .top .power::after { content: ""; position: absolute; right: 9px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: transparent; transition: background-color .3s; }
 .top .power { position: relative; }
+.top .restart { flex: none; width: 44px; height: 44px; margin: -4px -6px -4px 0; }
+.top .restart .ic { width: 21px; height: 21px; }
 .top .power[data-state="on"] { color: var(--rust-hi); }
 .top .power[data-state="on"]::after { background: #4cd07d; box-shadow: 0 0 0 2px var(--night); }
 .top .power[data-state="standby"] { color: var(--mist); }
@@ -393,6 +395,11 @@ html.sheet-open { overflow: hidden; }
 .kbd h2 { font-size: 19px; font-weight: 600; }
 .kbd .hint { margin-top: -6px; }
 .kbd-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm .choices { display: grid; gap: 10px; }
+.choice { display: grid; gap: 3px; padding: 14px 16px; border-radius: 16px; background: var(--velvet-hi); text-align: left; transition: transform .1s var(--ease), background-color .15s; }
+.choice b { font-size: 16px; font-weight: 600; }
+.choice span { font-size: 13.5px; color: var(--mist); }
+.choice:active { transform: scale(.98); }
 
 /* ---- menus: subtitles, audio track ------------------------------
    Phones: a sheet from the bottom, big rows for thumbs. Bigger screens: a
@@ -466,6 +473,7 @@ html.sheet-open { overflow: hidden; }
 
 /* ---- pointer devices ----------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
+  .choice:hover { background-color: #26396d; }
   .row-nav { display: flex; }
   .icon-btn:hover { background: rgb(255 255 255 / .07); color: var(--text); }
   .row-nav .icon-btn:disabled:hover { background: none; }
