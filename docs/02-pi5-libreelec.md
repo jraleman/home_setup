@@ -423,7 +423,7 @@ This is the menu used in this setup, top to bottom:
 
 | # | Menu item | Opens | Rows on the home screen |
 |---|---|---|---|
-| 1 | **Home** | Nothing: **OK** moves into the rows, like **Right** | Weather, Continue watching, Local events, your channels by category, YouTube (see *The Home tab*) |
+| 1 | **Home** | Nothing: **OK** moves into the rows, like **Right** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | The TV guide | Last played channels |
 | 3 | **Games** | Kodi's Games screen | Your game sources ([04](04-retroplay-controllers.md)) |
 | 4 | **Movies** | The movie library | In progress, top rated, … |
@@ -483,9 +483,8 @@ The first menu item gathers everything in one place, like Google TV's
 
 | Row | Widget source | Style | What it shows |
 |---|---|---|---|
-| **Weather** | *Add-ons → Weather Tile* | Banner | A banner with the current weather (see below) |
+| **Summary** | *Add-ons → Summary* | Banner | One wide tile: the current weather, and a paragraph about this week's culture, art, music, LGBTQ+, tech and gaming events within 10 miles. **OK** shows the whole week as text, day by day (see below) |
 | **Continue watching** | *Add-ons → Continue Watching* | Landscape | Channels you watched and videos you didn't finish, newest first (see below) |
-| **Local events** | *Add-ons → Local Events* | Landscape | Free things to do in Tempe in the next two weeks: Tempe Public Library and Downtown Tempe (see below) |
 | **Entertainment** | *TV → Channels → group* `★ Entertainment` | Landscape | Your favourite IPTV channels ([03 · D3](03-media-sources.md#d3-organise-the-channels)): ION, Paramount Network, The Walking Dead Universe, Law & Order, Comedy Central |
 | **Cartoons** | *TV → Channels → group* `Cartoons` | Landscape | Live cartoon marathons from YouTube ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
 | **Sports** | *TV → Channels → group* `★ Sports` | Landscape | Your favourite IPTV channels |
@@ -519,26 +518,27 @@ The first menu item gathers everything in one place, like Google TV's
 - **Library rows** (In progress movies, recently added) live on the *Movies*
   item. Add them to Home too once your library has content.
 
-#### The Weather, Continue watching and Local events add-ons
+#### The Summary and Continue watching add-ons
 
-Three small add-ons in this repository make the first three rows. They're not
-in any Kodi repository, so install them by copying:
+Two small add-ons in this repository make the first two rows. They're not in
+any Kodi repository, so install them by copying:
 
 | Add-on | What it does |
 |---|---|
-| **Weather Tile** (`plugin.program.weathertile`) | Draws a banner from the weather Kodi already has (your weather add-on, e.g. Open-Meteo): condition icon, temperature, conditions, today's high/low, "feels like" and location, in the theme's navy and rust. Pressing **OK** on it opens the forecast. It redraws whenever Home loads. |
-| **Local Events** (`plugin.program.localevents`) | Free events near home: the Tempe Public Library's calendar and Downtown Tempe's (parades, markets, festivals; bar specials and happy hours left out), soonest first, at most 30. Each tile shows the date big, in navy and rust, next to the event's picture; the skin shows the title and description above the row. **OK** shows the details. Fetched at most every 3 hours. |
+| **Summary** (`plugin.program.summary`) | One full-width tile in the theme's navy and rust. Left: the weather Kodi already has (your weather add-on, e.g. Open-Meteo): icon, temperature, conditions, high/low, "feels like", place. Right: a paragraph about the next 7 days within 10 miles of Tempe, picked for people in their 20s and 30s, creatives, without kids (culture, art, music, LGBTQ+, tech, gaming), from Eventbrite, Meetup, Crescent Ballroom, Valley Bar, Marquee Theatre, Downtown Tempe and the library's adult programmes: how many events, the two not to miss, and what else is on. **OK** shows the whole week as text: a header for each day, then each event's time, title, place and kind. Events are fetched every 3 hours, after Home has drawn the tile. |
 | **Continue Watching** (`plugin.video.continuewatching`) | Like Google TV's row: TV channels you watched (Kodi's own last-watched times), the YouTube-based Live TV channels (recorded by Grayjay's play-latest patch, since Kodi doesn't record those), and videos you started but didn't finish in Grayjay, newest first. Selecting a channel tunes it; a video resumes. A small background service refreshes the row a few seconds after playback stops. |
 
 ```bash
 cd scripts/kodi-addons
-scp -r plugin.program.weathertile plugin.video.continuewatching plugin.program.localevents root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
 Then enable them in *Settings → Add-ons → My add-ons* (Program add-ons →
-**Weather Tile** and **Local Events**, Video add-ons → **Continue Watching** →
-**Enable**), and add the rows in the editor with the styles above. Details:
+**Summary**, Video add-ons → **Continue Watching** → **Enable**), and add the
+rows in the editor with the styles above. (Only want the weather? The older
+**Weather Tile** add-on, `plugin.program.weathertile`, is still there: the
+same weather as a Banner tile, OK opens the forecast.) Details:
 [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md).
 
 > **The YouTube rows need a small fix.** The official YouTube add-on (7.4.4)
@@ -685,7 +685,7 @@ entries like these:
     "path": "Action(Right)",
     "target": "",
     "widgets": [
-        {"label": "Weather", "path": "plugin://plugin.program.weathertile/",
+        {"label": "Summary", "path": "plugin://plugin.program.summary/",
          "widget_style": "Banner", "target": "videos", "guid": "guid-5a1e0c01"},
         {"label": "Cartoons", "path": "pvr://channels/tv/Cartoons@2/",
          "widget_style": "Landscape", "target": "tvguide", "guid": "guid-5a1e0c03"},
@@ -711,7 +711,6 @@ The Home item's other rows use these paths:
 | Row | `path` | `target` |
 |---|---|---|
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | `videos` |
-| Local events | `plugin://plugin.program.localevents/` | `videos` |
 | YouTube | `plugin://plugin.video.youtube/special/recommendations/` | `videos` |
 | Subscriptions | `plugin://plugin.video.youtube/special/my_subscriptions/` | `videos` |
 

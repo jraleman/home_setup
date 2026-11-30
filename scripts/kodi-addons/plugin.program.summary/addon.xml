@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.program.summary" name="Summary" version="2.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">The weather and this week near Tempe, in one home-screen tile</summary>
+    <description lang="en_GB">One wide tile for the Home screen: the current weather, and a short paragraph about the week's culture, art, music, LGBTQ+, tech and gaming events within 10 miles of Tempe (Eventbrite, Meetup, music venues, Downtown Tempe, the library's adult programmes). Selecting it shows the whole week as text.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

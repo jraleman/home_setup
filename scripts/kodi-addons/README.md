@@ -1,17 +1,18 @@
 # Kodi add-ons for this setup
 
 Small add-ons written for this setup; they aren't in any Kodi repository.
-Three make the first rows of the Home tab
-([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the fourth
-is the web remote for phones and computers
+Two make the first rows of the Home tab
+([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the third (the
+older Weather Tile) is the weather alone, the fourth is the web remote for
+phones and computers
 ([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
 and the fifth gives that remote its TV power button.
 
 | Add-on | Row | What it does |
 |---|---|---|
-| [`plugin.program.weathertile`](plugin.program.weathertile/) | **Weather** (style *Banner*) | Current weather as one banner tile |
+| [`plugin.program.summary`](plugin.program.summary/) | **Summary** (style *Banner*) | The weather and this week near Tempe in one tile; OK shows the week as text |
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
-| [`plugin.program.localevents`](plugin.program.localevents/) | **Local events** (style *Landscape*) | Free events in Tempe in the next two weeks |
+| [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 
@@ -20,7 +21,7 @@ and the fifth gives that remote its TV power button.
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.weathertile plugin.video.continuewatching plugin.program.localevents script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -35,20 +36,22 @@ curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
 It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
 adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
-Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Weather Tile** and
-**Local Events** (Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
+Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary**
+(Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
 | Row | Path | Style |
 |---|---|---|
-| Weather | `plugin://plugin.program.weathertile/` | Banner |
+| Summary | `plugin://plugin.program.summary/` | Banner |
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
-| Local events | `plugin://plugin.program.localevents/` | Landscape |
 
 To update an add-on, copy its folder again and restart Kodi.
 
 ## Weather Tile
+
+No longer on Home: [Summary](#summary) shows the same weather next to the
+week's events. Kept for a weather-only tile.
 
 Reads the weather Kodi already has, from your weather add-on (e.g.
 Open-Meteo, *Settings → Services → Weather*), and draws a navy banner with
@@ -64,40 +67,83 @@ Pressing **OK** opens Kodi's weather screen.
 - No weather yet (first start, no weather add-on): the tile says "Weather not
   loaded yet".
 
-## Local Events
+## Summary
 
-Free things to do near home, for a Home row: the next two weeks' events,
-soonest first. Both sources are in Tempe, well inside 10 miles.
+One wide tile at the top of Home (style *Banner*, drawn with Pillow in the
+theme's navy and rust), and behind it the week as text.
+
+- **Left: the weather** Kodi already has, from your weather add-on (e.g.
+  Open-Meteo, *Settings → Services → Weather*): icon, temperature,
+  conditions, today's high/low, "feels like" and place.
+- **Right: this week near Tempe** (today and the next six days), picked for
+  people in their 20s and 30s, creatives, without kids: culture, art, music,
+  LGBTQ+, tech and gaming. A headline (*THIS WEEK NEAR TEMPE · 89 EVENTS · 5
+  TONIGHT*) and a paragraph: *Don't miss Holiday Drag Comedy Show (tonight
+  6pm, Tempe Improv) and Game Discussion - Slay the Princess (Wed 6:30pm, Yucca
+  Tap Room). Plus 44 art events, 20 concerts and 7 game nights.* The two to
+  see are the best-scoring one-off events of two different kinds; when the
+  paragraph doesn't fit in five lines, the last sentence is dropped.
+- **OK** shows the week in Kodi's text viewer: a header for each day (*TODAY ·
+  SUNDAY, NOVEMBER 29*), then each event's time and title, and under it the
+  place, what kind of thing it is and whether it's free. At most 14 a day,
+  the best ones, by time.
+- **No fanart, on purpose:** the skin shows the focused item's fanart behind
+  the rows, and this tile is focused whenever Home opens, so it would replace
+  the Home background.
+- **Drawn for the visible part:** the Banner tile is 1760 px wide, but with
+  the side menu expanded only its left 1360 or so are on screen, so
+  everything is drawn within the left 1320 px (`VISIBLE` in `default.py`).
+
+**Where the events come from** (no API keys; all within 10 miles of Tempe):
 
 | Source | How it's read | What's kept |
 |---|---|---|
-| **Tempe Public Library** | Its calendar (Communico) answers JSON: `tempepubliclibrary.libnet.info/eeventcaldata` | Every in-person event (they're free): storytimes, LEGO, crafts, gaming, talks |
-| **Downtown Tempe** | No feed, so the cards on `downtowntempe.com/events?d=next30` are read | Dated events: parades, markets, festivals, concerts. Left out: the *Specials and Happy Hours* category, titles with *happy hour*, *dining* or *upcoming shows*, and listings with no date (ongoing promotions) |
+| **Eventbrite** | Its search pages, one per interest (*lgbtq, art, music, comedy, tech, gaming, film*), for the next 7 days: the results are JSON in the page (`window.__SERVER_DATA__`), with times, tags and the venue's coordinates | In-person events within 10 miles of Tempe (from the coordinates) |
+| **Meetup** | Its search page (*tech, games, lgbtq, art, music*), limited to 10 miles: the results are JSON in the page (`__NEXT_DATA__`) | In-person events; RSVPs count towards the highlights |
+| **Crescent Ballroom, Valley Bar** (Phoenix), **Marquee Theatre** (Tempe) | Their show listings, made by TicketWeb's WordPress plugin (`tw-*` classes; the plugin has two templates, both read) | Every show; "FREE IN THE…" in the listing marks it free |
+| **Downtown Tempe** | The cards on `downtowntempe.com/events?d=next30` | Dated events; not bar specials |
+| **Tempe Public Library** | Its calendar's JSON (`eeventcaldata`) | Programmes for adults only (book clubs, improv, board games, crafts) |
 
 The City of Tempe's own calendar (tempe.gov) refuses requests that don't come
 from a browser (403), so it can't be used.
 
-- **One tile per event**, at its next date: a weekly storytime shows once,
-  with its later dates in the description ("Also: …"). At most 20 library
-  events and 10 Downtown ones, so the library's many weekly programmes don't
-  push a parade off the end of the row; 30 in all.
-- **The tile** (960×540, drawn with Pillow) has the date big on the left (day,
-  number, month, time) in the theme's navy and rust, readable from the couch,
-  and the event's picture on the right, over a blurred copy of it. Without a
-  picture, the title goes there instead. The skin shows the title, date,
-  place and summary above the row.
-- **OK** opens the details: date and time, place, ages, every date it's on,
-  the full description (for Downtown events it's read from the event's page
-  then) and the link.
-- **Fetched at most every 3 hours** (`events.json` in the add-on's data
-  folder); Home reloads the row each time it opens, so in between it comes
-  from that file. Offline, the last list stays. Pictures are downloaded once;
-  tiles and pictures no event uses any more are deleted.
-- The sources, how far ahead, the limits and the words to leave out are at
-  the top of [`events.py`](plugin.program.localevents/events.py). It runs on a
-  computer too, to see what the row will show: `python3 events.py`.
-- If a site changes its pages, that source is skipped (the reason is in
-  Kodi's log, `[localevents]`) and the other still shows.
+**How they're picked** (all at the top of
+[`events.py`](plugin.program.summary/events.py)):
+
+- **Interests** come from the title and the source's own tags (not the
+  description, which mentions too much, nor the search word, since
+  Eventbrite's search is loose): *LGBTQ+, gaming, tech, comedy, art, music*.
+  An event with none is left out.
+- **Left out:** kids, family, teens and seniors; events for people in their
+  40s and up; strip-club promotions; sports and fitness; careers, money and
+  business networking; happy hours; online-only events.
+- **Duplicates:** the same event from two places (the library also posts on
+  Meetup) shows once, with what both know (weekly, free, RSVPs). The same
+  show posted for several cities ("… Phoenix", "… Tempe") shows once, and an
+  organiser shows at most 3 times a week.
+- **Titles are tidied:** "FREE Tickets:" (it's marked free instead), "(Phoenix,
+  AZ)", "- PHOENIX,AZ", "SUNDAY 11/29" and emoji come off; ALL CAPS becomes
+  Title Case.
+- **Score**, for the highlights and the 14 a day: 2 per interest; +2 for a
+  show at one of the music venues, +2 for Downtown Tempe, +2 for festivals,
+  parades, art walks and markets; up to +3 for Meetup RSVPs; +0.5 free; −2
+  weekly.
+
+**Fetching:** all 17 pages at once (6 at a time), about 6 seconds on the Pi,
+every 3 hours. Home doesn't wait: the tile is drawn from the saved week
+(`events.json` in the add-on's data folder), then the new week is fetched,
+and shows the next time Home loads. Only the very first time does Home wait.
+Offline, the old week stays (events that have ended drop off) and it tries
+again every 15 minutes. A source that fails is skipped (the reason is in
+Kodi's log, `[summary]`), and the others still show. Times are Tempe's (UTC−7
+all year), whatever time zone the Pi is set to.
+
+> Don't use `datetime.strptime` here: in Kodi's Python it fails in threads
+> with *'NoneType' object is not callable*. The library's times are read
+> with `datetime.fromisoformat` instead.
+
+`python3 events.py` on a computer prints the summary and the week as the TV
+shows it, and how many events each source gave.
 
 ## Continue Watching
 
