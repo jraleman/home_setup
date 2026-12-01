@@ -12,7 +12,8 @@ Pluto TV movies in the Movies library
 the **Browse** row on Live TV, Games and Movies
 ([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)).
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
-and nothing else, and the ninth shows the web remote's *Full screen* messages.
+and nothing else, the ninth shows the web remote's *Full screen* messages,
+and the tenth plays its links from Instagram, TikTok, Twitch and the like.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -22,6 +23,7 @@ and nothing else, and the ninth shows the web remote's *Full screen* messages.
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 | [`script.livingroom.message`](script.livingroom.message/) | *(none)* | Shows a message in the middle of the TV until OK is pressed, for the web remote's *Full screen* messages |
+| [`plugin.video.livingroom.link`](plugin.video.livingroom.link/) | *(none)* | Plays links from Instagram, TikTok, Twitch, Kick, X, Facebook, Vimeo, Dailymotion and more (yt-dlp), for the web remote's *Play a link*: see [Play Link](#play-link) |
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
@@ -31,7 +33,7 @@ and nothing else, and the ninth shows the web remote's *Full screen* messages.
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -98,6 +100,61 @@ computer prints what the TV would show right now.
 Panama…) and pops them up every 30 minutes. Switch them off for each
 location: *Settings → Services → Weather → Settings → Locations*, then
 **Notifications** off under each place. The weather itself is unchanged.
+
+## Play Link
+
+`plugin.video.livingroom.link` plays page links that aren't YouTube: the web
+remote sends them to `plugin://plugin.video.livingroom.link/?url=<link>`.
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) finds the video behind the page
+and Kodi plays it: HLS streams (live channels, most videos) through
+`inputstream.adaptive`'s master playlist, so Kodi picks the quality and gets
+the sound even when it's a separate track; files directly, up to 1080p.
+
+**yt-dlp itself** isn't in Kodi's repository: `script.module.youtube.dl` there
+is the old youtube-dl, which no longer handles Instagram, TikTok or Kick. So
+the add-on downloads the official release (`yt-dlp`, a zip that Python imports
+directly, about 3 MB) from GitHub into its data folder, checks it against the
+release's `SHA2-256SUMS`, and keeps it fresh: its service looks a minute after
+Kodi starts and then every 6 hours, and updates when the copy is more than a
+day old and a newer release is out. A failed update keeps the copy it has.
+The first link ever played waits for the download (a notification says so).
+
+**What plays** (tested 30 November 2026, without accounts):
+
+| Platform | Works | Notes |
+|---|---|---|
+| Twitch | Live channels, past broadcasts, clips | A channel that isn't live says so |
+| Kick | Live channels, videos, clips | |
+| Instagram | Public reels and videos | Posts that need a login don't play |
+| TikTok | Public videos | A few are blocked in some countries |
+| X | Videos in public posts | |
+| Facebook | Public videos and reels | |
+| Vimeo | Public videos | `vimeo.com/<id>` is opened as `player.vimeo.com/video/<id>`: the page wants a login, the player doesn't. Embed-only videos don't play |
+| Dailymotion | Videos | |
+| SoundCloud | Tracks | Normally through the official add-on (see above) |
+| Reddit | **No** | Reddit now wants a login for every video |
+
+When a link can't play, a notification on the TV says why in a few words
+(*That channel isn't live right now*, *That one needs a login on the site*,
+*Blocked in this country*, *That video is gone*…); the full reason is in
+Kodi's log (`[playlink]`).
+
+`python3 resolve.py <link>…` on a computer prints what the TV would play for
+each link (it keeps its own yt-dlp in `~/.cache/livingroom-link`).
+
+Install it like the others (it needs `inputstream.adaptive`, which LibreELEC
+has) and enable it: *Video add-ons → Play Link*, or `Addons.SetAddonEnabled`
+as for the power add-on.
+
+### SoundCloud and Spotify Connect
+
+- **SoundCloud** (optional): *Install from repository → Kodi Add-on repository
+  → Music add-ons → SoundCloud*. Without it, SoundCloud links play through
+  Play Link.
+- **Spotify Connect** (needs Spotify Premium): *Install from repository →
+  LibreELEC Add-ons → Services → Librespot*, and in its settings set the name
+  to *Living Room TV*. Then in the Spotify app, tap the devices icon and pick
+  it; the music plays on the TV. Spotify links can't be played any other way.
 
 ## Browse Tile
 
@@ -342,12 +399,26 @@ How it works:
   `done: false` while you type, so the TV's text box follows along, and
   `done: true` on *Send*. The swipe pad turns each finger-width of travel into
   one arrow press.
-- **Send** turns YouTube links (`youtu.be/…`, `watch?v=`, `/shorts/`,
-  `/live/`) into `plugin://plugin.video.youtube/play/?video_id=…` for the
-  official YouTube add-on, and plays other `http(s)` links directly (or adds
-  them with `Playlist.Add`). Recent links stay in the browser
-  (`localStorage`), not on the TV. Opening `…:8080/?send=<link>` plays a link
-  straight away.
+- **Send → Play a link:** a box with the pasted link's platform logo in it, a
+  strip of the platforms that work (the pasted one lights up; tapping a logo
+  shows what plays from there) and one line of help. Where each link goes:
+
+  | Link | Plays through |
+  |---|---|
+  | YouTube (`youtu.be/…`, `watch?v=`, `/shorts/`, `/live/`) | The official YouTube add-on (`plugin://plugin.video.youtube/play/?video_id=…`) |
+  | Twitch, Kick, Instagram, TikTok, X, Facebook, Vimeo, Dailymotion, and any other page | [Play Link](#play-link) (`plugin://plugin.video.livingroom.link/?url=…`), with yt-dlp |
+  | SoundCloud | The official SoundCloud add-on (`plugin.audio.soundcloud`, `/play/?url=…`) when it's installed, Play Link otherwise |
+  | Spotify | Nothing: Spotify doesn't give out playable links. The line under the strip says to pick *Living Room TV* in the Spotify app ([Spotify Connect](#soundcloud-and-spotify-connect)) |
+  | A media file (`.mp4`, `.m3u8`, `.mkv`, `.mp3`…) | Straight to Kodi |
+
+  The remote asks Kodi once (`Addons.GetAddonDetails`) which of Play Link and
+  SoundCloud are installed; without Play Link, links go straight to Kodi as
+  before. *Add to queue* uses `Playlist.Add`. Recent links stay in the browser
+  (`localStorage`), not on the TV, with the platform's logo. Opening
+  `…:8080/?send=<link>` plays a link straight away. Logos:
+  [Simple Icons](https://simpleicons.org) (CC0), as `<symbol id="b-…">` in
+  `index.html`; dark brand colours (X, TikTok, Dailymotion) are white on the
+  navy.
 - **Messages:** one box and a style picker next to *Show* (the style last
   picked is remembered in the browser). Each message first sends
   `Input.ExecuteAction` `noop`, which wakes the screensaver so the message

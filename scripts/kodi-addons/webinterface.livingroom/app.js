@@ -1341,28 +1341,126 @@ function youtubeId(url) {
   const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/))([\w-]{11})/.exec(url);
   return m && m[1];
 }
+// The platforms in the strip under the box. Each link goes to:
+//  - YouTube: the official YouTube add-on (as before);
+//  - SoundCloud: the official SoundCloud add-on, when it's installed;
+//  - Spotify: nowhere, Spotify doesn't hand out playable links. It plays
+//    through Spotify Connect: the TV is a speaker in the Spotify app;
+//  - the rest, and any other page: plugin.video.livingroom.link (yt-dlp);
+//  - a direct media file (.mp4, .m3u8…): straight to Kodi.
+// Logos: Simple Icons (CC0). Dark brand colours are white here, on navy.
+const PLATFORMS = [
+  { id: "youtube", name: "YouTube", color: "#ff0000", hosts: ["youtube.com", "youtu.be", "youtube-nocookie.com"], hint: "Videos, live streams and Shorts." },
+  { id: "twitch", name: "Twitch", color: "#a970ff", hosts: ["twitch.tv"], hint: "Live channels, past broadcasts and clips." },
+  { id: "kick", name: "Kick", color: "#53fc19", hosts: ["kick.com"], hint: "Live channels, videos and clips." },
+  { id: "instagram", name: "Instagram", color: "#ff0069", hosts: ["instagram.com"], hint: "Public reels and videos. Some only open when you're logged in, and won't play." },
+  { id: "tiktok", name: "TikTok", color: "#ffffff", hosts: ["tiktok.com"], hint: "Public videos." },
+  { id: "x", name: "X", color: "#ffffff", hosts: ["x.com", "twitter.com"], hint: "Videos in public posts." },
+  { id: "facebook", name: "Facebook", color: "#4b8eff", hosts: ["facebook.com", "fb.watch"], hint: "Public videos and reels." },
+  { id: "vimeo", name: "Vimeo", color: "#1ab7ea", hosts: ["vimeo.com"], hint: "Public videos." },
+  { id: "dailymotion", name: "Dailymotion", color: "#ffffff", hosts: ["dailymotion.com", "dai.ly"], hint: "Videos." },
+  { id: "soundcloud", name: "SoundCloud", color: "#ff5500", hosts: ["soundcloud.com"], hint: "Tracks and playlists, on the TV's speakers." },
+  { id: "spotify", name: "Spotify", color: "#1ed760", hosts: ["spotify.com", "spotify.link"], connect: true,
+    hint: "Spotify doesn't play links. In the Spotify app, tap the devices icon and pick Living Room TV (Premium)." },
+];
+const SEND_HINT = "Paste a link from any of these, or a direct video link.";
+const MEDIA = /\.(mp4|m4v|mkv|webm|mov|avi|ts|m3u8|mpd|mp3|m4a|aac|flac|ogg|opus|wav)$/i;
+const LINK_ADDON = "plugin.video.livingroom.link", SC_ADDON = "plugin.audio.soundcloud";
+const addons = { [LINK_ADDON]: false, [SC_ADDON]: false };
+// Which helpers the TV has (asked once): without them, links go straight to
+// Kodi as before.
+async function checkAddons() {
+  await Promise.all(Object.keys(addons).map(async (addonid) => {
+    const r = await safe(() => rpc("Addons.GetAddonDetails", { addonid, properties: ["enabled"] }), true);
+    addons[addonid] = !!(r && r.addon && r.addon.enabled);
+  }));
+}
+function fullUrl(raw) {
+  let url = raw.trim();
+  if (url && !/^[a-z][\w+.-]*:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(url)) url = "https://" + url;
+  return url;
+}
+function platformOf(raw) {
+  let host;
+  try { host = new URL(fullUrl(raw)).hostname.toLowerCase(); } catch { return null; }
+  return PLATFORMS.find((p) => p.hosts.some((h) => host === h || host.endsWith("." + h))) || null;
+}
+function brandIcon(p) {
+  const s = icon("link");
+  $("use", s).setAttribute("href", "#b-" + p.id);
+  s.classList.add("brand");
+  s.style.setProperty("--brand", p.color);
+  return s;
+}
+
+// The strip: the pasted link's platform lights up, and the line under it says
+// what plays from there. Tapping a logo shows its line too.
+let shownPlatform = null;
+function showPlatform(p) {
+  shownPlatform = p;
+  $$("#platforms .platform").forEach((b) => {
+    const on = !!p && b.dataset.id === p.id;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const ic = $("#send-ic");
+  $("use", ic).setAttribute("href", p ? "#b-" + p.id : "#i-link");
+  ic.style.setProperty("--brand", p ? p.color : "");
+  ic.classList.toggle("is-on", !!p);
+  setText("#send-hint", p ? p.hint : SEND_HINT);
+}
+function renderPlatforms() {
+  $("#platforms").replaceChildren(...PLATFORMS.map((p) => {
+    const li = el("li"), b = el("button", "platform");
+    b.type = "button";
+    b.dataset.id = p.id;
+    b.style.setProperty("--brand", p.color);
+    b.setAttribute("aria-pressed", "false");
+    b.append(brandIcon(p), el("span", null, p.name));
+    b.addEventListener("click", () => { buzz(); showPlatform(shownPlatform === p ? platformOf($("#send-url").value) : p); });
+    li.append(b);
+    return li;
+  }));
+  showPlatform(null);
+}
+$("#send-url").addEventListener("input", (e) => showPlatform(platformOf(e.target.value)));
+
+// What Kodi should open for a link, or null (and says why) when it can't.
+function fileFor(url, p) {
+  const id = youtubeId(url);
+  if (id) return { file: "plugin://plugin.video.youtube/play/?video_id=" + id, what: "the YouTube video" };
+  if (p && p.connect) { showPlatform(p); toast("Play Spotify from the Spotify app"); return null; }
+  if (p && p.id === "youtube") { toast("That's not a YouTube video link"); return null; }
+  let path = "";
+  try { path = new URL(url).pathname; } catch { /* checked below */ }
+  if (MEDIA.test(path) || !addons[LINK_ADDON]) return { file: url, what: "the link" };
+  if (p && p.id === "soundcloud" && addons[SC_ADDON]) {
+    return { file: "plugin://plugin.audio.soundcloud/play/?url=" + encodeURIComponent(url), what: "the SoundCloud track" };
+  }
+  return { file: `plugin://${LINK_ADDON}/?url=` + encodeURIComponent(url), what: p ? `the ${p.name} link` : "the link" };
+}
 // Returns false (and says why) when it isn't a link we can play.
 function sendUrl(raw, mode = "play") {
-  let url = raw.trim();
+  const url = fullUrl(raw);
   if (!url) return false;
-  if (!/^[a-z][\w+.-]*:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+\//.test(url)) url = "https://" + url;
-  const id = youtubeId(url);
-  let file;
-  if (id) file = "plugin://plugin.video.youtube/play/?video_id=" + id;
-  else if (/^https?:\/\//i.test(url)) file = url;
-  else { toast("That doesn't look like a link. Paste the whole address."); return false; }
-  saveRecent({ url, id });
+  if (!/^https?:\/\//i.test(url)) { toast("That doesn't look like a link. Paste the whole address."); return false; }
+  const p = platformOf(url), target = fileFor(url, p);
+  if (!target) return false;
+  saveRecent({ url, id: youtubeId(url) });
   if (mode === "queue" && np.player && !np.live) {
-    safe(() => rpc("Playlist.Add", { playlistid: np.player.playlistid >= 0 ? np.player.playlistid : 1, item: { file } }))
+    safe(() => rpc("Playlist.Add", { playlistid: np.player.playlistid >= 0 ? np.player.playlistid : 1, item: { file: target.file } }))
       .then((r) => { if (r != null) { toast("Added to the queue"); refreshQueue(); } });
-  } else play({ file }, id ? "the YouTube video" : "the link");
+  } else play({ file: target.file }, target.what);
   return true;
 }
+function sent() { $("#send-url").value = ""; showPlatform(null); }
 $("#send-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (sendUrl($("#send-url").value)) $("#send-url").value = "";
+  if (sendUrl($("#send-url").value)) sent();
 });
-$("#send-queue").addEventListener("click", () => { if (sendUrl($("#send-url").value, "queue")) $("#send-url").value = ""; });
+$("#send-queue").addEventListener("click", () => { if (sendUrl($("#send-url").value, "queue")) sent(); });
+renderPlatforms();
+checkAddons();
 
 // "Sent recently" stays in this browser, not on the TV.
 const RECENT = "recent";
@@ -1392,6 +1490,8 @@ function prettyUrl(u) { return u.replace(/^https?:\/\/(www\.)?/i, ""); }
 function linkName(r) {
   if (r.title) return r.title;
   if (r.id) return "YouTube video";
+  const p = platformOf(r.url);
+  if (p) return p.name;
   try {
     const u = new URL(r.url), file = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
     return file || u.hostname.replace(/^www\./, "");
@@ -1408,7 +1508,10 @@ function renderRecent() {
       img.addEventListener("error", () => { picSeen.unobserve(img); img.replaceWith(icon("link")); }, { once: true });
       thumb.append(img);
       showPic(img, `https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`);
-    } else thumb.append(icon("link"));
+    } else {
+      const p = platformOf(r.url);
+      thumb.append(p ? brandIcon(p) : icon("link"));
+    }
     text.append(el("span", "recent-title", linkName(r)), el("span", "recent-url", prettyUrl(r.url)));
     const again = el("button", "icon-btn play"), rm = el("button", "icon-btn");
     again.type = rm.type = "button";

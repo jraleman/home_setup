@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.livingroom.link" name="Play Link" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="inputstream.adaptive" version="21.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video audio</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Plays links from Instagram, TikTok, Twitch, Kick, X and more</summary>
+    <description lang="en_GB">For the Living Room TV web remote's "Play a link". Finds the video behind a page link with yt-dlp (downloaded from its official GitHub release, checked against the release's checksums and refreshed daily) and plays it. Works without accounts for public posts on Instagram, TikTok, Twitch, Kick, X, Facebook, Vimeo, Dailymotion and SoundCloud; posts that need a login don't play.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>
