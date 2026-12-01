@@ -11,6 +11,8 @@ Pluto TV movies in the Movies library
 ([`scripts/free-movies/`](../free-movies/README.md)), and the seventh makes
 the **Browse** row on Live TV, Games and Movies
 ([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)).
+The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
+and nothing else.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -21,13 +23,14 @@ the **Browse** row on Live TV, Games and Movies
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
+| [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
 
 ## Install
 
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power service.livingroom.alerts root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -43,7 +46,8 @@ It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
 adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
 Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary** and
-**Browse Tile** (Program add-ons) and **Continue Watching** (Video add-ons). Add the rows in
+**Browse Tile** (Program add-ons), **Continue Watching** (Video add-ons) and
+**Emergency Alerts** (Services). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -54,6 +58,43 @@ or over SSH with these paths:
 | Browse (Live TV, Games, Movies) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games`, `?screen=movies` | Banner |
 
 To update an add-on, copy its folder again and restart Kodi.
+
+## Emergency Alerts
+
+`service.livingroom.alerts` shows only real emergencies, each once, as
+Kodi's notification in the corner for 20 seconds:
+
+```
+┌──────────────────────────────────────┐
+│ ⚠ Tornado Warning · Mayfield, KY     │
+│   Until 5:45 PM · Graves             │
+└──────────────────────────────────────┘
+```
+
+It checks every 5 minutes (the first check 30 seconds after Kodi starts):
+
+| Source | Places | What pops up |
+|---|---|---|
+| **US National Weather Service** (`api.weather.gov`, active alerts for a point) | Tempe, Mayfield KY | Tornado, hurricane, extreme wind, tsunami, flash flood, dust storm and extreme heat **warnings**. A warning the NWS tags as catastrophic shows as *Tornado Emergency* / *Flash Flood Emergency*. Watches, advisories and statements don't |
+| **USGS earthquakes** (the M4.5+ feed of the last day) | Tempe, Mayfield KY, Panama City | Magnitude 5 or more within 150 miles, in the last 6 hours |
+
+The NWS only covers the US, so Panama City gets earthquakes only. Times are
+the Pi's (Phoenix). The places, events and limits are at the top of
+[`alerts.py`](service.livingroom.alerts/alerts.py); `python3 alerts.py` on a
+computer prints what the TV would show right now.
+
+- **Once each:** what has been shown is kept in `seen.json` in the add-on's
+  data folder for 3 days, so a restart doesn't show it again. When the NWS
+  updates a warning (a new message that references the old one), it doesn't
+  pop up again either.
+- **Offline:** a source that fails is skipped and logged (`[alerts]` in
+  Kodi's log); the next check tries again.
+
+**Turn off the weather add-on's own popups.** Open-Meteo makes its own
+"alerts" from the forecast (over 40 °C, heavy rain, a thunderstorm in
+Panama…) and pops them up every 30 minutes. Switch them off for each
+location: *Settings → Services → Weather → Settings → Locations*, then
+**Notifications** off under each place. The weather itself is unchanged.
 
 ## Browse Tile
 
