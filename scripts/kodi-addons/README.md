@@ -432,7 +432,8 @@ How it works:
   | **Full screen** | A dialog in the middle until someone presses OK | [`script.livingroom.message`](script.livingroom.message/) via `Addons.ExecuteAddon` (JSON-RPC can't open a dialog), with the message URL-encoded: Kodi splits add-on parameters at commas |
 
   The last 5 messages are chips under the box (`localStorage`); a tap puts
-  one back in the box. Nothing pauses playback.
+  one back in the box, its × forgets it, and *Clear* forgets them all.
+  Nothing pauses playback.
 
 To change it, edit the files here and copy the folder again; no Kodi restart
 needed, just reload the page.

@@ -1570,16 +1570,26 @@ function storeMsgs(list) {
   try { localStorage.setItem(MSG_RECENT, JSON.stringify(list.slice(0, 5))); } catch { /* full or private */ }
   renderMsgs();
 }
+// Each chip has an × to forget that message; "Clear" forgets them all.
 function renderMsgs() {
   const list = loadMsgs(), box = $("#msg-recent");
   box.hidden = !list.length;
-  box.replaceChildren(...list.map((t) => {
-    const b = el("button", "chip", t);
-    b.type = "button";
-    b.setAttribute("aria-label", "Use again: " + t);
-    b.addEventListener("click", () => { buzz(); const i = $("#msg-text"); i.value = t; i.focus(); });
-    return b;
-  }));
+  const chips = list.map((t) => {
+    const chip = el("span", "chip"), use = el("button", "chip-text", t), rm = el("button", "chip-x");
+    use.type = rm.type = "button";
+    use.setAttribute("aria-label", "Use again: " + t);
+    use.addEventListener("click", () => { buzz(); const i = $("#msg-text"); i.value = t; i.focus(); });
+    rm.append(icon("x"));
+    rm.setAttribute("aria-label", "Forget: " + t);
+    rm.addEventListener("click", () => { buzz(); storeMsgs(loadMsgs().filter((x) => x !== t)); });
+    chip.append(use, rm);
+    return chip;
+  });
+  const clear = el("button", "link-btn msg-clear", "Clear");
+  clear.type = "button";
+  clear.setAttribute("aria-label", "Forget all recent messages");
+  clear.addEventListener("click", () => { buzz(); storeMsgs([]); toast("Recent messages cleared"); });
+  box.replaceChildren(...chips, clear);
 }
 
 async function showMessage(text, style) {
