@@ -377,7 +377,15 @@ html.sheet-open { overflow: hidden; }
 /* ---- send -------------------------------------------------------------- */
 .send { align-content: start; gap: 30px; max-width: 720px; padding: 18px var(--gutter) 8px; }
 .send h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.send-box, .send-box .field-row { min-width: 0; }   /* so a long recent message or the style picker can't widen the tab */
 .send-box { display: grid; gap: 10px; }
+.send-box .hint { margin-top: -2px; }
+.msg-style { flex: none; height: 48px; border-radius: 14px; }
+.msg-style .ic { color: var(--rust-hi); }
+@media (max-width: 419px) { .msg-style { padding-right: 30px; } .msg-style .pick-val { display: none; } }   /* phones: just the icon */
+.msg-recent { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { max-width: 100%; height: 34px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--mist); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color .15s, color .15s, transform .1s var(--ease); }
+.chip:active { transform: scale(.97); background: rgb(255 255 255 / .07); }
 #send-queue { justify-self: start; }
 .recent-box .hint { margin-top: 6px; }
 .recent { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -427,6 +435,7 @@ html.sheet-open { overflow: hidden; }
 .opts { display: grid; gap: 2px; }
 .opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 14px; border-radius: 14px; text-align: left; font-size: 16px; transition: background-color .15s; }
 .opt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.opt-hint { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--mist); }
 .opt .check { width: 20px; height: 20px; color: var(--rust-hi); visibility: hidden; }
 .opt[aria-checked="true"] { background: var(--velvet-hi); font-weight: 600; }
 .opt[aria-checked="true"] .check { visibility: visible; }
@@ -480,7 +489,7 @@ html.sheet-open { overflow: hidden; }
   .tile:hover .art { box-shadow: inset 0 0 0 1px rgb(243 135 79 / .6); }
   .tile:hover .name { color: #fff; }
   .tile.is-playing:hover .art { box-shadow: 0 0 0 2px var(--rust), 0 0 0 5px rgb(224 100 46 / .22); }
-  .ctl:not(.play):hover, .keys button:hover, .btn:not(.cord):hover, .pick:hover { background-color: #26396d; }
+  .ctl:not(.play):hover, .keys button:hover, .btn:not(.cord):hover, .pick:hover, .chip:hover { background-color: #26396d; }
   .cord:hover, .cushion:hover { filter: brightness(1.08); }
   .tabs button:hover { color: var(--text); }
   .opt:hover, .sizes button:hover { background-color: rgb(255 255 255 / .06); color: var(--text); }

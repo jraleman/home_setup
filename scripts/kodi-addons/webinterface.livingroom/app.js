@@ -822,7 +822,7 @@ function holdRepeat(btn, fire) {
 }
 $$("#volume [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
 
-// ---- menus: subtitles, audio track ---------------------------------------
+// ---- menus: subtitles, audio track, message style ---------------------------------------
 // One <dialog> for all of them: a sheet from the bottom on phones, a popover by
 // its button on bigger screens. (A <select> can't be styled, and on iPhone it
 // opens the system's picker wheel.) A menu is described by a function that
@@ -876,7 +876,9 @@ function menuSection(s) {
       b.className = "opt";
       const check = icon("check");
       check.classList.add("check");
-      b.append(el("span", "opt-text", it.label), check);
+      const text = el("span", "opt-text", it.label);
+      if (it.hint) text.append(el("span", "opt-hint", it.hint));
+      b.append(text, check);
     } else if (s.type === "sizes") {
       const aa = el("span", null, "Aa");
       aa.style.fontSize = it.px + "px";
@@ -1421,13 +1423,91 @@ function renderRecent() {
   }));
 }
 
+// ---- messages on the TV ----------------------------------------------------------
+// Three levels in the corner (Kodi's GUI.ShowNotification, each with its own
+// icon, title and time on screen), or full screen until someone presses OK,
+// which JSON-RPC can't do, so the small script.livingroom.message add-on does it.
+// The style picked last is remembered in this browser.
+const MSG_ADDON = "script.livingroom.message";
+const MSG_STYLES = [
+  { id: "info", label: "Info", icon: "info", hint: "In the corner of the TV for 10 seconds.",
+    show: { title: "Message", image: "info", displaytime: 10000 } },
+  { id: "headsup", label: "Heads-up", icon: "warn", hint: "In the corner of the TV for 15 seconds, with a warning sign.",
+    show: { title: "Heads-up", image: "warning", displaytime: 15000 } },
+  { id: "urgent", label: "Urgent", icon: "bell", hint: "In the corner of the TV for 30 seconds, in red.",
+    show: { title: "Urgent", image: "error", displaytime: 30000 } },
+  { id: "screen", label: "Full screen", icon: "tv", hint: "In the middle of the TV until someone presses OK on the remote." },
+];
+const MSG_STYLE = "msgStyle", MSG_RECENT = "recentMessages";
+let msgStyle = MSG_STYLES.find((m) => m.id === localStorage.getItem(MSG_STYLE)) || MSG_STYLES[0];
+function renderMsgStyle() {
+  const b = $("#msg-style");
+  useIcon(b, msgStyle.icon);
+  setPick(b, "Message style", msgStyle.label);
+  setText("#msg-hint", msgStyle.hint);
+}
+function msgMenu() {
+  return { title: "Message style", sections: [{ type: "list", label: "Message style", items: MSG_STYLES.map((m) => ({
+    label: m.label, hint: m.hint, checked: m.id === msgStyle.id,
+    act: () => {
+      msgStyle = m;
+      try { localStorage.setItem(MSG_STYLE, m.id); } catch { /* full or private */ }
+      renderMsgStyle();
+      menu.close();
+    } })) }] };
+}
+$("#msg-style").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, msgMenu); });
+
+// The last few messages, as chips under the box: a tap puts one back in the box.
+function loadMsgs() {
+  try { const l = JSON.parse(localStorage.getItem(MSG_RECENT) || "[]"); return Array.isArray(l) ? l.filter((t) => typeof t === "string") : []; }
+  catch { return []; }
+}
+function storeMsgs(list) {
+  try { localStorage.setItem(MSG_RECENT, JSON.stringify(list.slice(0, 5))); } catch { /* full or private */ }
+  renderMsgs();
+}
+function renderMsgs() {
+  const list = loadMsgs(), box = $("#msg-recent");
+  box.hidden = !list.length;
+  box.replaceChildren(...list.map((t) => {
+    const b = el("button", "chip", t);
+    b.type = "button";
+    b.setAttribute("aria-label", "Use again: " + t);
+    b.addEventListener("click", () => { buzz(); const i = $("#msg-text"); i.value = t; i.focus(); });
+    return b;
+  }));
+}
+
+async function showMessage(text, style) {
+  // Wake the screensaver first, so the message isn't hidden behind it (any
+  // Input.* call does; "noop" does nothing else).
+  await safe(() => rpc("Input.ExecuteAction", { action: "noop" }), true);
+  if (style.id === "screen") {
+    try {
+      // URL-encoded: Kodi splits add-on parameters at commas
+      await rpc("Addons.ExecuteAddon", { addonid: MSG_ADDON, params: [text, "Message"].map(encodeURIComponent) });
+      return true;
+    } catch (e) {
+      if (!(e instanceof TypeError)) toast(/invalid params/i.test(e.message) ? "The TV Message add-on isn't installed on the TV" : e.message);
+      return false;
+    }
+  }
+  return (await safe(() => rpc("GUI.ShowNotification", { ...style.show, message: text }))) !== null;
+}
 $("#msg-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = $("#msg-text"), text = input.value.trim();
   if (!text) return;
-  const ok = await safe(() => rpc("GUI.ShowNotification", { title: "Message", message: text, displaytime: 10000 }));
-  if (ok !== null) { toast("Shown on the TV"); input.value = ""; }
+  buzz();
+  if (!(await showMessage(text, msgStyle))) return;
+  toast(tvPower === "standby" ? "Sent, but the TV is off"
+    : msgStyle.id === "screen" ? "On the TV until someone presses OK" : "Shown on the TV");
+  input.value = "";
+  storeMsgs([text, ...loadMsgs().filter((t) => t !== text)]);
 });
+renderMsgStyle();
+renderMsgs();
 
 // ---- live updates from the TV -------------------------------------------------------
 let ws = null, wsOk = false, wsTries = 0, wsTimer;

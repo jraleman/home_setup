@@ -12,7 +12,7 @@ Pluto TV movies in the Movies library
 the **Browse** row on Live TV, Games and Movies
 ([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)).
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
-and nothing else.
+and nothing else, and the ninth shows the web remote's *Full screen* messages.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -21,6 +21,7 @@ and nothing else.
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
+| [`script.livingroom.message`](script.livingroom.message/) | *(none)* | Shows a message in the middle of the TV until OK is pressed, for the web remote's *Full screen* messages |
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
@@ -30,16 +31,18 @@ and nothing else.
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power service.livingroom.alerts root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
-The power add-on is enabled like the others (*Program add-ons → TV Power
-(CEC)*), or over the network:
+The power and message add-ons are enabled like the others (*Program add-ons →
+TV Power (CEC)* and *TV Message*), or over the network:
 
 ```bash
-curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
-  -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"script.livingroom.power","enabled":true}}'
+for id in script.livingroom.power script.livingroom.message; do
+  curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+    -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"'$id'","enabled":true}}'
+done
 ```
 
 It needs CEC on in Kodi (*Settings → System → Input → Peripherals → CEC
@@ -344,7 +347,21 @@ How it works:
   official YouTube add-on, and plays other `http(s)` links directly (or adds
   them with `Playlist.Add`). Recent links stay in the browser
   (`localStorage`), not on the TV. Opening `…:8080/?send=<link>` plays a link
-  straight away. Messages use `GUI.ShowNotification`.
+  straight away.
+- **Messages:** one box and a style picker next to *Show* (the style last
+  picked is remembered in the browser). Each message first sends
+  `Input.ExecuteAction` `noop`, which wakes the screensaver so the message
+  isn't hidden behind it and does nothing else. Then:
+
+  | Style | On the TV | How |
+  |---|---|---|
+  | **Info** | Corner, 10 s, *Message*, info icon | `GUI.ShowNotification`, image `info` |
+  | **Heads-up** | Corner, 15 s, *Heads-up*, warning icon | `GUI.ShowNotification`, image `warning` |
+  | **Urgent** | Corner, 30 s, *Urgent*, red icon | `GUI.ShowNotification`, image `error` |
+  | **Full screen** | A dialog in the middle until someone presses OK | [`script.livingroom.message`](script.livingroom.message/) via `Addons.ExecuteAddon` (JSON-RPC can't open a dialog), with the message URL-encoded: Kodi splits add-on parameters at commas |
+
+  The last 5 messages are chips under the box (`localStorage`); a tap puts
+  one back in the box. Nothing pauses playback.
 
 To change it, edit the files here and copy the folder again; no Kodi restart
 needed, just reload the page.

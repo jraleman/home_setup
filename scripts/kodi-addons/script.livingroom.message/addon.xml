@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.livingroom.message" name="TV Message" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Shows a message in the middle of the TV until OK is pressed</summary>
+    <description lang="en_GB">For the Living Room TV web remote's "Full screen" messages. Run it with the message and, optionally, a title; it shows them in a dialog that stays until someone presses OK on the remote.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>
