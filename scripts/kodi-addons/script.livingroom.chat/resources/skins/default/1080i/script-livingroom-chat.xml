@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The chat panel (default.py): on the right of the TV, the room still showing on the left.
+     Each message is a felt patch in its critter's pastel; the one in focus grows to show
+     all of it and who reacted. Fonts are Arctic Fuse 2's (Estuary falls back to font13). -->
+<window>
+  <defaultcontrol always="true">50</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
+  <controls>
+    <!-- what's playing stays visible, dimmed -->
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="80000000">white.png</texture>
+    </control>
+
+    <control type="group">
+      <left>1020</left>
+      <animation effect="slide" start="320,0" end="0,0" time="280" tween="cubic" easing="out">WindowOpen</animation>
+      <animation effect="slide" start="0,0" end="320,0" time="180" tween="cubic" easing="in">WindowClose</animation>
+
+      <control type="image">
+        <left>-48</left><top>0</top><width>48</width><height>1080</height>
+        <texture>shadow.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>900</width><height>1080</height>
+        <texture colordiffuse="F7121A38">white.png</texture>
+      </control>
+
+      <!-- header -->
+      <control type="image">
+        <left>50</left><top>44</top><width>72</width><height>72</height>
+        <texture>art/1f4ac.png</texture>
+      </control>
+      <control type="label">
+        <left>142</left><top>40</top><width>700</width><height>50</height>
+        <font>font_head_bold</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <label>Living room chat</label>
+      </control>
+      <control type="label">
+        <left>142</left><top>90</top><width>720</width><height>32</height>
+        <font>font_tiny</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <label>Join from a phone: $INFO[Window.Property(join)]</label>
+      </control>
+
+      <!-- nothing said yet -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(empty),true)</visible>
+        <control type="image">
+          <left>370</left><top>360</top><width>160</width><height>160</height>
+          <texture>art/1f43c.png</texture>
+        </control>
+        <control type="textbox">
+          <left>90</left><top>550</top><width>720</width><height>200</height>
+          <font>font_main</font>
+          <textcolor>FFF3F5FB</textcolor>
+          <align>center</align>
+          <label>No messages yet.[CR]Open the chat on a phone to say hi, or press Say something below.</label>
+        </control>
+      </control>
+
+      <!-- the messages, newest at the bottom -->
+      <control type="list" id="50">
+        <left>50</left><top>150</top><width>800</width><height>770</height>
+        <onup>50</onup>
+        <ondown>60</ondown>
+        <onleft>50</onleft>
+        <onright>50</onright>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">220</scrolltime>
+        <itemlayout height="170" width="800">
+          <control type="image">
+            <left>0</left><top>8</top><width>800</width><height>154</height>
+            <texture border="32" colordiffuse="$INFO[ListItem.Property(colour)]">card.png</texture>
+          </control>
+          <control type="image">
+            <left>0</left><top>8</top><width>800</width><height>154</height>
+            <texture border="32" colordiffuse="66121A38">card.png</texture>
+          </control>
+          <control type="image">
+            <left>22</left><top>28</top><width>88</width><height>88</height>
+            <texture colordiffuse="88FFFFFF">circle.png</texture>
+          </control>
+          <control type="image">
+            <left>34</left><top>40</top><width>64</width><height>64</height>
+            <texture>$INFO[ListItem.Icon]</texture>
+          </control>
+          <control type="label">
+            <left>132</left><top>20</top><width>420</width><height>40</height>
+            <font>font_main_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(name)][COLOR B3141C3A]   $INFO[ListItem.Property(when)][/COLOR]</label>
+          </control>
+          <!-- reactions, the most popular on the right -->
+          <control type="image">
+            <left>726</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re1)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re1))</visible>
+          </control>
+          <control type="label">
+            <left>764</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re1count)]</label>
+          </control>
+          <control type="image">
+            <left>652</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re2)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re2))</visible>
+          </control>
+          <control type="label">
+            <left>690</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re2count)]</label>
+          </control>
+          <control type="image">
+            <left>578</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re3)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re3))</visible>
+          </control>
+          <control type="label">
+            <left>616</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re3count)]</label>
+          </control>
+          <control type="label">
+            <left>132</left><top>62</top><width>640</width><height>84</height>
+            <font>font_main</font>
+            <textcolor>FF141C3A</textcolor>
+            <wrapmultiline>true</wrapmultiline>
+            <label>$INFO[ListItem.Property(text)]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="330" width="800">
+          <control type="image">
+            <left>-6</left><top>2</top><width>812</width><height>326</height>
+            <texture border="32" colordiffuse="FFF3F5FB">card.png</texture>
+            <visible>Control.HasFocus(50)</visible>
+          </control>
+          <control type="image">
+            <left>0</left><top>8</top><width>800</width><height>314</height>
+            <texture border="32" colordiffuse="$INFO[ListItem.Property(colour)]">card.png</texture>
+          </control>
+          <control type="image">
+            <left>22</left><top>28</top><width>88</width><height>88</height>
+            <texture colordiffuse="CCFFFFFF">circle.png</texture>
+          </control>
+          <control type="image">
+            <left>34</left><top>40</top><width>64</width><height>64</height>
+            <texture>$INFO[ListItem.Icon]</texture>
+          </control>
+          <control type="label">
+            <left>132</left><top>20</top><width>420</width><height>40</height>
+            <font>font_main_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(name)][COLOR B3141C3A]   $INFO[ListItem.Property(when)][/COLOR]</label>
+          </control>
+          <!-- reactions, the most popular on the right -->
+          <control type="image">
+            <left>726</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re1)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re1))</visible>
+          </control>
+          <control type="label">
+            <left>764</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re1count)]</label>
+          </control>
+          <control type="image">
+            <left>652</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re2)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re2))</visible>
+          </control>
+          <control type="label">
+            <left>690</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re2count)]</label>
+          </control>
+          <control type="image">
+            <left>578</left><top>22</top><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Property(re3)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(re3))</visible>
+          </control>
+          <control type="label">
+            <left>616</left><top>20</top><width>34</width><height>40</height>
+            <font>font_tiny_bold</font>
+            <textcolor>FF141C3A</textcolor>
+            <label>$INFO[ListItem.Property(re3count)]</label>
+          </control>
+          <control type="textbox">
+            <left>132</left><top>62</top><width>640</width><height>206</height>
+            <font>font_main</font>
+            <textcolor>FF141C3A</textcolor>
+            <autoscroll delay="3000" time="2000" repeat="6000">true</autoscroll>
+            <label>$INFO[ListItem.Property(text)]</label>
+          </control>
+          <control type="label">
+            <left>132</left><top>272</top><width>640</width><height>36</height>
+            <font>font_tiny</font>
+            <textcolor>CC141C3A</textcolor>
+            <label>$INFO[ListItem.Property(rewho)]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <!-- who's typing -->
+      <control type="label">
+        <left>60</left><top>928</top><width>780</width><height>36</height>
+        <font>font_tiny</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <label>$INFO[Window.Property(typing)]</label>
+      </control>
+
+      <control type="button" id="60">
+        <left>50</left><top>972</top><width>800</width><height>76</height>
+        <onup>50</onup>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Say something</label>
+      </control>
+    </control>
+  </controls>
+</window>

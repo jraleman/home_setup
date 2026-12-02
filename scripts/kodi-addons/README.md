@@ -14,6 +14,8 @@ the **Browse** row on Live TV, Games and Movies
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
 and nothing else, the ninth shows the web remote's *Full screen* messages,
 and the tenth plays its links from Instagram, TikTok, Twitch and the like.
+The last two are the house's [chat](#chat): a page for phones, and the
+add-on on the TV that keeps the messages and shows them under *Options*.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -27,6 +29,8 @@ and the tenth plays its links from Instagram, TikTok, Twitch and the like.
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
+| [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
+| [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
 
 ## Install
 
@@ -100,6 +104,104 @@ computer prints what the TV would show right now.
 Panama…) and pops them up every 30 minutes. Switch them off for each
 location: *Settings → Services → Weather → Settings → Locations*, then
 **Notifications** off under each place. The weather itself is unchanged.
+
+## Chat
+
+A cute chatroom for the house. Two add-ons:
+
+- **`webinterface.livingroom.chat`**, the page. Kodi serves every web
+  interface add-on at `/addons/<id>/`, next to the remote at `/`, so the chat
+  is at `http://<TV>:8080/addons/webinterface.livingroom.chat/` and needs no
+  server of its own. The remote's header has a button for it (a speech
+  bubble). *Add to Home Screen* makes it an app of its own (*Chat*).
+- **`script.livingroom.chat`**, on the TV: a background service that keeps
+  the messages, and the TV panel (**Options → Chat**).
+
+On the phone, the first visit asks for a name and a critter (12 to pick from,
+each with its own pastel); the critter patch at the top right changes them.
+Messages are felt patches in their critter's colour, yours on the right. A
+message that's only emoji shows big, without a patch. **Hold** a message (or
+right-click, or Enter on a keyboard) for the reactions *Love, Haha, Like,
+Wow, Sad, Party*; **double-tap** adds a heart. Everyone gets one reaction per
+message: picking another replaces it, picking the same one removes it. Tap a
+reaction under a message to add or remove yours. "*Leo is typing*" shows with
+hopping dots while someone types.
+
+On the TV, **Options → Chat** opens a panel on the right, over whatever is on.
+The message in focus grows to show all of it and who reacted. **OK** on a
+message reacts (as *Living Room TV*), **Say something** types a message from
+the TV, and **Back** closes it. It follows the chat live while it's open.
+**Nothing opens it by itself:** a new message doesn't open the panel or pop up
+on the TV. Kodi's fonts have no emoji, so the TV leaves them out of the text
+(a message that's only emoji says *sent an emoji*).
+
+How it works:
+
+| | |
+|---|---|
+| Sending | A Kodi announcement, `JSONRPC.NotifyAll` with sender `livingroom.chat`: `say`, `react` or `typing` |
+| Keeping | The service hears `say` and `react` (`xbmc.Monitor.onNotification`), gives each message an id and the TV's time, keeps the last **100** in `chat.json` in its data folder (so they survive restarts) and in the Home window property `LivingRoom.Chat`, then announces `said` / `reacted` |
+| Live updates | Phones hear `said`, `reacted` and `typing` on Kodi's WebSocket (port 9090), like the remote. Without it, the page reads the history every 3 seconds |
+| History | The page reads `LivingRoom.Chat` with `XBMC.GetInfoLabels` when it opens and after the WebSocket reconnects |
+| Sent twice | Each message carries an id from the phone (`cid`); a retry with the same id isn't stored again. A message with no `said` after 8 seconds says *Not sent. Tap to try again* |
+| Who's who | A random id per browser (`localStorage`), so changing your name or critter keeps your old messages on your side |
+
+The protocol is described at the top of
+[`chat.py`](script.livingroom.chat/chat.py). The critters and reactions are
+listed in both `chat.py` and the page's `app.js`; change them together.
+Without the TV add-on, the page says so at the top.
+
+**Install** (from this folder):
+
+```bash
+scp -r script.livingroom.chat webinterface.livingroom.chat root@192.168.1.3:/storage/.kodi/addons/
+ssh root@192.168.1.3 'rm /storage/.kodi/addons/script.livingroom.chat/make-art.py; kodi-send --action=UpdateLocalAddons'
+for id in script.livingroom.chat webinterface.livingroom.chat; do
+  curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+    -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"'$id'","enabled":true}}'
+done
+```
+
+Then put **Chat** in the Options panel, above *Quit*. The skin's menu
+editor only offers windows and add-ons, so edit its file and rebuild:
+
+```bash
+ssh root@192.168.1.3 'python3 - <<EOF
+import json
+p = "/storage/.kodi/userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.2/skinvariables-shortcut-powermainmenu.json"
+menu = [i for i in json.load(open(p)) if i.get("guid") != "guid-livingroom-chat"]
+chat = {"icon": "special://skin/extras/icons/comments.png", "label": "Chat",
+        "path": "RunScript(script.livingroom.chat)", "target": "", "guid": "guid-livingroom-chat"}
+menu.insert(next((n for n, i in enumerate(menu) if i.get("path") == "Quit()"), len(menu)), chat)
+json.dump(menu, open(p, "w"), indent=4)
+EOF
+kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"'
+```
+
+(Add `,no_reload` after `force` while something's playing; it then shows
+from the next restart, as for the [side menu](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows).)
+
+**Empty the chat:** switch the Chat add-on off, delete its `chat.json`, and
+switch it on again:
+
+```bash
+set_chat() { curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+  -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"script.livingroom.chat","enabled":'$1'}}'; }
+set_chat false; sleep 3
+ssh root@192.168.1.3 'rm -f /storage/.kodi/userdata/addon_data/script.livingroom.chat/chat.json'
+set_chat true
+```
+
+**Pictures and fonts:** the critters and reactions are
+[Twemoji](https://github.com/jdecked/twemoji) 15.1 (CC-BY 4.0, licence in
+`webinterface.livingroom.chat/art/`): SVG on the page, 128 px PNG for the TV
+(`rsvg-convert`). The panel's textures and both icons are drawn by
+[`make-art.py`](script.livingroom.chat/make-art.py) (Pillow, on a computer;
+it isn't needed on the TV). Fonts: Baloo 2 for names and headings, Rubik for
+the text (both SIL Open Font License, served from the TV).
+
+> No password, like the remote: anyone on your Wi-Fi can read and write the
+> chat. Never forward port 8080 on the router.
 
 ## Play Link
 
@@ -376,6 +478,13 @@ How it works:
   (`status`). Kodi keeps running while the TV is off, so the page keeps
   working; with this setup's CEC settings, turning the TV off stops playback.
   Without the add-on the button says it's missing.
+- **Chat** (the speech bubble in the header) opens the
+  [living room chat](#chat). It only shows when the chat page
+  (`webinterface.livingroom.chat`) is on the TV (`Addons.GetAddonDetails`,
+  asked once). The chat then shows a back arrow to the remote, because a
+  remote added to the home screen has no back button. On phones (under
+  480 px) the header shows only the temperature, not the conditions, to
+  leave room for the TV's name.
 - **CC** on the compact now-playing bar (phones and tablets) opens the
   subtitles menu in one tap, so it's within reach on every tab. It only shows
   when what's playing has subtitles, and is orange while they're on.

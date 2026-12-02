@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="webinterface.livingroom.chat" version="1.0.1" name="Living room chat" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.json" version="6.0.0"/>
+  </requires>
+  <extension point="xbmc.webinterface"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">A cute chatroom for the house, on your phone</summary>
+    <description lang="en_GB">Pick a name and a critter and chat with everyone in the house: reactions, typing dots and the last 100 messages, kept on the TV by the Chat add-on (script.livingroom.chat), which also shows the chat on the TV from the Options menu. Open http://&lt;TV address&gt;:8080/addons/webinterface.livingroom.chat/ on a phone or computer. Pictures: Twemoji, CC-BY 4.0.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>

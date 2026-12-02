@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121a38">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chat">
+  <title>Living room chat</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app" class="app">
+    <header class="top">
+      <a id="back" class="back" href="/" aria-label="Back to the remote" title="Back to the remote" hidden><svg aria-hidden="true"><use href="#i-back"/></svg></a>
+      <h1>Living room chat</h1>
+      <button id="me" class="patch patch-me" type="button" aria-label="Change your name and critter">
+        <img id="me-art" src="art/1f431.svg" alt="">
+      </button>
+    </header>
+
+    <p id="offline" class="banner" hidden>
+      Can't reach the TV. Check that it's on, and that this phone is on the home Wi-Fi.
+      <button id="retry" type="button">Try again</button>
+    </p>
+    <p id="nokeeper" class="banner" hidden>
+      The Chat add-on isn't on the TV, so messages can't be sent or kept. Install
+      <b>script.livingroom.chat</b> on the TV.
+    </p>
+
+    <main id="log" class="log" aria-label="Messages">
+      <div id="empty" class="empty" hidden>
+        <span class="patch patch-big" style="--c: #e4e8f2"><img src="art/1f43c.svg" alt=""></span>
+        <p class="empty-title">No messages yet</p>
+        <p>Say hi! Everyone in the house sees it here, and on the TV under Options, Chat.</p>
+      </div>
+      <ol id="msgs" class="msgs"></ol>
+      <div id="typing" class="typing" hidden></div>
+    </main>
+
+    <form id="compose" class="compose" autocomplete="off">
+      <label class="sr" for="text">Message</label>
+      <textarea id="text" rows="1" maxlength="500" placeholder="Say something…" enterkeyhint="send"></textarea>
+      <button id="send" class="send" type="submit" aria-label="Send" disabled>
+        <svg aria-hidden="true"><use href="#i-send"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <div id="tray" class="tray" role="menu" aria-label="React" hidden></div>
+
+  <dialog id="who" class="who" aria-labelledby="who-title">
+    <form id="who-form" method="dialog">
+      <h2 id="who-title">Who's chatting?</h2>
+      <p class="who-hint">Everyone in the house sees your name and critter next to what you say.</p>
+      <label class="field-label" for="name">Your name</label>
+      <input id="name" class="name-input" maxlength="20" required autocomplete="nickname" autocapitalize="words" spellcheck="false">
+      <fieldset class="critters">
+        <legend class="field-label">Your critter</legend>
+        <div id="critters" class="critter-grid"></div>
+      </fieldset>
+      <div class="who-actions">
+        <button id="who-cancel" class="ghost" type="button" value="cancel">Cancel</button>
+        <button id="who-save" class="join" type="submit">Join the chat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="live" class="sr" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

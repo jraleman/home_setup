@@ -297,6 +297,19 @@ gets its own icon and opens full screen. Each tab has its own address
 > group's name in Kodi. If you rename or add a group on the TV, edit the list
 > and copy the file to the Pi again.
 
+#### The living room chat
+
+A little chatroom for everyone in the house, on its own page:
+`http://192.168.1.3:8080/addons/webinterface.livingroom.chat/`, or the
+speech bubble at the top of the web remote. Each person
+picks a name and a critter (cat, fox, frog, panda…), and their messages are
+felt patches in that critter's colour. Hold a message to react (or double-tap
+for a heart), and you see who's typing. The TV keeps the last 100 messages, so
+whoever opens the page later sees the conversation. On the TV, **Options →
+Chat** shows it in a panel on the right; new messages never pop up on the TV
+by themselves. Install and details:
+[Chat](../scripts/kodi-addons/README.md#chat).
+
 
 **4. Send things to the TV:**
 

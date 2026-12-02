@@ -1366,14 +1366,16 @@ const PLATFORMS = [
 const SEND_HINT = "Paste a link from any of these, or a direct video link.";
 const MEDIA = /\.(mp4|m4v|mkv|webm|mov|avi|ts|m3u8|mpd|mp3|m4a|aac|flac|ogg|opus|wav)$/i;
 const LINK_ADDON = "plugin.video.livingroom.link", SC_ADDON = "plugin.audio.soundcloud";
-const addons = { [LINK_ADDON]: false, [SC_ADDON]: false };
+const CHAT_ADDON = "webinterface.livingroom.chat";
+const addons = { [LINK_ADDON]: false, [SC_ADDON]: false, [CHAT_ADDON]: false };
 // Which helpers the TV has (asked once): without them, links go straight to
-// Kodi as before.
+// Kodi as before. The chat button in the header shows only with the chat page.
 async function checkAddons() {
   await Promise.all(Object.keys(addons).map(async (addonid) => {
     const r = await safe(() => rpc("Addons.GetAddonDetails", { addonid, properties: ["enabled"] }), true);
     addons[addonid] = !!(r && r.addon && r.addon.enabled);
   }));
+  $("#chat-link").hidden = !addons[CHAT_ADDON];
 }
 function fullUrl(raw) {
   let url = raw.trim();

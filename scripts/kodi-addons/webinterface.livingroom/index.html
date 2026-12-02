@@ -58,6 +58,7 @@
       <symbol id="i-back10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4.2 8.4"/><path d="M4 3.8v4.7h4.7"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
       <symbol id="i-fwd30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9l2.4 2.3"/><path d="M20 3.8v4.7h-4.7"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">30</text></symbol>
       <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12.5a7.8 7.8 0 1 0 2.3-6"/><path d="M4.5 3.8v4.6h4.6"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-.9 0-1.8-.1-2.6-.3L5 19.6l1.1-3.6c-1.6-1.2-2.6-2.9-2.6-4.7 0-3.8 3.8-6.8 8.5-6.8Z"/><path d="M8.6 11.4h.01M12 11.4h.01M15.4 11.4h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
@@ -80,6 +81,7 @@
         <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
+      <a class="icon-btn chat" id="chat-link" href="/addons/webinterface.livingroom.chat/" aria-label="Living room chat" title="Living room chat" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>
       <button type="button" class="icon-btn restart" id="restart-btn" aria-label="Restart the TV box" title="Restart the TV box" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg></button>
       <button type="button" class="icon-btn power" id="power" aria-label="TV power" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
     </header>

@@ -1,0 +1,13 @@
+{
+  "name": "Living room chat",
+  "short_name": "Chat",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121a38",
+  "theme_color": "#121a38",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

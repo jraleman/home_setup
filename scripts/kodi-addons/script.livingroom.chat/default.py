@@ -1,0 +1,229 @@
+"""The chat panel on the TV: Options -> Chat (RunScript(script.livingroom.chat)).
+
+A panel on the right of the screen with the last 100 messages, newest at the
+bottom, that follows the chat live while it's open. OK on a message reacts to
+it; *Say something* types a message from the TV. Back closes it. Nothing else
+opens it: a new message never does (service.py only stores).
+"""
+import json
+import os
+import re
+import threading
+import time
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+
+from chat import CRITTERS, REACTIONS, SENDER, TV_UID, history, log, notify
+
+ADDON = xbmcaddon.Addon()
+PATH = ADDON.getAddonInfo("path")
+ART = os.path.join(PATH, "resources", "skins", "default", "media", "art")
+WEB_ADDON = "webinterface.livingroom.chat"
+
+LIST, SAY = 50, 60
+CLOSE = (9, 10, 92, 216, 247, 275)     # parent dir, previous menu, back, …: every kind of Back
+TYPING_FOR = 5                         # seconds "… is typing" stays after the last keypress
+REACTION_NAMES = {r[0]: r[2] for r in REACTIONS}
+REACTION_ART = {r[0]: r[1] for r in REACTIONS}
+
+# Kodi's fonts have no emoji: they'd show as empty boxes, so they come out.
+EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️‍⃣]")
+
+
+def art(code):
+    return os.path.join(ART, code + ".png")
+
+
+def tv_text(text):
+    """A message as the TV can show it: no emoji, and no [ ] (Kodi would read
+    [B], [COLOR …] as formatting)."""
+    s = EMOJI.sub("", text).replace("[", "(").replace("]", ")")
+    s = re.sub(r"[ \t]{2,}", " ", s).strip()
+    return s or "[I]sent an emoji[/I]"
+
+
+def when(ts):
+    """'7:41 PM', 'Yesterday 7:41 PM', 'Mon 7:41 PM' or '30 Nov 7:41 PM' (the Pi's time zone)."""
+    t = time.localtime(ts / 1000)
+    clock = "%d:%02d %s" % ((t.tm_hour % 12) or 12, t.tm_min, "AM" if t.tm_hour < 12 else "PM")
+    days = (time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)) -
+            time.mktime(t[:3] + (0, 0, 0, 0, 0, -1))) / 86400
+    if days < 0.5:
+        return clock
+    if days < 1.5:
+        return "Yesterday " + clock
+    if days < 6.5:
+        return ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[t.tm_wday] + " " + clock
+    return "%d %s %s" % (t.tm_mday, ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
+                                      "Sep", "Oct", "Nov", "Dec")[t.tm_mon - 1], clock)
+
+
+def join_names(names):
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def tv_name():
+    name = xbmc.getInfoLabel("System.FriendlyName")
+    return name if name and "busy" not in name.lower() else "Living Room TV"
+
+
+def join_address():
+    """Where phones open the chat: <TV>:<port>/addons/webinterface.livingroom.chat"""
+    ip = xbmc.getInfoLabel("Network.IPAddress")
+    try:
+        r = json.loads(xbmc.executeJSONRPC(json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "Settings.GetSettingValue",
+            "params": {"setting": "services.webserverport"}})))
+        port = r["result"]["value"]
+    except (ValueError, KeyError, TypeError):
+        port = 8080
+    host = ip if port == 80 else "%s:%s" % (ip, port)
+    return "%s/addons/%s" % (host, WEB_ADDON)
+
+
+class Live(xbmc.Monitor):
+    """Hears the chat while the panel is open."""
+
+    def __init__(self, panel):
+        super().__init__()
+        self.panel = panel
+
+    def onNotification(self, sender, method, data):
+        if sender != SENDER:
+            return
+        try:
+            d = json.loads(data)
+        except ValueError:
+            return
+        if method in ("Other.said", "Other.reacted"):
+            self.panel.refresh(d if method == "Other.said" else None)
+        elif method == "Other.typing" and isinstance(d, dict) and d.get("uid") != TV_UID:
+            self.panel.typing(d)
+
+
+class Panel(xbmcgui.WindowXMLDialog):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+        self.msgs = []
+        self.typers = {}          # uid -> (name, until)
+        self.open = True
+        self.live = Live(self)
+
+    def onInit(self):
+        self.setProperty("join", join_address())
+        self.refresh(follow=True)
+        self.setFocusId(LIST if self.msgs else SAY)
+        threading.Thread(target=self.tick, daemon=True).start()
+
+    # ---- the list ----
+    def item(self, m):
+        critter, colour = CRITTERS.get(m.get("critter"), CRITTERS["cat"])
+        li = xbmcgui.ListItem(m.get("name", ""))
+        li.setArt({"icon": art(critter)})
+        props = {
+            "id": str(m.get("id")),
+            "name": m.get("name", "Someone"),
+            "when": when(m.get("ts", 0)),
+            "text": tv_text(m.get("text", "")),
+            "colour": colour,
+        }
+        reactions = sorted((m.get("re") or {}).items(), key=lambda kv: -len(kv[1]))
+        for i, (key, who) in enumerate(reactions[:3], 1):
+            props["re%d" % i] = art(REACTION_ART.get(key, "2764"))
+            props["re%dcount" % i] = str(len(who)) if len(who) > 1 else ""
+        props["rewho"] = "     ".join("%s: %s" % (REACTION_NAMES.get(k, k), join_names(w.values())) for k, w in reactions)
+        li.setProperties(props)
+        return li
+
+    def refresh(self, said=None, follow=False):
+        if said and isinstance(said, dict):
+            self.typers.pop(said.get("uid"), None)
+            follow = follow or said.get("uid") == TV_UID
+        try:
+            lst = self.getControl(LIST)
+        except RuntimeError:          # closing
+            return
+        old_pos, old_size = lst.getSelectedPosition(), lst.size()
+        at_end = old_size == 0 or old_pos >= old_size - 1
+        self.msgs = history()
+        lst.reset()
+        lst.addItems([self.item(m) for m in self.msgs])
+        self.setProperty("empty", "" if self.msgs else "true")
+        if self.msgs:
+            lst.selectItem(len(self.msgs) - 1 if (follow or at_end) else min(old_pos, len(self.msgs) - 1))
+
+    # ---- typing ----
+    def typing(self, d):
+        uid = str(d.get("uid", ""))
+        if uid:
+            self.typers[uid] = (str(d.get("name") or "Someone")[:20], time.time() + TYPING_FOR)
+            self.show_typing()
+
+    def show_typing(self):
+        now = time.time()
+        self.typers = {u: v for u, v in self.typers.items() if v[1] > now}
+        names = [v[0] for v in self.typers.values()]
+        text = ""
+        if len(names) == 1:
+            text = names[0] + " is typing…"
+        elif len(names) > 1:
+            text = join_names(names[:3]) + " are typing…"
+        if text != self.getProperty("typing"):
+            self.setProperty("typing", text)
+
+    def tick(self):
+        while self.open and not self.live.waitForAbort(1):
+            if self.typers:
+                self.show_typing()
+
+    # ---- the remote ----
+    def onAction(self, action):
+        if action.getId() in CLOSE:
+            self.open = False
+            self.close()
+
+    def onClick(self, control):
+        if control == LIST:
+            self.react()
+        elif control == SAY:
+            self.say()
+
+    def react(self):
+        lst = self.getControl(LIST)
+        pos = lst.getSelectedPosition()
+        if not 0 <= pos < len(self.msgs):
+            return
+        m = self.msgs[pos]
+        mine = next((k for k, who in (m.get("re") or {}).items() if TV_UID in who), None)
+        items = []
+        for key, code, label in REACTIONS:
+            li = xbmcgui.ListItem(label, "Tap again to remove it" if key == mine else "")
+            li.setArt({"icon": art(code), "thumb": art(code)})
+            items.append(li)
+        choice = xbmcgui.Dialog().select("React to %s" % m.get("name", "this"), items, useDetails=True,
+                                         preselect=[r[0] for r in REACTIONS].index(mine) if mine else -1)
+        if choice >= 0:
+            notify("react", {"uid": TV_UID, "name": tv_name(), "id": m.get("id"), "emoji": REACTIONS[choice][0]})
+
+    def say(self):
+        text = xbmcgui.Dialog().input("Say something to the house").strip()
+        if text:
+            notify("say", {"uid": TV_UID, "name": tv_name(), "critter": "tv", "text": text,
+                           "cid": "tv-%d" % (time.time() * 1000)})
+
+
+if __name__ == "__main__":
+    if xbmcgui.Window(10000).getProperty("LivingRoom.ChatOpen") == "true":
+        log("the panel is already open")
+    else:
+        xbmcgui.Window(10000).setProperty("LivingRoom.ChatOpen", "true")
+        try:
+            panel = Panel("script-livingroom-chat.xml", PATH, "default", "1080i")
+            panel.doModal()
+            panel.open = False
+            del panel
+        finally:
+            xbmcgui.Window(10000).clearProperty("LivingRoom.ChatOpen")
