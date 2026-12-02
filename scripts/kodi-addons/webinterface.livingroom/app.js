@@ -928,7 +928,8 @@ menu.addEventListener("keydown", (e) => {
 document.addEventListener("scroll", () => soon(placeMenu, 0), { capture: true, passive: true });
 popover.addEventListener("change", () => { if (menu.open) menu.close(); });
 
-// TV power: one tap, like the power button on the TV's remote, over HDMI-CEC.
+// TV power, over HDMI-CEC: the power button opens a dialog (#power-dlg) whose
+// first choice turns the TV off, or on if it's off; restarts come below it.
 // Kodi's JSON-RPC can't do CEC, so the small script.livingroom.power add-on
 // does it (Addons.ExecuteAddon). It also asks the TV whether it's on and leaves
 // the answer in a Home window property, which the button shows. Kodi itself
@@ -940,10 +941,20 @@ function setPower(state) {
   tvPower = state || "";
   const b = $("#power"), on = tvPower === "on" || tvPower === "to-on";
   b.dataset.state = tvPower || "unknown";
-  b.setAttribute("aria-label", !tvPower ? "TV power" : tvPower.startsWith("to-")
-    ? (on ? "The TV is turning on" : "The TV is turning off")
-    : (on ? "The TV is on. Turn it off" : "The TV is off. Turn it on"));
+  b.setAttribute("aria-label", "TV power and restart" + (!tvPower ? "" : tvPower.startsWith("to-")
+    ? (on ? ". The TV is turning on" : ". The TV is turning off")
+    : (on ? ". The TV is on" : ". The TV is off")));
   b.title = b.getAttribute("aria-label");
+  powerChoice();
+}
+// the dialog's first choice, for the TV as it is now
+function powerChoice() {
+  const on = tvPower === "on" || tvPower === "to-on", known = !!tvPower;
+  $("#power-title").textContent = !known ? "TV power" : on ? "Turn off the TV?" : "Turn on the TV?";
+  $("#power-tv").textContent = !known ? "Press the TV's power button" : on ? "Turn off the TV" : "Turn on the TV";
+  $("#power-tv-hint").textContent = !known ? "The TV isn't saying whether it's on or off"
+    : on ? "Kodi keeps running, so this page still works" : "Wakes it up and switches it over to Kodi";
+  $("[data-power]").dataset.state = !known ? "unknown" : on ? "on" : "off";
 }
 async function readPower() {
   const r = await safe(() => rpc("XBMC.GetInfoLabels", { labels: [POWER_PROP] }), true);
@@ -956,7 +967,6 @@ async function askPower() {
   if (ok !== null) setTimeout(readPower, 1500);
 }
 async function togglePower() {
-  buzz();
   const was = tvPower;
   try {
     await rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: ["toggle"] });
@@ -973,18 +983,17 @@ async function togglePower() {
   powerTimers.forEach(clearTimeout);
   powerTimers = [2500, 6000, 11000, 16000].map((ms) => setTimeout(readPower, ms));
 }
-$("#power").addEventListener("click", togglePower);
-
-// Restart: Kodi alone, or the whole Raspberry Pi, after asking (#restart).
+// Restart: Kodi alone, or the whole Raspberry Pi, from the same dialog.
 // LibreELEC starts Kodi again by itself 2 seconds after it quits
 // (kodi.service: Restart=always), so Application.Quit is a restart.
 // While it's down, the offline banner says it's restarting, and the page
 // reconnects by itself (WebSocket, polling).
-const restartDlg = $("#restart");
-$("#restart-btn").addEventListener("click", () => { buzz(); restartDlg.showModal(); });
-restartDlg.addEventListener("click", (e) => { if (e.target === restartDlg) restartDlg.close(); });   // outside it
-for (const b of $$("[data-restart]", restartDlg)) {
-  b.addEventListener("click", () => { buzz(); restartDlg.close(); restartTV(b.dataset.restart); });
+const powerDlg = $("#power-dlg");
+$("#power").addEventListener("click", () => { buzz(); powerChoice(); powerDlg.showModal(); });
+powerDlg.addEventListener("click", (e) => { if (e.target === powerDlg) powerDlg.close(); });   // outside it
+$("[data-power]", powerDlg).addEventListener("click", () => { buzz(); powerDlg.close(); togglePower(); });
+for (const b of $$("[data-restart]", powerDlg)) {
+  b.addEventListener("click", () => { buzz(); powerDlg.close(); restartTV(b.dataset.restart); });
 }
 async function restartTV(kind) {
   const pi = kind === "reboot";
@@ -1322,7 +1331,7 @@ document.addEventListener("keydown", (e) => {
   if (menu.open) return;                         // the menu handles its own keys (Escape closes it)
   if (e.key === "Escape" && sheetOpen) { e.preventDefault(); setSheet(false); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat && e.key === " ") return;
-  if (kbd.open || sheetOpen || !(wide.matches || shell.dataset.tab === "remote")) return;
+  if (kbd.open || powerDlg.open || sheetOpen || !(wide.matches || shell.dataset.tab === "remote")) return;
   const t = e.target;
   if (t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
   if ((e.key === "Enter" || e.key === " ") && t.closest && t.closest("button, a")) return;

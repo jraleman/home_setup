@@ -456,16 +456,17 @@ How it works:
   a logo that's mostly dark and see-through (black on navy would vanish) gets a
   light plate behind it, remembered in the browser. YouTube-based channels and
   programme pictures fill the tile.
-- **Restart** (the ⟳ button in the header) opens a dialog that asks first,
-  with Cancel focused: *Restart Kodi* sends `Application.Quit`, and LibreELEC
-  starts Kodi again 2 seconds later (`kodi.service` has `Restart=always`);
+- **TV power and restart** share the ⏻ button in the header. It opens a
+  dialog, with its close button (×) focused. Its first choice turns the TV
+  off, or on if it's off (below). Under *Restart the TV box*, *Restart Kodi*
+  sends `Application.Quit`, and LibreELEC starts Kodi again 2 seconds later (`kodi.service` has `Restart=always`);
   *Restart the Raspberry Pi* sends `System.Reboot`. Kodi may drop the
   connection before answering, so a network error right then counts as done.
   Until the TV answers again (at most 1½ or 3 minutes), the offline banner
   says it's restarting instead of "Can't reach the TV", then a toast says
   it's back.
-- **TV power** (the ⏻ button in the header) works like the power button on
-  the TV's remote: one tap turns the TV off if it's on, on if it's off. It runs
+- **TV power** (the dialog's first choice) turns the TV off if it's on, on
+  if it's off; the dialog's title and choice say which. It runs
   the [`script.livingroom.power`](script.livingroom.power/) add-on with
   `Addons.ExecuteAddon` and `toggle`. Kodi's JSON-RPC has no CEC call, so the
   add-on asks the TV for its power state over CEC (`cec-ctl

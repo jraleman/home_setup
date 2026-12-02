@@ -94,8 +94,6 @@ h1, h2, p { margin: 0; }
 .top .power { position: relative; }
 .top .chat { flex: none; width: 44px; height: 44px; margin: -4px -6px -4px 0; }
 .top .chat .ic { width: 22px; height: 22px; }
-.top .restart { flex: none; width: 44px; height: 44px; margin: -4px -6px -4px 0; }
-.top .restart .ic { width: 21px; height: 21px; }
 .top .power[data-state="on"] { color: var(--rust-hi); }
 .top .power[data-state="on"]::after { background: #4cd07d; box-shadow: 0 0 0 2px var(--night); }
 .top .power[data-state="standby"] { color: var(--mist); }
@@ -372,6 +370,9 @@ html.sheet-open { overflow: hidden; }
 .keys button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 4px 11px; border-radius: 18px; background: rgb(20 34 74 / .7); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; font-weight: 500; transition: transform .1s var(--ease), background-color .2s; }
 .keys .ic { color: var(--mist); }
 .keys button:active { transform: scale(.95); }
+/* Back, Home, Options above the arrows: pills, icon beside the word */
+.keys.nav button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; }
+.keys.nav .ic { width: 20px; height: 20px; }
 .type-box { display: grid; gap: 8px; width: min(100%, 520px); }
 .type-box label { font-weight: 600; }
 .kb-hint { display: none; text-align: center; font-size: 13px; }
@@ -422,10 +423,19 @@ html.sheet-open { overflow: hidden; }
 .kbd .hint { margin-top: -6px; }
 .kbd-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .confirm .choices { display: grid; gap: 10px; }
-.choice { display: grid; gap: 3px; padding: 14px 16px; border-radius: 16px; background: var(--velvet-hi); text-align: left; transition: transform .1s var(--ease), background-color .15s; }
+.confirm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px -10px -2px 0; }
+.confirm-head .icon-btn { flex: none; width: 44px; height: 44px; }
+.confirm .choices-title { margin: 6px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mist); }
+.choice { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 18px; background: var(--velvet-hi); box-shadow: inset 0 0 0 1px var(--line); text-align: left; transition: transform .1s var(--ease), background-color .15s, filter .15s; }
+.choice-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(6 12 29 / .45); color: var(--mist); }
+.choice-text { display: grid; gap: 2px; min-width: 0; }
 .choice b { font-size: 16px; font-weight: 600; }
-.choice span { font-size: 13.5px; color: var(--mist); }
+.choice-text span { font-size: 13.5px; color: var(--mist); }
 .choice:active { transform: scale(.98); }
+/* the TV itself: the main choice, in corduroy */
+.choice.main { background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
+.choice.main .choice-ic { background: rgb(255 255 255 / .2); color: #fff; }
+.choice.main .choice-text span { color: rgb(255 238 228 / .88); }
 
 /* ---- menus: subtitles, audio track ------------------------------
    Phones: a sheet from the bottom, big rows for thumbs. Bigger screens: a
@@ -500,7 +510,8 @@ html.sheet-open { overflow: hidden; }
 
 /* ---- pointer devices ----------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
-  .choice:hover { background-color: #26396d; }
+  .choice:not(.main):hover { background-color: #26396d; }
+  .choice.main:hover { filter: brightness(1.08); }
   .row-nav { display: flex; }
   .icon-btn:hover { background: rgb(255 255 255 / .07); color: var(--text); }
   .row-nav .icon-btn:disabled:hover { background: none; }
@@ -546,10 +557,11 @@ html.sheet-open { overflow: hidden; }
   .tabs button { flex: none; }
   .now:not(.is-full) { top: 8px; margin-top: 8px; }
   .now.has-cc:not(.is-full) .ctl.stop { display: none; }   /* room for CC; Stop is in the full player */
-  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad seg" "pad keys" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
+  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad seg" "pad nav" "pad more" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
   .remote .seg { grid-area: seg; }
   .remote .pad { grid-area: pad; }
-  .remote .keys { grid-area: keys; }
+  .remote .keys.nav { grid-area: nav; }
+  .remote .keys.more { grid-area: more; }
   .remote .type-box { grid-area: type; }
   .dpad { --cell: min(72px, 15.5vh); gap: 7px; }
   .swipe { width: min(52vh, 280px); }
@@ -594,7 +606,9 @@ html.sheet-open { overflow: hidden; }
   .kb-hint { display: block; }
   .search { margin-top: 10px; }
   .send { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; max-width: 1080px; column-gap: 40px; }
-  .send .recent-box { grid-row: span 2; }
+  /* the message and the link on the left, what was sent recently beside them */
+  .send > .send-box { grid-column: 1; }
+  .send .recent-box { grid-column: 2; grid-row: 1 / span 2; }
   .toast { bottom: 28px; }
   .kbd { margin: auto; }
 }

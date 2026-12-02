@@ -58,6 +58,7 @@
       <symbol id="i-back10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4.2 8.4"/><path d="M4 3.8v4.7h4.7"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
       <symbol id="i-fwd30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9l2.4 2.3"/><path d="M20 3.8v4.7h-4.7"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">30</text></symbol>
       <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12.5a7.8 7.8 0 1 0 2.3-6"/><path d="M4.5 3.8v4.6h4.6"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-.9 0-1.8-.1-2.6-.3L5 19.6l1.1-3.6c-1.6-1.2-2.6-2.9-2.6-4.7 0-3.8 3.8-6.8 8.5-6.8Z"/><path d="M8.6 11.4h.01M12 11.4h.01M15.4 11.4h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -82,8 +83,7 @@
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
       <a class="icon-btn chat" id="chat-link" href="/addons/webinterface.livingroom.chat/" aria-label="Living room chat" title="Living room chat" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>
-      <button type="button" class="icon-btn restart" id="restart-btn" aria-label="Restart the TV box" title="Restart the TV box" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg></button>
-      <button type="button" class="icon-btn power" id="power" aria-label="TV power" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
+      <button type="button" class="icon-btn power" id="power" aria-label="TV power and restart" title="TV power and restart" aria-haspopup="dialog" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
     </header>
 
     <div id="offline" class="banner" role="alert" hidden>
@@ -149,6 +149,11 @@
           <button type="button" data-mode="buttons" aria-pressed="true">Buttons</button>
           <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
         </div>
+        <div class="keys nav" role="group" aria-label="Navigation">
+          <button type="button" data-key="Input.Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
+          <button type="button" data-key="Input.Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+          <button type="button" data-key="Input.ContextMenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Options</button>
+        </div>
         <div class="pad">
           <div class="dpad" id="dpad" role="group" aria-label="Arrows">
             <button type="button" class="cushion up" data-key="Input.Up" aria-label="Up"><svg class="ic" aria-hidden="true"><use href="#i-chev-up"/></svg></button>
@@ -162,10 +167,7 @@
             <p>Swipe to move<br>Tap to select<br>Hold for options</p>
           </div>
         </div>
-        <div class="keys">
-          <button type="button" data-key="Input.Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
-          <button type="button" data-key="Input.Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
-          <button type="button" data-key="Input.ContextMenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Options</button>
+        <div class="keys more">
           <button type="button" data-key="Input.Info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Info</button>
           <button type="button" data-window="tvguide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>TV guide</button>
           <button type="button" data-window="tvchannels"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Channels</button>
@@ -197,6 +199,16 @@
       </section>
 
       <section id="tab-send" class="send" aria-label="Send to the TV">
+        <form id="msg-form" class="send-box" autocomplete="off">
+          <h2><label for="msg-text">Show a message on the TV</label></h2>
+          <div class="field-row">
+            <input id="msg-text" type="text" maxlength="140" enterkeyhint="send" placeholder="Dinner's ready!" aria-describedby="msg-hint">
+            <button type="button" class="pick msg-style" id="msg-style" aria-haspopup="dialog" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span class="pick-val"></span></button>
+            <button type="submit" class="btn">Show</button>
+          </div>
+          <p class="hint" id="msg-hint"></p>
+          <div class="msg-recent" id="msg-recent" role="group" aria-label="Recent messages" hidden></div>
+        </form>
         <form id="send-form" class="send-box" novalidate autocomplete="off">
           <h2><label for="send-url">Play a link on the TV</label></h2>
           <div class="field-row">
@@ -215,16 +227,6 @@
           <p class="hint" id="recent-empty">Links you send show up here.</p>
           <ul id="recent" class="recent"></ul>
         </section>
-        <form id="msg-form" class="send-box" autocomplete="off">
-          <h2><label for="msg-text">Show a message on the TV</label></h2>
-          <div class="field-row">
-            <input id="msg-text" type="text" maxlength="140" enterkeyhint="send" placeholder="Dinner's ready!" aria-describedby="msg-hint">
-            <button type="button" class="pick msg-style" id="msg-style" aria-haspopup="dialog" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span class="pick-val"></span></button>
-            <button type="submit" class="btn">Show</button>
-          </div>
-          <p class="hint" id="msg-hint"></p>
-          <div class="msg-recent" id="msg-recent" role="group" aria-label="Recent messages" hidden></div>
-        </form>
       </section>
     </main>
   </div>
@@ -242,23 +244,36 @@
     </form>
   </dialog>
 
-  <!-- Restart: asks first, with the two kinds side by side. Cancel has the
-       focus, so Enter or a stray tap on a computer doesn't restart anything. -->
-  <dialog id="restart" class="kbd confirm" aria-labelledby="restart-title" aria-describedby="restart-desc">
+  <!-- TV power and restart, from the power button: the TV first (off, or on
+       if it's off), then the two kinds of restart. The close button has the
+       focus, so Enter or a stray tap on a computer doesn't switch anything. -->
+  <dialog id="power-dlg" class="kbd confirm" aria-labelledby="power-title">
     <form method="dialog">
-      <h2 id="restart-title">Restart the TV box?</h2>
-      <p class="hint" id="restart-desc">Whatever is playing stops. Handy when Kodi is stuck or slow, or after changing its add-ons or skin.</p>
-      <div class="choices">
-        <button type="button" class="choice" data-restart="kodi"><b>Restart Kodi</b><span>Quicker: back in about 20 seconds</span></button>
-        <button type="button" class="choice" data-restart="reboot"><b>Restart the Raspberry Pi</b><span>The whole box: back in about a minute</span></button>
+      <div class="confirm-head">
+        <h2 id="power-title">Turn off the TV?</h2>
+        <button type="submit" class="icon-btn" aria-label="Close" autofocus><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <div class="kbd-actions">
-        <button type="submit" class="btn ghost" autofocus>Cancel</button>
+      <div class="choices">
+        <button type="button" class="choice main" data-power="tv">
+          <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></span>
+          <span class="choice-text"><b id="power-tv">Turn off the TV</b><span id="power-tv-hint">Kodi keeps running, so this page still works</span></span>
+        </button>
+      </div>
+      <h3 class="choices-title">Restart the TV box</h3>
+      <div class="choices">
+        <button type="button" class="choice" data-restart="kodi">
+          <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg></span>
+          <span class="choice-text"><b>Restart Kodi</b><span>Quicker: back in about 20 seconds</span></span>
+        </button>
+        <button type="button" class="choice" data-restart="reboot">
+          <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span>
+          <span class="choice-text"><b>Restart the Raspberry Pi</b><span>The whole box: back in about a minute</span></span>
+        </button>
       </div>
     </form>
   </dialog>
 
-  <!-- Subtitles, audio track, message style and TV power: a sheet on phones, a popover by
+  <!-- Subtitles, audio track and message style: a sheet on phones, a popover by
        its button on bigger screens -->
   <dialog id="menu" class="menu" aria-labelledby="menu-title">
     <div class="menu-in">
