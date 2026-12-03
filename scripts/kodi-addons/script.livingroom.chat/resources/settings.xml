@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- The Wi-Fi for guests: shown as a QR code in the chat panel's Join view,
+     next to the chat's own. Empty name: no Wi-Fi code. Set on the TV only;
+     it's never in the repository. -->
+<settings>
+  <category label="Guests">
+    <setting type="lsep" label="Join (in Options, Chat) shows these as a code guests can scan to get on the Wi-Fi"/>
+    <setting id="wifi_ssid" type="text" label="Wi-Fi name (empty: no Wi-Fi code)" default=""/>
+    <setting id="wifi_security" type="enum" label="Security" values="WPA, WPA2 or WPA3|WEP|None (open network)" default="0"/>
+    <setting id="wifi_password" type="text" option="hidden" label="Wi-Fi password" default=""/>
+  </category>
+</settings>

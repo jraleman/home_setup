@@ -308,7 +308,9 @@ who else has the chat open and who has read the last message. A link in the
 chat gets **Play on TV** and **Queue** buttons, and the remote's chat button
 shows a dot for new messages. The TV keeps the last 100 messages, so
 whoever opens the page later sees the conversation. On the TV, **Options →
-Chat** shows it in a panel on the right, with **Clear chat** to empty it;
+Chat** shows it in a panel on the right, with **Join** (QR codes for guests: the
+Wi-Fi, if it's set in the add-on's settings, and the chat) and **Clear chat**
+to empty it;
 new messages never pop up on the TV by themselves. Install and details:
 [Chat](../scripts/kodi-addons/README.md#chat).
 

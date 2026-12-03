@@ -155,12 +155,32 @@ The TV is never one of the people: it doesn't show in *Who's here* or
 On the TV, **Options → Chat** opens a panel on the right, over whatever is on.
 The message in focus grows to show all of it and who reacted. **OK** on a
 message reacts (as *Living Room TV*), **Say something** types a message from
-the TV, **Clear chat** empties the chat for everyone (after a Yes/No that
-starts on *Keep them*), and **Back** closes it. Replies start with a faded
+the TV, **Join** shows QR codes for guests (below), **Clear chat** empties
+the chat for everyone (after a Yes/No that starts on *Keep them*), and
+**Back** closes it. Replies start with a faded
 *Replying to Leo: …*, and @mentions are in bold. It follows the chat live while it's open.
 **Nothing opens it by itself:** a new message doesn't open the panel or pop up
 on the TV. Kodi's fonts have no emoji, so the TV leaves them out of the text
 (a message that's only emoji says *sent an emoji*).
+
+**Join** swaps the messages for QR codes (Back, or the button, now called
+*Messages*, brings them back). A phone's camera reads them; no app needed:
+
+- **The chat:** `http://<TV>:8080/addons/webinterface.livingroom.chat/`, made
+  from the TV's address each time, so it follows the TV if its address changes.
+- **The Wi-Fi**, if it's set: guests can't open the chat before they're on the
+  home Wi-Fi, so then there are two codes side by side, *1 · The Wi-Fi* and
+  *2 · The chat*. Set it on the TV: *Add-ons → My add-ons → Program add-ons →
+  Chat → Configure*: the network's name, its security (WPA/WPA2/WPA3, WEP or
+  none) and password. (The web remote's pop-up keyboard makes the typing
+  easier.) An empty name means no Wi-Fi code. The password stays in Kodi's
+  settings on the TV, never in this repository, but anyone in the room can
+  scan it off the screen.
+
+The codes are drawn on the TV by [`qr.py`](script.livingroom.chat/qr.py)
+with the `qrcode` module (`script.module.qrcode`, from Kodi's repository;
+TMDb Helper already installs it), as PNGs in the add-on's data folder. It's an
+optional dependency: without it, *Join* shows the address as text.
 
 How it works:
 

@@ -47,7 +47,7 @@
 
       <!-- nothing said yet -->
       <control type="group">
-        <visible>String.IsEqual(Window.Property(empty),true)</visible>
+        <visible>String.IsEqual(Window.Property(empty),true) + !String.IsEqual(Window.Property(joinview),true)</visible>
         <control type="image">
           <left>370</left><top>360</top><width>160</width><height>160</height>
           <texture>art/1f43c.png</texture>
@@ -64,6 +64,7 @@
       <!-- the messages, newest at the bottom -->
       <control type="list" id="50">
         <left>50</left><top>150</top><width>800</width><height>770</height>
+        <visible>!String.IsEqual(Window.Property(joinview),true)</visible>
         <onup>50</onup>
         <ondown>60</ondown>
         <onleft>50</onleft>
@@ -209,18 +210,108 @@
         </focusedlayout>
       </control>
 
+      <!-- Join: QR codes for guests, in place of the messages (default.py writes them) -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(joinview),true)</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <control type="label">
+          <left>50</left><top>172</top><width>800</width><height>56</height>
+          <font>font_head_bold</font>
+          <textcolor>FFF3F5FB</textcolor>
+          <align>center</align>
+          <label>Join from a phone</label>
+        </control>
+        <control type="label">
+          <left>50</left><top>232</top><width>800</width><height>40</height>
+          <font>font_main</font>
+          <textcolor>FFA7B3D1</textcolor>
+          <align>center</align>
+          <label>$INFO[Window.Property(joinhint)]</label>
+        </control>
+
+        <!-- the chat alone: one big code -->
+        <control type="group">
+          <visible>!String.IsEqual(Window.Property(wifi),true)</visible>
+          <control type="image">
+            <left>146</left><top>296</top><width>608</width><height>608</height>
+            <texture border="32" colordiffuse="FFFFFFFF">card.png</texture>
+          </control>
+          <control type="image">
+            <left>170</left><top>320</top><width>560</width><height>560</height>
+            <texture>$INFO[Window.Property(qr_chat)]</texture>
+          </control>
+          <control type="label">
+            <left>50</left><top>916</top><width>800</width><height>36</height>
+            <font>font_tiny</font>
+            <textcolor>FFA7B3D1</textcolor>
+            <align>center</align>
+            <label>$INFO[Window.Property(join)]</label>
+          </control>
+        </control>
+
+        <!-- the Wi-Fi first, then the chat -->
+        <control type="group">
+          <visible>String.IsEqual(Window.Property(wifi),true)</visible>
+          <control type="image">
+            <left>50</left><top>310</top><width>392</width><height>392</height>
+            <texture border="32" colordiffuse="FFFFFFFF">card.png</texture>
+          </control>
+          <control type="image">
+            <left>76</left><top>336</top><width>340</width><height>340</height>
+            <texture>$INFO[Window.Property(qr_wifi)]</texture>
+          </control>
+          <control type="label">
+            <left>50</left><top>726</top><width>392</width><height>48</height>
+            <font>font_main_bold</font>
+            <textcolor>FFF3F5FB</textcolor>
+            <align>center</align>
+            <label>1  ·  The Wi-Fi</label>
+          </control>
+          <control type="label">
+            <left>50</left><top>776</top><width>392</width><height>36</height>
+            <font>font_tiny</font>
+            <textcolor>FFA7B3D1</textcolor>
+            <align>center</align>
+            <label>$INFO[Window.Property(wifi_name)]</label>
+          </control>
+          <control type="image">
+            <left>458</left><top>310</top><width>392</width><height>392</height>
+            <texture border="32" colordiffuse="FFFFFFFF">card.png</texture>
+          </control>
+          <control type="image">
+            <left>484</left><top>336</top><width>340</width><height>340</height>
+            <texture>$INFO[Window.Property(qr_chat)]</texture>
+          </control>
+          <control type="label">
+            <left>458</left><top>726</top><width>392</width><height>48</height>
+            <font>font_main_bold</font>
+            <textcolor>FFF3F5FB</textcolor>
+            <align>center</align>
+            <label>2  ·  The chat</label>
+          </control>
+          <control type="label">
+            <left>458</left><top>776</top><width>392</width><height>36</height>
+            <font>font_tiny</font>
+            <textcolor>FFA7B3D1</textcolor>
+            <align>center</align>
+            <label>Living room chat</label>
+          </control>
+        </control>
+      </control>
+
       <!-- who's typing -->
       <control type="label">
         <left>60</left><top>928</top><width>780</width><height>36</height>
         <font>font_tiny</font>
         <textcolor>FFA7B3D1</textcolor>
         <label>$INFO[Window.Property(typing)]</label>
+        <visible>!String.IsEqual(Window.Property(joinview),true)</visible>
       </control>
 
       <control type="button" id="60">
-        <left>50</left><top>972</top><width>560</width><height>76</height>
+        <left>50</left><top>972</top><width>400</width><height>76</height>
         <onup>50</onup>
-        <onright>70</onright>
+        <onright>80</onright>
         <font>font_main_bold</font>
         <textcolor>FFC9D2E8</textcolor>
         <focusedcolor>FFFFFFFF</focusedcolor>
@@ -231,11 +322,27 @@
         <label>Say something</label>
       </control>
 
-      <!-- empties the chat for everyone, after a Yes/No (default.py) -->
-      <control type="button" id="70">
-        <left>626</left><top>972</top><width>224</width><height>76</height>
+      <!-- QR codes for guests in place of the messages; says Messages while they show -->
+      <control type="button" id="80">
+        <left>466</left><top>972</top><width>184</width><height>76</height>
         <onup>50</onup>
         <onleft>60</onleft>
+        <onright>70</onright>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Join</label>
+      </control>
+
+      <!-- empties the chat for everyone, after a Yes/No (default.py) -->
+      <control type="button" id="70">
+        <left>666</left><top>972</top><width>184</width><height>76</height>
+        <onup>50</onup>
+        <onleft>80</onleft>
         <font>font_main_bold</font>
         <textcolor>FFC9D2E8</textcolor>
         <focusedcolor>FFFFFFFF</focusedcolor>

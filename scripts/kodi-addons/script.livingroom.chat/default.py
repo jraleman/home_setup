@@ -2,8 +2,9 @@
 
 A panel on the right of the screen with the last 100 messages, newest at the
 bottom, that follows the chat live while it's open. OK on a message reacts to
-it; *Say something* types a message from the TV; *Clear chat* empties it for
-everyone, after asking. Back closes it. Nothing else opens it: a new message
+it; *Say something* types a message from the TV; *Join* shows QR codes for
+guests (the chat, and the Wi-Fi when it's set in the add-on's settings);
+*Clear chat* empties it for everyone, after asking. Back closes it. Nothing else opens it: a new message
 never does (service.py only stores).
 """
 import json
@@ -12,18 +13,23 @@ import re
 import threading
 import time
 
+import hashlib
 import xbmc
 import xbmcaddon
 import xbmcgui
+import xbmcvfs
 
+import qr
 from chat import CRITTERS, REACTIONS, SENDER, TV_UID, history, log, notify
 
 ADDON = xbmcaddon.Addon()
 PATH = ADDON.getAddonInfo("path")
 ART = os.path.join(PATH, "resources", "skins", "default", "media", "art")
+DATA = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 WEB_ADDON = "webinterface.livingroom.chat"
 
-LIST, SAY, CLEAR = 50, 60, 70
+LIST, SAY, CLEAR, JOIN = 50, 60, 70, 80
+WIFI_SECURITY = ("WPA", "WEP", "nopass")     # the settings' Security, in order
 CLOSE = (9, 10, 92, 216, 247, 275)     # parent dir, previous menu, back, …: every kind of Back
 TYPING_FOR = 5                         # seconds "… is typing" stays after the last keypress
 REACTION_NAMES = {r[0]: r[2] for r in REACTIONS}
@@ -100,6 +106,21 @@ def join_address():
     return "%s/addons/%s" % (host, WEB_ADDON)
 
 
+def code_png(kind, text, size):
+    """A QR code in the add-on's data folder, named after what it says (a new
+    name when the address or the Wi-Fi changes, so Kodi never shows an old
+    picture); older ones of the same kind are removed."""
+    os.makedirs(DATA, exist_ok=True)
+    name = "qr-%s-%s.png" % (kind, hashlib.sha1(("%d|%s" % (size, text)).encode("utf-8")).hexdigest()[:12])
+    path = os.path.join(DATA, name)
+    for old in os.listdir(DATA):
+        if old.startswith("qr-%s-" % kind) and old != name:
+            os.remove(os.path.join(DATA, old))
+    if not os.path.exists(path):
+        qr.make_png(text, path, size)
+    return path
+
+
 class Live(xbmc.Monitor):
     """Hears the chat while the panel is open."""
 
@@ -126,6 +147,7 @@ class Panel(xbmcgui.WindowXMLDialog):
         self.msgs = []
         self.typers = {}          # uid -> (name, until)
         self.open = True
+        self.joining = False      # the Join view is showing
         self.live = Live(self)
 
     def onInit(self):
@@ -200,6 +222,9 @@ class Panel(xbmcgui.WindowXMLDialog):
     # ---- the remote ----
     def onAction(self, action):
         if action.getId() in CLOSE:
+            if self.joining:          # Back leaves the codes first
+                self.show_join(False)
+                return
             self.open = False
             self.close()
 
@@ -210,6 +235,46 @@ class Panel(xbmcgui.WindowXMLDialog):
             self.say()
         elif control == CLEAR:
             self.clear()
+        elif control == JOIN:
+            self.show_join(not self.joining)
+
+    # ---- join: QR codes in place of the messages ----
+    def show_join(self, on):
+        if on and not self.make_codes():
+            return
+        self.joining = on
+        self.setProperty("joinview", "true" if on else "")
+        self.getControl(JOIN).setLabel("Messages" if on else "Join")
+
+    def make_codes(self):
+        if not qr.available():
+            xbmcgui.Dialog().ok("Join from a phone", "The QR codes need the qrcode module (script.module.qrcode, "
+                                "in Kodi's add-on repository). Meanwhile, open this on a phone:[CR][B]%s[/B]" % join_address())
+            return False
+        if not xbmc.getInfoLabel("Network.IPAddress").strip(". 0"):
+            xbmcgui.Dialog().notification("Chat", "The TV isn't on the network", art("1f4ac"), 4000, False)
+            return False
+        ssid = ADDON.getSetting("wifi_ssid").strip()
+        try:
+            security = WIFI_SECURITY[int(ADDON.getSetting("wifi_security") or 0)]
+        except (ValueError, IndexError):
+            security = "WPA"
+        try:
+            url = "http://%s/" % join_address()
+            if ssid:
+                self.setProperty("qr_wifi", code_png("wifi", qr.wifi_text(ssid, ADDON.getSetting("wifi_password"), security), 340))
+                self.setProperty("qr_chat", code_png("chat", url, 340))
+            else:
+                self.setProperty("qr_chat", code_png("chat", url, 560))
+        except Exception as e:        # a full disk, a name too long for a code…
+            log("couldn't make the QR codes: %r" % e, xbmc.LOGWARNING)
+            xbmcgui.Dialog().notification("Chat", "Couldn't make the QR codes", art("1f4ac"), 4000, False)
+            return False
+        self.setProperty("wifi", "true" if ssid else "")
+        self.setProperty("joinhint", "Point the phone's camera at each code, in turn" if ssid
+                         else "Point the phone's camera at the code")
+        self.setProperty("wifi_name", plain(ssid))
+        return True
 
     def react(self):
         lst = self.getControl(LIST)
