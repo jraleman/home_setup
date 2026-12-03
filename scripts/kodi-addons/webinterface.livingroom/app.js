@@ -1346,35 +1346,9 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---- send a link, or a message ------------------------------------------------------
-function youtubeId(url) {
-  const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/))([\w-]{11})/.exec(url);
-  return m && m[1];
-}
-// The platforms in the strip under the box. Each link goes to:
-//  - YouTube: the official YouTube add-on (as before);
-//  - SoundCloud: the official SoundCloud add-on, when it's installed;
-//  - Spotify: nowhere, Spotify doesn't hand out playable links. It plays
-//    through Spotify Connect: the TV is a speaker in the Spotify app;
-//  - the rest, and any other page: plugin.video.livingroom.link (yt-dlp);
-//  - a direct media file (.mp4, .m3u8…): straight to Kodi.
-// Logos: Simple Icons (CC0). Dark brand colours are white here, on navy.
-const PLATFORMS = [
-  { id: "youtube", name: "YouTube", color: "#ff0000", hosts: ["youtube.com", "youtu.be", "youtube-nocookie.com"], hint: "Videos, live streams and Shorts." },
-  { id: "twitch", name: "Twitch", color: "#a970ff", hosts: ["twitch.tv"], hint: "Live channels, past broadcasts and clips." },
-  { id: "kick", name: "Kick", color: "#53fc19", hosts: ["kick.com"], hint: "Live channels, videos and clips." },
-  { id: "instagram", name: "Instagram", color: "#ff0069", hosts: ["instagram.com"], hint: "Public reels and videos. Some only open when you're logged in, and won't play." },
-  { id: "tiktok", name: "TikTok", color: "#ffffff", hosts: ["tiktok.com"], hint: "Public videos." },
-  { id: "x", name: "X", color: "#ffffff", hosts: ["x.com", "twitter.com"], hint: "Videos in public posts." },
-  { id: "facebook", name: "Facebook", color: "#4b8eff", hosts: ["facebook.com", "fb.watch"], hint: "Public videos and reels." },
-  { id: "vimeo", name: "Vimeo", color: "#1ab7ea", hosts: ["vimeo.com"], hint: "Public videos." },
-  { id: "dailymotion", name: "Dailymotion", color: "#ffffff", hosts: ["dailymotion.com", "dai.ly"], hint: "Videos." },
-  { id: "soundcloud", name: "SoundCloud", color: "#ff5500", hosts: ["soundcloud.com"], hint: "Tracks and playlists, on the TV's speakers." },
-  { id: "spotify", name: "Spotify", color: "#1ed760", hosts: ["spotify.com", "spotify.link"], connect: true,
-    hint: "Spotify doesn't play links. In the Spotify app, tap the devices icon and pick Living Room TV (Premium)." },
-];
+// Which link goes where, and the platforms: links.js, shared with the chat.
+const { youtubeId, fullUrl, platformOf, PLATFORMS, LINK_ADDON, SC_ADDON } = Links;
 const SEND_HINT = "Paste a link from any of these, or a direct video link.";
-const MEDIA = /\.(mp4|m4v|mkv|webm|mov|avi|ts|m3u8|mpd|mp3|m4a|aac|flac|ogg|opus|wav)$/i;
-const LINK_ADDON = "plugin.video.livingroom.link", SC_ADDON = "plugin.audio.soundcloud";
 const CHAT_ADDON = "webinterface.livingroom.chat";
 const addons = { [LINK_ADDON]: false, [SC_ADDON]: false, [CHAT_ADDON]: false };
 // Which helpers the TV has (asked once): without them, links go straight to
@@ -1385,17 +1359,34 @@ async function checkAddons() {
     addons[addonid] = !!(r && r.addon && r.addon.enabled);
   }));
   $("#chat-link").hidden = !addons[CHAT_ADDON];
+  checkChat();
 }
-function fullUrl(raw) {
-  let url = raw.trim();
-  if (url && !/^[a-z][\w+.-]*:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(url)) url = "https://" + url;
-  return url;
+
+// The chat button's dot: messages from others since you last read the chat.
+// The chat page is on the same address, so it shares this localStorage: it
+// keeps who you are there (chat.uid) and the last message you read (chat.read).
+const CHAT_PROP = "Window(Home).Property(LivingRoom.Chat)";
+function chatStored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+async function checkChat() {
+  if (!addons[CHAT_ADDON] || document.hidden) return;
+  const r = await safe(() => rpc("XBMC.GetInfoLabels", { labels: [CHAT_PROP] }), true);
+  let msgs;
+  try { msgs = JSON.parse((r && r[CHAT_PROP]) || "null"); } catch { return; }
+  if (!Array.isArray(msgs)) return;
+  const newest = msgs.length ? msgs[msgs.length - 1].id : 0;
+  let read = chatStored("chat.read");
+  if (typeof read !== "number" || read > newest) {
+    // never opened the chat on this phone, or it was emptied by hand: count from now
+    read = newest;
+    try { localStorage.setItem("chat.read", JSON.stringify(read)); } catch { /* private mode */ }
+  }
+  const uid = chatStored("chat.uid");
+  const unread = msgs.filter((m) => m.id > read && m.uid !== uid).length;
+  const b = $("#chat-link");
+  b.classList.toggle("unread", unread > 0);
+  b.setAttribute("aria-label", unread ? `Living room chat, ${unread} new` : "Living room chat");
 }
-function platformOf(raw) {
-  let host;
-  try { host = new URL(fullUrl(raw)).hostname.toLowerCase(); } catch { return null; }
-  return PLATFORMS.find((p) => p.hosts.some((h) => host === h || host.endsWith("." + h))) || null;
-}
+addEventListener("storage", (e) => { if (e.key === "chat.read") checkChat(); });
 function brandIcon(p) {
   const s = icon("link");
   $("use", s).setAttribute("href", "#b-" + p.id);
@@ -1438,17 +1429,10 @@ $("#send-url").addEventListener("input", (e) => showPlatform(platformOf(e.target
 
 // What Kodi should open for a link, or null (and says why) when it can't.
 function fileFor(url, p) {
-  const id = youtubeId(url);
-  if (id) return { file: "plugin://plugin.video.youtube/play/?video_id=" + id, what: "the YouTube video" };
-  if (p && p.connect) { showPlatform(p); toast("Play Spotify from the Spotify app"); return null; }
-  if (p && p.id === "youtube") { toast("That's not a YouTube video link"); return null; }
-  let path = "";
-  try { path = new URL(url).pathname; } catch { /* checked below */ }
-  if (MEDIA.test(path) || !addons[LINK_ADDON]) return { file: url, what: "the link" };
-  if (p && p.id === "soundcloud" && addons[SC_ADDON]) {
-    return { file: "plugin://plugin.audio.soundcloud/play/?url=" + encodeURIComponent(url), what: "the SoundCloud track" };
-  }
-  return { file: `plugin://${LINK_ADDON}/?url=` + encodeURIComponent(url), what: p ? `the ${p.name} link` : "the link" };
+  const t = Links.target(url, addons);
+  if (t.platform) showPlatform(t.platform);
+  if (t.error) { toast(t.error); return null; }
+  return t;
 }
 // Returns false (and says why) when it isn't a link we can play.
 function sendUrl(raw, mode = "play") {
@@ -1643,7 +1627,10 @@ function connectWs() {
   ws.onmessage = (ev) => {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
-    if (m && m.method) onNotify(m.method, (m.params && m.params.data) || {});
+    if (!m || !m.method) return;
+    if (m.params && m.params.sender === "livingroom.chat") {
+      if (m.method === "Other.said" || m.method === "Other.cleared") soon(checkChat, 300);
+    } else onNotify(m.method, (m.params && m.params.data) || {});
   };
   ws.onclose = () => {
     wsOk = false;
@@ -1718,6 +1705,7 @@ function init() {
   pollVolume();
   setInterval(tick, 1000);
   setInterval(() => { if (!document.hidden && !wsOk) pollVolume(); }, 10000);
+  setInterval(() => { if (!wsOk) checkChat(); }, 20000);
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -1728,6 +1716,7 @@ function init() {
     pollNow();
     pollVolume();
     askPower();
+    checkChat();
     connectWs();
     if (shell.dataset.tab !== "send" || wide.matches) loadRows(true);
   });

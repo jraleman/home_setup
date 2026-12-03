@@ -218,8 +218,9 @@
       </control>
 
       <control type="button" id="60">
-        <left>50</left><top>972</top><width>800</width><height>76</height>
+        <left>50</left><top>972</top><width>560</width><height>76</height>
         <onup>50</onup>
+        <onright>70</onright>
         <font>font_main_bold</font>
         <textcolor>FFC9D2E8</textcolor>
         <focusedcolor>FFFFFFFF</focusedcolor>
@@ -228,6 +229,21 @@
         <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
         <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
         <label>Say something</label>
+      </control>
+
+      <!-- empties the chat for everyone, after a Yes/No (default.py) -->
+      <control type="button" id="70">
+        <left>626</left><top>972</top><width>224</width><height>76</height>
+        <onup>50</onup>
+        <onleft>60</onleft>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFB3263D">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Clear chat</label>
       </control>
     </control>
   </controls>

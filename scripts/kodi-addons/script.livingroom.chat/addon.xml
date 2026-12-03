@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.livingroom.chat" name="Chat" version="1.0.0" provider-name="home_setup">
+<addon id="script.livingroom.chat" name="Chat" version="1.1.0" provider-name="home_setup">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
@@ -9,7 +9,7 @@
   <extension point="xbmc.service" library="service.py" start="login"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">The house's chat, on the TV</summary>
-    <description lang="en_GB">Keeps the last 100 messages of the Living Room chat (the phone page is the Living Room chat web interface) and shows them in a panel on the TV: Options, then Chat. OK on a message reacts to it; Say something writes from the TV. New messages never open the panel or pop up on the TV. Critter pictures: Twemoji, CC-BY 4.0.</description>
+    <description lang="en_GB">Keeps the last 100 messages of the Living Room chat (the phone page is the Living Room chat web interface) and shows them in a panel on the TV: Options, then Chat. OK on a message reacts to it; Say something writes from the TV; Clear chat empties it for everyone, after asking. New messages never open the panel or pop up on the TV. Critter pictures: Twemoji, CC-BY 4.0.</description>
     <platform>all</platform>
     <license>MIT</license>
     <assets>

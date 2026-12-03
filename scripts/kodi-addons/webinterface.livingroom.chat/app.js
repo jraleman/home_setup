@@ -4,19 +4,28 @@
    - the Chat add-on on the TV (script.livingroom.chat) stores each message and
      answers with said / reacted, which every phone hears on Kodi's WebSocket
      (port 9090);
-   - the last 100 messages are in the Home window property LivingRoom.Chat,
+   - the last 100 messages are in the Home window property LivingRoom.Chat
+     (who's here and who read what: LivingRoom.ChatHere, LivingRoom.ChatSeen),
      read with XBMC.GetInfoLabels when the page opens, after the WebSocket
      reconnects, and every 3 seconds when there's no WebSocket.
-   See script.livingroom.chat/chat.py for the messages themselves. */
+   See script.livingroom.chat/chat.py for the messages themselves.
+   "Play on TV" uses the remote's link handling, /links.js (Links). The last
+   message read (chat.read in localStorage) is also what the remote's chat
+   button counts its dot from. */
 "use strict";
 
 const SENDER = "livingroom.chat";
 const KEEPER = "script.livingroom.chat";
 const PROP = "Window(Home).Property(LivingRoom.Chat)";
+const HERE_PROP = "Window(Home).Property(LivingRoom.ChatHere)";
+const SEEN_PROP = "Window(Home).Property(LivingRoom.ChatSeen)";
 const WS_PORT = 9090;
 const MAX_TEXT = 500;
 const TYPING_EVERY = 2500, TYPING_FOR = 5000;   // ms
 const NOT_SENT_AFTER = 8000;                    // ms without "said"
+const HERE_EVERY = 15000;                       // ms: "I'm here" again (the TV forgets after 40 s)
+const TITLE = "Living room chat";
+const LINKS = typeof Links !== "undefined" ? Links : null;    // /links.js, from the remote
 
 // The same critters and reactions as chat.py on the TV: change both together.
 // [id, Twemoji picture, pastel, name]
@@ -63,6 +72,36 @@ function randomId() {
 }
 function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } }
 function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function svgIcon(name) {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use");
+  s.setAttribute("aria-hidden", "true");
+  u.setAttribute("href", "#i-" + name);
+  s.append(u);
+  return s;
+}
+// a little round patch with a critter on it
+function face(critter, cls = "") {
+  const c = critterOf(critter), f = el("span", ("patch " + cls).trim()), img = el("img");
+  f.style.setProperty("--c", c.color);
+  img.src = artSrc(c.art);
+  img.alt = "";
+  f.append(img);
+  return f;
+}
+function joinNames(names) {
+  return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+}
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// "@Leo" in a text, but not "@Leonard"
+const atName = (name) => "@" + escapeRe(name) + "(?![\\p{L}\\p{N}])";
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
 
 // ---- who am I -------------------------------------------------------------------
 // uid stays the same when you change your name or critter, so your old
@@ -118,27 +157,41 @@ async function checkKeeper() {
 }
 
 // ---- the conversation -----------------------------------------------------------
-let msgs = [];                   // from the TV, oldest first: {id, ts, uid, cid, name, critter, text, re}
-const pending = new Map();       // cid -> {cid, text, ts, failed}: sent, not stored yet
+let msgs = [];                   // from the TV, oldest first: {id, ts, uid, cid, name, critter, text, re, reply?, at?}
+const pending = new Map();       // cid -> {cid, text, ts, failed, extra}: sent, not stored yet
 const typers = new Map();        // uid -> {name, critter, until}
 const fresh = new Set();         // keys ("m12", "c<cid>") that pop in on the next render
+const heard = new Map();         // message id -> when the WebSocket brought it
+let here = [];                   // who has the chat open: [{uid, name, critter}]
+let seen = {};                   // uid -> {id, name, critter}: read up to message id
+let readId = stored("chat.read");  // the last message read on this phone
 let loaded = false;
 
+function parse(text, empty) { try { return JSON.parse(text || empty); } catch { return null; } }
 async function loadHistory() {
   let r;
-  try { r = await rpc("XBMC.GetInfoLabels", { labels: [PROP] }); } catch { return; }
-  let list;
-  try { list = JSON.parse(r[PROP] || "[]"); } catch { list = []; }
+  try { r = await rpc("XBMC.GetInfoLabels", { labels: [PROP, HERE_PROP, SEEN_PROP] }); } catch { return; }
+  const list = parse(r[PROP], "[]") || [];
   if (!Array.isArray(list)) return;
-  // a message heard on the WebSocket after the TV answered stays
+  // a message heard on the WebSocket just after the TV answered stays
+  // (only just after: an older one is gone because the chat was cleared)
   const newest = list.length ? list[list.length - 1].id : 0;
-  for (const m of msgs) if (m.id > newest) list.push(m);
+  for (const m of msgs) if (m.id > newest && heard.get(m.id) > Date.now() - 5000) list.push(m);
   const before = new Set(msgs.map((m) => m.id));
   if (loaded) for (const m of list) if (!before.has(m.id) && !isPendingOf(m)) fresh.add("m" + m.id);
   msgs = list;
   for (const m of msgs) settle(m);
+  const people = parse(r[HERE_PROP], "[]");
+  if (Array.isArray(people)) here = people;
+  const s = parse(r[SEEN_PROP], "{}");
+  if (s && typeof s === "object" && !Array.isArray(s)) seen = s;
+  // first time here, or the chat was emptied by hand (ids start again): read from now
+  const last = msgs.length ? msgs[msgs.length - 1].id : 0;
+  if (typeof readId !== "number" || readId > last) { readId = last; store("chat.read", readId); }
+  if (replyTo != null && !msgs.some((m) => m.id === replyTo)) cancelReply();
   loaded = true;
   render();
+  renderHere();
 }
 const isPendingOf = (m) => m.uid === uid && pending.has(m.cid);
 function settle(m) { if (m.uid === uid) pending.delete(m.cid); }
@@ -148,13 +201,30 @@ function onNotify(method, d) {
   if (method === "Other.said") {
     if (!isPendingOf(d)) fresh.add("m" + d.id);
     settle(d);
+    heard.set(d.id, Date.now());
     typers.delete(d.uid);
     const i = msgs.findIndex((m) => m.id === d.id);
     if (i >= 0) msgs[i] = d; else msgs.push(d);
     msgs.sort((a, b) => a.id - b.id);
     if (msgs.length > 100) msgs = msgs.slice(-100);
-    if (d.uid !== uid) say(`${d.name}: ${d.text}`);
+    if (d.uid !== uid) say(`${d.name}${d.at && uid in d.at ? " mentioned you" : ""}: ${d.text}`);
     render();
+  } else if (method === "Other.cleared") {
+    msgs = [];
+    seen = {};
+    heard.clear();
+    cancelReply();
+    closeTray();
+    readId = 0;
+    store("chat.read", 0);
+    render();
+    say("The chat was cleared");
+  } else if (method === "Other.present") {
+    if (Array.isArray(d.people)) { here = d.people; renderHere(); }
+  } else if (method === "Other.seen") {
+    if (!d.uid || typeof d.id !== "number") return;
+    seen[d.uid] = { id: d.id, name: d.name, critter: d.critter };
+    renderSeen();
   } else if (method === "Other.reacted") {
     const m = msgs.find((x) => x.id === d.id);
     if (!m) return;
@@ -171,13 +241,14 @@ function onNotify(method, d) {
 }
 
 // ---- sending ---------------------------------------------------------------------
-async function send(text, cid = randomId()) {
+// extra: {reply: id of the message answered, at: {uid: name} mentioned}
+async function send(text, cid = randomId(), extra = {}) {
   if (!me) { openWho(); return; }
-  pending.set(cid, { cid, text, ts: Date.now(), failed: false });
+  pending.set(cid, { cid, text, ts: Date.now(), failed: false, extra });
   fresh.add("c" + cid);
   render(true);
   try {
-    await announce("say", { uid, name: me.name, critter: me.critter, text, cid });
+    await announce("say", { uid, name: me.name, critter: me.critter, text, cid, ...extra });
   } catch {
     const p = pending.get(cid);
     if (p) { p.failed = true; render(); }
@@ -193,7 +264,7 @@ function retry(cid) {
   const p = pending.get(cid);
   if (!p) return;
   pending.delete(cid);
-  send(p.text, cid);          // the same cid: if it did arrive, the TV doesn't store it twice
+  send(p.text, cid, p.extra);   // the same cid: if it did arrive, the TV doesn't store it twice
 }
 async function react(id, emoji) {
   if (!me) { openWho(); return; }
@@ -222,7 +293,9 @@ function render(toBottom) {
 
   const all = msgs.map((m) => ({ ...m, key: "m" + m.id }));
   for (const p of pending.values()) {
-    all.push({ key: "c" + p.cid, cid: p.cid, ts: p.ts, uid, name: me.name, critter: me.critter, text: p.text, re: {}, pending: p });
+    const q = p.extra.reply != null && msgs.find((x) => x.id === p.extra.reply);
+    all.push({ key: "c" + p.cid, cid: p.cid, ts: p.ts, uid, name: me.name, critter: me.critter, text: p.text, re: {},
+               reply: q ? { id: q.id, uid: q.uid, name: q.name, critter: q.critter, text: q.text } : null, at: p.extra.at, pending: p });
   }
 
   const frag = document.createDocumentFragment();
@@ -242,6 +315,7 @@ function render(toBottom) {
   }
   list.replaceChildren(frag);
   fresh.clear();
+  renderSeen(false);
   $("#empty").hidden = !loaded || all.length > 0;
   renderTyping(false);
 
@@ -251,6 +325,8 @@ function render(toBottom) {
   }
   if (toBottom || nearBottom) log.scrollTop = log.scrollHeight;
   if (!tray.hidden) placeTray();
+  markRead();
+  showUnread();
 }
 
 function drawGroup(m) {
@@ -278,10 +354,18 @@ function drawMsg(m, first) {
   box.dataset.key = m.key;
   if (m.id != null) box.dataset.id = m.id;
   if (fresh.has(m.key) && !calm.matches) box.classList.add("fresh");
-  const bubble = el("div", "bubble", m.text);
-  if (ONLY_EMOJI.test(m.text.trim())) bubble.classList.add("only-emoji");
+  const q = m.reply && typeof m.reply === "object" ? m.reply : null;
+  const forMe = !!(m.at && uid in m.at) && m.uid !== uid;
+  if (forMe) box.classList.add("for-me");
+  const bubble = el("div", "bubble");
+  if (q) bubble.append(drawQuote(q));
+  const body = el("span", "text");
+  body.append(richText(m.text, m.at));
+  bubble.append(body);
+  if (!q && ONLY_EMOJI.test(m.text.trim())) bubble.classList.add("only-emoji");
   bubble.tabIndex = 0;
-  bubble.setAttribute("aria-label", `${m.uid === uid ? "You" : m.name}, ${hhmm(new Date(m.ts))}: ${m.text}`);
+  bubble.setAttribute("aria-label", `${m.uid === uid ? "You" : m.name}, ${hhmm(new Date(m.ts))}` +
+    `${q ? `, replying to ${q.uid === uid ? "you" : q.name}` : ""}${forMe ? ", mentions you" : ""}: ${m.text}`);
   box.append(bubble);
   if (m.pending) {
     box.classList.add(m.pending.failed ? "failed" : "sending");
@@ -310,7 +394,229 @@ function drawMsg(m, first) {
     }
     box.append(row);
   }
+  const play = drawLinks(m);
+  if (play) box.append(play);
   return box;
+}
+
+// The text, with links you can open and @names in bold (yours lit up).
+function richText(text, at) {
+  const frag = document.createDocumentFragment();
+  const links = LINKS ? LINKS.find(text) : [];
+  const names = Object.entries(at || {}).filter(([, n]) => n).sort((a, b) => b[1].length - a[1].length);
+  const parts = [...links.map(escapeRe), ...names.map(([, n]) => atName(n))];
+  if (!parts.length) { frag.append(text); return frag; }
+  let last = 0;
+  for (const found of text.matchAll(new RegExp(parts.join("|"), "giu"))) {
+    const s = found[0];
+    frag.append(text.slice(last, found.index));
+    if (links.includes(s)) {
+      const a = el("a", "link", s.replace(/^https?:\/\/(www\.)?/i, ""));
+      a.href = LINKS.fullUrl(s);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      frag.append(a);
+    } else {
+      const mine = names.some(([u, n]) => u === uid && ("@" + n).toLowerCase() === s.toLowerCase());
+      frag.append(el("b", "at" + (mine ? " me" : ""), s));
+    }
+    last = found.index + s.length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+// A reply's quote of what it answers: tap it to go there.
+function drawQuote(q) {
+  const b = el("button", "quote");
+  b.type = "button";
+  b.dataset.jump = q.id;
+  b.setAttribute("aria-label", `Replying to ${q.uid === uid ? "you" : q.name}: ${q.text}. Show that message`);
+  b.append(el("span", "quote-name", q.uid === uid ? "You" : q.name || "Someone"), el("span", "quote-text", q.text));
+  return b;
+}
+function jumpTo(id) {
+  const box = list.querySelector(`.msg[data-id="${Number(id)}"]`);
+  if (!box) { toast("That message isn't in the chat anymore"); return; }
+  box.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+  box.classList.remove("flash");
+  void box.offsetWidth;          // restart the animation
+  box.classList.add("flash");
+}
+
+// Under a message with links: a card each (two at most) to play it on the TV
+// or add it to the TV's queue.
+function drawLinks(m) {
+  if (!LINKS || m.pending) return null;
+  const cards = [];
+  for (const raw of LINKS.find(m.text).slice(0, 2)) {
+    const t = LINKS.target(raw, linkAddons);
+    if (t.error) continue;
+    const p = LINKS.platformOf(t.url), vid = LINKS.youtubeId(t.url);
+    const card = el("div", "play");
+    card.style.setProperty("--brand", p ? p.color : "var(--mist)");
+    const head = el("div", "play-head");
+    if (vid) {
+      const img = el("img", "play-thumb");
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`;
+      img.addEventListener("error", () => img.remove(), { once: true });
+      head.append(img);
+    }
+    const info = el("div", "play-info");
+    let host = t.url;
+    try { host = new URL(t.url).hostname.replace(/^www\./, ""); } catch { /* keep the link */ }
+    info.append(el("span", "play-name", p ? p.name : host), el("span", "play-url", t.url.replace(/^https?:\/\/(www\.)?/i, "")));
+    head.append(info);
+    const go = el("button", "play-btn go"), queue = el("button", "play-btn");
+    go.type = queue.type = "button";
+    go.dataset.play = queue.dataset.queue = raw;
+    go.append(svgIcon("play"), "Play on TV");
+    queue.append(svgIcon("queue"), "Queue");
+    go.setAttribute("aria-label", `Play ${t.what} on the TV`);
+    queue.setAttribute("aria-label", `Add ${t.what} to the TV's queue`);
+    const acts = el("div", "play-acts");
+    acts.append(go, queue);
+    card.append(head, acts);
+    cards.push(card);
+  }
+  if (!cards.length) return null;
+  const box = el("div", "plays");
+  box.append(...cards);
+  return box;
+}
+
+// "Seen by": under the last message, the faces of those who've read it
+// (not whoever wrote it, not you, never the TV).
+function drawSeen(m) {
+  const who = Object.entries(seen).filter(([u, s]) => s && s.id >= m.id && u !== m.uid && u !== uid && u !== "tv")
+    .map(([, s]) => s);
+  if (!who.length) return null;
+  const row = el("div", "seenby");
+  const names = who.map((s) => s.name || "Someone");
+  row.title = `Seen by ${joinNames(names)}`;
+  for (const s of who.slice(0, 6)) row.append(face(s.critter));
+  if (who.length > 6) row.append(el("span", "seen-more", `+${who.length - 6}`));
+  row.append(el("span", "sr", `Seen by ${joinNames(names)}`));
+  return row;
+}
+function renderSeen(scroll = true) {
+  const nearBottom = atBottom();
+  list.querySelectorAll(".seenby").forEach((x) => x.remove());
+  const last = msgs[msgs.length - 1];
+  const box = last && list.querySelector(`.msg[data-id="${last.id}"]`);
+  const row = box && drawSeen(last);
+  if (row) box.closest(".stack").append(row);      // after the time
+  if (scroll && nearBottom) log.scrollTop = log.scrollHeight;
+}
+
+// ---- read up to here: the tab's title, the remote's dot, and "Seen by" ----------------
+const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 90;
+let readTimer = null;
+function markRead() {
+  if (!loaded || document.hidden || !atBottom()) return;
+  const last = msgs[msgs.length - 1];
+  if (!last || last.id <= readId) return;
+  readId = last.id;
+  store("chat.read", readId);
+  showUnread();
+  tellRead();
+}
+function tellRead() {
+  if (readTimer || !me || !readId) return;
+  readTimer = setTimeout(() => {          // one for a burst
+    readTimer = null;
+    if (me && readId) announce("read", { uid, name: me.name, critter: me.critter, id: readId }).catch(() => {});
+  }, 700);
+}
+function showUnread() {
+  const n = msgs.filter((m) => m.id > readId && m.uid !== uid).length;
+  const title = n ? `(${n}) ${TITLE}` : TITLE;
+  if (document.title !== title) document.title = title;
+}
+let scrollTimer;
+log.addEventListener("scroll", () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(markRead, 150); }, { passive: true });
+
+// ---- who's here: whoever else has the chat open, next to the title ------------------
+function renderHere() {
+  const box = $("#here"), seenUid = new Set();
+  const others = here.filter((p) => p && p.uid && p.uid !== uid && p.uid !== "tv" && !seenUid.has(p.uid) && seenUid.add(p.uid));
+  if (!others.length) { box.hidden = true; return; }
+  const faces = el("span", "faces");
+  for (const p of others.slice(0, 5)) {
+    const f = face(p.critter);
+    f.title = p.name;
+    faces.append(f);
+  }
+  const names = others.map((p) => p.name || "Someone");
+  const text = names.length === 1 ? `${names[0]} is here`
+    : names.length <= 3 ? `${joinNames(names)} are here`
+    : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more are here`;
+  box.replaceChildren(faces, el("span", "here-text", text));
+  box.hidden = false;
+}
+function hello() {
+  if (me && !document.hidden) announce("here", { uid, name: me.name, critter: me.critter }).catch(() => {});
+}
+function bye() {
+  // keepalive: it still goes out while the page closes
+  try {
+    fetch("/jsonrpc", {
+      method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method: "JSONRPC.NotifyAll",
+                             params: { sender: SENDER, message: "gone", data: { uid } } }),
+    }).catch(() => {});
+  } catch { /* closing anyway */ }
+}
+setInterval(hello, HERE_EVERY);
+addEventListener("pagehide", bye);
+
+// ---- play on TV --------------------------------------------------------------------
+// Which of the remote's helpers the TV has (as the remote asks): Play Link
+// (yt-dlp) and SoundCloud. Without Play Link, links go straight to Kodi.
+const linkAddons = {};
+const linkAddonsReady = (async () => {
+  if (!LINKS) return;
+  await Promise.all([LINKS.LINK_ADDON, LINKS.SC_ADDON].map(async (addonid) => {
+    try {
+      const r = await rpc("Addons.GetAddonDetails", { addonid, properties: ["enabled"] });
+      linkAddons[addonid] = !!(r && r.addon && r.addon.enabled);
+    } catch { linkAddons[addonid] = false; }
+  }));
+  if (loaded) render();
+})();
+async function playLink(raw, queue, btn) {
+  await linkAddonsReady;
+  const t = LINKS.target(raw, linkAddons);
+  if (t.error) { toast(t.error); return; }
+  btn.disabled = true;
+  try {
+    if (queue) {
+      const players = await rpc("Player.GetActivePlayers");
+      const p = players.find((x) => x.type === "video") || players[0];
+      if (p) {
+        const [props, item] = await Promise.all([
+          rpc("Player.GetProperties", { playerid: p.playerid, properties: ["live", "playlistid"] }),
+          rpc("Player.GetItem", { playerid: p.playerid, properties: ["file"] }),
+        ]);
+        const it = item.item || {};
+        if (props.live || it.type === "channel" || /^pvr:\/\//.test(it.file || "")) {
+          toast("Live TV is on, and it has no queue. Tap Play on TV to switch.");
+          return;
+        }
+        await rpc("Playlist.Add", { playlistid: props.playlistid >= 0 ? props.playlistid : 1, item: { file: t.file } });
+        toast("Added to the TV's queue");
+        return;
+      }
+    }
+    await rpc("Player.Open", { item: { file: t.file } });
+    toast(queue ? `Nothing was on, so ${t.what} is starting now` : `Starting ${t.what} on the TV…`);
+  } catch (e) {
+    toast(e instanceof Refused ? `The TV couldn't play ${t.what}` : "Can't reach the TV");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 const typingBox = $("#typing");
@@ -356,11 +662,21 @@ for (const [k, art, label] of REACTIONS) {
   b.append(img);
   tray.append(b);
 }
+{
+  const b = el("button", "tray-reply");
+  b.type = "button";
+  b.setAttribute("role", "menuitem");
+  b.dataset.act = "reply";
+  b.setAttribute("aria-label", "Reply");
+  b.title = "Reply";
+  b.append(svgIcon("reply"));
+  tray.append(el("span", "tray-sep"), b);
+}
 function openTray(id) {
   const m = msgs.find((x) => x.id === id);
   if (!m) return;
   trayFor = id;
-  for (const b of tray.children) b.setAttribute("aria-checked", String(!!(m.re && m.re[b.dataset.emoji] && uid in m.re[b.dataset.emoji])));
+  for (const b of tray.querySelectorAll("[data-emoji]")) b.setAttribute("aria-checked", String(!!(m.re && m.re[b.dataset.emoji] && uid in m.re[b.dataset.emoji])));
   tray.hidden = false;
   placeTray();
   tray.firstElementChild.focus({ preventScroll: true });
@@ -368,7 +684,8 @@ function openTray(id) {
 function placeTray() {
   const bubble = list.querySelector(`.msg[data-id="${trayFor}"] .bubble`);
   if (!bubble) { closeTray(); return; }
-  const r = bubble.getBoundingClientRect(), t = tray.getBoundingClientRect();
+  // the tray's own size, not its box mid-animation (it opens from 60%)
+  const r = bubble.getBoundingClientRect(), t = { width: tray.offsetWidth, height: tray.offsetHeight };
   const top0 = $(".top").getBoundingClientRect().bottom + 6;
   let top = r.top - t.height - 8;
   if (top < top0) top = r.bottom + 8;
@@ -388,11 +705,17 @@ function closeTray(refocus) {
 tray.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || trayFor == null) return;
+  if (b.dataset.act === "reply") {
+    const id = trayFor;
+    closeTray();
+    startReply(id);
+    return;
+  }
   react(trayFor, b.dataset.emoji);
   closeTray(true);
 });
 tray.addEventListener("keydown", (e) => {
-  const items = [...tray.children], i = items.indexOf(document.activeElement);
+  const items = [...tray.querySelectorAll("button")], i = items.indexOf(document.activeElement);
   if (e.key === "Escape") { e.preventDefault(); closeTray(true); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     e.preventDefault();
@@ -453,9 +776,10 @@ list.addEventListener("keydown", (e) => {
   else if (box.dataset.id) openTray(Number(box.dataset.id));
 });
 list.addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  react(Number(chip.closest(".msg").dataset.id), chip.dataset.emoji);
+  const chip = e.target.closest(".chip"), quote = e.target.closest(".quote"), play = e.target.closest(".play-btn");
+  if (chip) react(Number(chip.closest(".msg").dataset.id), chip.dataset.emoji);
+  else if (quote) jumpTo(quote.dataset.jump);
+  else if (play) playLink(play.dataset.play || play.dataset.queue, !play.dataset.play, play);
 });
 
 // ---- composing ---------------------------------------------------------------------
@@ -467,6 +791,7 @@ function autosize() {
 }
 text.addEventListener("input", () => {
   autosize();
+  updateMention();
   sendBtn.disabled = !text.value.trim();
   if (me && text.value.trim() && Date.now() - lastTyping > TYPING_EVERY) {
     lastTyping = Date.now();
@@ -474,21 +799,132 @@ text.addEventListener("input", () => {
   }
 });
 text.addEventListener("keydown", (e) => {
+  if (mention && !e.isComposing) {             // the @ list is open: arrows pick, Enter or Tab takes
+    const n = mention.matches.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      mention.index = (mention.index + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+      drawMention();
+      return;
+    }
+    if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") { e.preventDefault(); pickMention(mention.matches[mention.index]); return; }
+    if (e.key === "Escape") { e.preventDefault(); closeMention(); return; }
+  }
+  if (e.key === "Escape" && replyTo != null) { e.preventDefault(); cancelReply(); return; }
   // Enter sends; Shift+Enter is a new line. (While an IME is composing, Enter is its own.)
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); }
 });
+text.addEventListener("click", updateMention);
+text.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== text) closeMention(); }, 150));
 $("#compose").addEventListener("submit", (e) => {
   e.preventDefault();
   const value = text.value.trim().slice(0, MAX_TEXT);
   if (!value) return;
   if (!me) { openWho(); return; }
+  const extra = {};
+  if (replyTo != null && msgs.some((m) => m.id === replyTo)) extra.reply = replyTo;
+  const at = mentionsIn(value);
+  if (Object.keys(at).length) extra.at = at;
   text.value = "";
   autosize();
   sendBtn.disabled = true;
   lastTyping = 0;
-  send(value);
+  cancelReply();
+  closeMention();
+  picked.clear();
+  send(value, undefined, extra);
   text.focus();
 });
+
+// Replying: the message answered shows above the box until it's sent.
+let replyTo = null;          // its id
+function startReply(id) {
+  const m = msgs.find((x) => x.id === id);
+  if (!m) return;
+  if (!me) { openWho(); return; }
+  const nearBottom = atBottom();
+  replyTo = id;
+  const bar = $("#replying");
+  bar.style.setProperty("--c", m.uid === uid ? "var(--me)" : critterOf(m.critter).color);
+  $("#replying-name").textContent = m.uid === uid ? "yourself" : m.name;
+  $("#replying-snip").textContent = m.text;
+  bar.hidden = false;
+  if (nearBottom) log.scrollTop = log.scrollHeight;
+  text.focus();
+}
+function cancelReply() {
+  replyTo = null;
+  $("#replying").hidden = true;
+}
+$("#replying-x").addEventListener("click", () => { cancelReply(); text.focus(); });
+
+// @mentions: typing @ lists the people in the chat (who's here, and who has
+// said something); picking one puts "@Name " in the text. The message carries
+// {uid: name} of everyone named, so it lights up on their phone.
+const mentionBox = $("#mention");
+const picked = new Map();    // uid -> name picked from the list for this message
+let mention = null;          // the open list: {start, end, matches, index}
+function people() {
+  const byUid = new Map();
+  for (const m of msgs) if (m.uid !== uid && m.uid !== "tv") byUid.set(m.uid, { uid: m.uid, name: m.name, critter: m.critter });
+  for (const p of here) if (p && p.uid && p.uid !== uid && p.uid !== "tv") byUid.set(p.uid, p);
+  return [...byUid.values()].filter((p) => p.name);
+}
+function updateMention() {
+  const pos = text.selectionStart;
+  const found = pos === text.selectionEnd && /(^|\s)@([^\s@]{0,20})$/u.exec(text.value.slice(0, pos));
+  if (!found) { closeMention(); return; }
+  const q = found[2].toLowerCase();
+  const matches = people()
+    .filter((p) => p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, 5);
+  if (!matches.length) { closeMention(); return; }
+  const was = mention && mention.matches[mention.index];
+  const index = Math.max(0, matches.findIndex((p) => was && p.uid === was.uid));
+  mention = { start: pos - found[2].length - 1, end: pos, matches, index };
+  drawMention();
+}
+function drawMention() {
+  mentionBox.replaceChildren(...mention.matches.map((p, i) => {
+    const li = el("li", "mention-item");
+    li.id = "mention-" + i;
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", String(i === mention.index));
+    li.append(face(p.critter), el("span", null, p.name));
+    li.addEventListener("pointerdown", (e) => e.preventDefault());     // keep the keyboard up
+    li.addEventListener("click", () => pickMention(p));
+    return li;
+  }));
+  mentionBox.hidden = false;
+  text.setAttribute("aria-activedescendant", "mention-" + mention.index);
+}
+function closeMention() {
+  if (!mention) return;
+  mention = null;
+  mentionBox.hidden = true;
+  text.removeAttribute("aria-activedescendant");
+}
+function pickMention(p) {
+  const { start, end } = mention;
+  const insert = "@" + p.name + " ";
+  text.value = text.value.slice(0, start) + insert + text.value.slice(end);
+  text.setSelectionRange(start + insert.length, start + insert.length);
+  picked.set(p.uid, p.name);
+  closeMention();
+  autosize();
+  sendBtn.disabled = !text.value.trim();
+  text.focus();
+}
+// who a message names: the people picked from the list, then anyone else
+// whose "@Name" is in it
+function mentionsIn(value) {
+  const at = {}, names = new Set();
+  const has = (name) => new RegExp(atName(name), "iu").test(value);
+  for (const [u, n] of picked) if (has(n)) { at[u] = n; names.add(n.toLowerCase()); }
+  for (const p of people()) if (!names.has(p.name.toLowerCase()) && has(p.name)) at[p.uid] = p.name;
+  return at;
+}
 
 // ---- who's chatting -------------------------------------------------------------------
 const who = $("#who"), whoForm = $("#who-form"), nameInput = $("#name"), grid = $("#critters");
@@ -535,6 +971,8 @@ whoForm.addEventListener("submit", (e) => {
   store("chat.me", me);
   paintMe();
   render();
+  hello();
+  tellRead();
   setTimeout(() => text.focus(), 50);
 });
 $("#me").addEventListener("click", openWho);
@@ -557,9 +995,17 @@ function connectWs() {
     if (!document.hidden) wsTimer = setTimeout(connectWs, Math.min(30000, 2000 * 2 ** wsTries++));
   };
 }
-setInterval(() => { if (!wsOk && !document.hidden) loadHistory(); }, 3000);
+// Without the WebSocket, read the history every 3 seconds. In a tab in the
+// background (the WebSocket is closed there), every 15, for the "(2)" in its title.
+let lastPoll = 0;
+setInterval(() => {
+  if (wsOk || (document.hidden && Date.now() - lastPoll < 15000)) return;
+  lastPoll = Date.now();
+  loadHistory();
+}, 3000);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { if (ws) ws.close(); return; }
+  if (document.hidden) { bye(); if (ws) ws.close(); return; }
+  hello();
   loadHistory();
   connectWs();
 });
@@ -593,4 +1039,5 @@ paintMe();
 loadHistory();
 checkKeeper();
 connectWs();
+hello();
 if (!me) openWho();

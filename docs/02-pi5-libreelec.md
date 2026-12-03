@@ -303,10 +303,13 @@ A little chatroom for everyone in the house, on its own page:
 speech bubble at the top of the web remote. Each person
 picks a name and a critter (cat, fox, frog, panda…), and their messages are
 felt patches in that critter's colour. Hold a message to react (or double-tap
-for a heart), and you see who's typing. The TV keeps the last 100 messages, so
+for a heart, or reply), type `@` to mention someone, and you see who's typing,
+who else has the chat open and who has read the last message. A link in the
+chat gets **Play on TV** and **Queue** buttons, and the remote's chat button
+shows a dot for new messages. The TV keeps the last 100 messages, so
 whoever opens the page later sees the conversation. On the TV, **Options →
-Chat** shows it in a panel on the right; new messages never pop up on the TV
-by themselves. Install and details:
+Chat** shows it in a panel on the right, with **Clear chat** to empty it;
+new messages never pop up on the TV by themselves. Install and details:
 [Chat](../scripts/kodi-addons/README.md#chat).
 
 

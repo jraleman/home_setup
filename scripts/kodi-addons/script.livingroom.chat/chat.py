@@ -3,19 +3,37 @@
 Messages travel as Kodi announcements (JSON-RPC `JSONRPC.NotifyAll`, sender
 "livingroom.chat"), which every WebSocket client and every add-on hears:
 
-    say     {uid, name, critter, text, cid}   a phone or the TV says something
+    say     {uid, name, critter, text, cid, reply?, at?}
+                                              a phone or the TV says something;
+                                              reply: the id of the message it
+                                              answers, at: {uid: name} of the
+                                              people it @mentions
     react   {uid, name, id, emoji}            toggles a reaction on message `id`
     typing  {uid, name, critter}              someone is typing (nothing stores it)
+    here    {uid, name, critter}              a phone has the chat open (and
+                                              says so again every 15 seconds)
+    gone    {uid}                             ... and closed or hid it
+    read    {uid, name, critter, id}          a phone has read up to message `id`
+    clear   {uid}                             empty the chat (the TV panel's
+                                              Clear chat)
 
 The service (service.py) is the only one that stores: it gives each `say` an
 id and the time, keeps the last 100, and answers with
 
-    said    the stored message: {id, ts, uid, cid, name, critter, text, re}
+    said    the stored message: {id, ts, uid, cid, name, critter, text, re,
+            reply?, at?}; reply = {id, uid, name, critter, text} is the message
+            answered, as it was then
     reacted {id, re}                          re = {emoji: {uid: name}}
+    present {people: [{uid, name, critter}]}  who has the chat open now
+    seen    {uid, name, critter, id}          someone read up to message `id`
+    cleared {}                                the chat is empty now
 
-The history is in the Home window property `LivingRoom.Chat` (JSON), where the
-phones read it (XBMC.GetInfoLabels) and the TV panel too, and in `chat.json` in
-the add-on's data folder, for restarts.
+Ids keep counting up after a clear, so a phone's "read up to" stays right.
+The service keeps three Home window properties, where the phones read them
+(XBMC.GetInfoLabels) and the TV panel too: `LivingRoom.Chat` (the messages),
+`LivingRoom.ChatHere` (who's here) and `LivingRoom.ChatSeen` ({uid: {id, name,
+critter}}). Messages and who read what are also in `chat.json` in the add-on's
+data folder, for restarts.
 
 CRITTERS and REACTIONS are the same as in the phone page
 (webinterface.livingroom.chat/app.js): change both together.
@@ -29,9 +47,13 @@ import xbmcgui
 
 SENDER = "livingroom.chat"
 PROP = "LivingRoom.Chat"
+HERE_PROP = "LivingRoom.ChatHere"
+SEEN_PROP = "LivingRoom.ChatSeen"
 KEEP = 100            # messages kept
 MAX_TEXT = 500        # characters in a message
 MAX_NAME = 20         # characters in a name
+QUOTE = 140           # characters of a message kept in a reply to it
+HERE_FOR = 40         # seconds someone stays "here" without saying so again
 TV_UID = "tv"
 
 # id: (Twemoji picture, pastel as Kodi's AARRGGBB)

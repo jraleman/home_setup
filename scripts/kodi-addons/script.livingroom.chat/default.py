@@ -2,8 +2,9 @@
 
 A panel on the right of the screen with the last 100 messages, newest at the
 bottom, that follows the chat live while it's open. OK on a message reacts to
-it; *Say something* types a message from the TV. Back closes it. Nothing else
-opens it: a new message never does (service.py only stores).
+it; *Say something* types a message from the TV; *Clear chat* empties it for
+everyone, after asking. Back closes it. Nothing else opens it: a new message
+never does (service.py only stores).
 """
 import json
 import os
@@ -22,7 +23,7 @@ PATH = ADDON.getAddonInfo("path")
 ART = os.path.join(PATH, "resources", "skins", "default", "media", "art")
 WEB_ADDON = "webinterface.livingroom.chat"
 
-LIST, SAY = 50, 60
+LIST, SAY, CLEAR = 50, 60, 70
 CLOSE = (9, 10, 92, 216, 247, 275)     # parent dir, previous menu, back, …: every kind of Back
 TYPING_FOR = 5                         # seconds "… is typing" stays after the last keypress
 REACTION_NAMES = {r[0]: r[2] for r in REACTIONS}
@@ -36,12 +37,27 @@ def art(code):
     return os.path.join(ART, code + ".png")
 
 
-def tv_text(text):
-    """A message as the TV can show it: no emoji, and no [ ] (Kodi would read
-    [B], [COLOR …] as formatting)."""
-    s = EMOJI.sub("", text).replace("[", "(").replace("]", ")")
-    s = re.sub(r"[ \t]{2,}", " ", s).strip()
-    return s or "[I]sent an emoji[/I]"
+def plain(text):
+    """Text as the TV can show it: no emoji, and no [ ] (Kodi would read [B],
+    [COLOR …] as formatting)."""
+    s = EMOJI.sub("", str(text or "")).replace("[", "(").replace("]", ")")
+    return re.sub(r"[ \t]{2,}", " ", s).strip()
+
+
+def tv_text(m):
+    """A message's text for the panel: @mentions in bold, and a reply starts
+    with what it answers, faded."""
+    s = plain(m.get("text", "")) or "[I]sent an emoji[/I]"
+    for name in sorted(set((m.get("at") or {}).values()), key=len, reverse=True):
+        at = "@" + plain(name)
+        s = re.sub(re.escape(at) + r"(?!\w)", lambda found: "[B]%s[/B]" % found.group(0), s, flags=re.I)
+    q = m.get("reply")
+    if isinstance(q, dict):
+        quote = re.sub(r"\s+", " ", plain(q.get("text"))) or "an emoji"
+        if len(quote) > 70:
+            quote = quote[:69].rstrip() + "…"
+        s = "[COLOR 99141C3A][I]Replying to %s: %s[/I][/COLOR][CR]%s" % (plain(q.get("name")) or "someone", quote, s)
+    return s
 
 
 def when(ts):
@@ -98,7 +114,7 @@ class Live(xbmc.Monitor):
             d = json.loads(data)
         except ValueError:
             return
-        if method in ("Other.said", "Other.reacted"):
+        if method in ("Other.said", "Other.reacted", "Other.cleared"):
             self.panel.refresh(d if method == "Other.said" else None)
         elif method == "Other.typing" and isinstance(d, dict) and d.get("uid") != TV_UID:
             self.panel.typing(d)
@@ -125,9 +141,9 @@ class Panel(xbmcgui.WindowXMLDialog):
         li.setArt({"icon": art(critter)})
         props = {
             "id": str(m.get("id")),
-            "name": m.get("name", "Someone"),
+            "name": plain(m.get("name")) or "Someone",
             "when": when(m.get("ts", 0)),
-            "text": tv_text(m.get("text", "")),
+            "text": tv_text(m),
             "colour": colour,
         }
         reactions = sorted((m.get("re") or {}).items(), key=lambda kv: -len(kv[1]))
@@ -154,6 +170,8 @@ class Panel(xbmcgui.WindowXMLDialog):
         self.setProperty("empty", "" if self.msgs else "true")
         if self.msgs:
             lst.selectItem(len(self.msgs) - 1 if (follow or at_end) else min(old_pos, len(self.msgs) - 1))
+        elif self.getFocusId() == LIST:       # emptied: nothing left to stand on
+            self.setFocusId(SAY)
 
     # ---- typing ----
     def typing(self, d):
@@ -190,6 +208,8 @@ class Panel(xbmcgui.WindowXMLDialog):
             self.react()
         elif control == SAY:
             self.say()
+        elif control == CLEAR:
+            self.clear()
 
     def react(self):
         lst = self.getControl(LIST)
@@ -207,6 +227,18 @@ class Panel(xbmcgui.WindowXMLDialog):
                                          preselect=[r[0] for r in REACTIONS].index(mine) if mine else -1)
         if choice >= 0:
             notify("react", {"uid": TV_UID, "name": tv_name(), "id": m.get("id"), "emoji": REACTIONS[choice][0]})
+
+    def clear(self):
+        if not self.msgs:
+            xbmcgui.Dialog().notification("Chat", "The chat is already empty", art("1f4ac"), 3000, False)
+            return
+        n = len(self.msgs)
+        if xbmcgui.Dialog().yesno(
+                "Clear the chat?",
+                "This deletes %s, here and on every phone. It can't be undone." %
+                ("the only message" if n == 1 else "all %d messages" % n),
+                nolabel="Keep them", yeslabel="Clear chat", defaultbutton=xbmcgui.DLG_YESNO_NO_BTN):
+            notify("clear", {"uid": TV_UID})
 
     def say(self):
         text = xbmcgui.Dialog().input("Say something to the house").strip()

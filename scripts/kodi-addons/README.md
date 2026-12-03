@@ -127,10 +127,37 @@ message: picking another replaces it, picking the same one removes it. Tap a
 reaction under a message to add or remove yours. "*Leo is typing*" shows with
 hopping dots while someone types.
 
+- **Replies:** the tray that opens when you hold a message ends with a reply
+  arrow. The message you answer shows above the box (× drops it), and the
+  reply carries a faded quote of it; tap the quote to jump to the original.
+- **@mentions:** typing `@` lists everyone in the chat (who's here, and who
+  has written); picking one puts `@Name` in the text. A message that mentions
+  you has a gold ring on your phone, with your name lit up.
+- **Play on TV:** under a message with a link (YouTube, TikTok, Twitch… or a
+  video file), a card with **Play on TV** and **Queue**, for anyone. It uses
+  the remote's own link handling (`links.js`, loaded from the remote at
+  `/links.js`), so a link plays exactly as from *Send*. *Queue* adds it after
+  what's playing; with nothing on it plays straight away, and Live TV has no
+  queue, so it says so. Without the remote as Kodi's web interface the cards
+  don't show.
+- **Who's here:** the critters of everyone else who has the chat open, under
+  the title (*Leo and Ana are here*).
+- **Seen by:** tiny critters under the last message, of those who have read
+  it (not who wrote it, and not you). You've read a message when the page is
+  in front and scrolled to the bottom.
+- **Unread:** the tab's title counts new messages from others while it's in
+  the background or scrolled up: *(2) Living room chat*. The remote's chat
+  button gets a dot.
+
+The TV is never one of the people: it doesn't show in *Who's here* or
+*Seen by*.
+
 On the TV, **Options → Chat** opens a panel on the right, over whatever is on.
 The message in focus grows to show all of it and who reacted. **OK** on a
 message reacts (as *Living Room TV*), **Say something** types a message from
-the TV, and **Back** closes it. It follows the chat live while it's open.
+the TV, **Clear chat** empties the chat for everyone (after a Yes/No that
+starts on *Keep them*), and **Back** closes it. Replies start with a faded
+*Replying to Leo: …*, and @mentions are in bold. It follows the chat live while it's open.
 **Nothing opens it by itself:** a new message doesn't open the panel or pop up
 on the TV. Kodi's fonts have no emoji, so the TV leaves them out of the text
 (a message that's only emoji says *sent an emoji*).
@@ -139,10 +166,13 @@ How it works:
 
 | | |
 |---|---|
-| Sending | A Kodi announcement, `JSONRPC.NotifyAll` with sender `livingroom.chat`: `say`, `react` or `typing` |
-| Keeping | The service hears `say` and `react` (`xbmc.Monitor.onNotification`), gives each message an id and the TV's time, keeps the last **100** in `chat.json` in its data folder (so they survive restarts) and in the Home window property `LivingRoom.Chat`, then announces `said` / `reacted` |
-| Live updates | Phones hear `said`, `reacted` and `typing` on Kodi's WebSocket (port 9090), like the remote. Without it, the page reads the history every 3 seconds |
-| History | The page reads `LivingRoom.Chat` with `XBMC.GetInfoLabels` when it opens and after the WebSocket reconnects |
+| Sending | A Kodi announcement, `JSONRPC.NotifyAll` with sender `livingroom.chat`: `say`, `react`, `typing`, `here`, `gone`, `read` or `clear` |
+| Keeping | The service hears them (`xbmc.Monitor.onNotification`), gives each message an id and the TV's time, keeps the last **100** in `chat.json` in its data folder (so they survive restarts) and in the Home window property `LivingRoom.Chat`, then announces `said` / `reacted` / `cleared`. Ids keep counting after a clear |
+| Replies and mentions | `say` can carry `reply` (the id answered) and `at` (`{uid: name}`). The service keeps a copy of the quoted message (140 characters) in the reply, so the quote outlives the original, and keeps only the mentions whose `@Name` is in the text |
+| Who's here | An open, visible page says `here` every 15 seconds and `gone` when it's hidden or closed. The service forgets anyone silent for 40 seconds, keeps the list in `LivingRoom.ChatHere` and announces `present` when it changes |
+| Seen by | A page says `read` with the newest message once it's on screen. The service keeps each person's newest in `LivingRoom.ChatSeen` (and `chat.json`) and announces `seen` |
+| Live updates | Phones hear all of it on Kodi's WebSocket (port 9090), like the remote. Without it, the page reads the history every 3 seconds (every 15 in a background tab, for the unread count in its title) |
+| History | The page reads the three properties with `XBMC.GetInfoLabels` when it opens and after the WebSocket reconnects |
 | Sent twice | Each message carries an id from the phone (`cid`); a retry with the same id isn't stored again. A message with no `said` after 8 seconds says *Not sent. Tap to try again* |
 | Who's who | A random id per browser (`localStorage`), so changing your name or critter keeps your old messages on your side |
 
@@ -181,8 +211,9 @@ kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"'
 (Add `,no_reload` after `force` while something's playing; it then shows
 from the next restart, as for the [side menu](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows).)
 
-**Empty the chat:** switch the Chat add-on off, delete its `chat.json`, and
-switch it on again:
+**Empty the chat:** **Clear chat** in the TV panel. Without the TV at hand,
+switch the Chat add-on off, delete its `chat.json`, and switch it on again
+(ids then start from 1; the phones notice and count unread from there):
 
 ```bash
 set_chat() { curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
@@ -201,7 +232,8 @@ it isn't needed on the TV). Fonts: Baloo 2 for names and headings, Rubik for
 the text (both SIL Open Font License, served from the TV).
 
 > No password, like the remote: anyone on your Wi-Fi can read and write the
-> chat. Never forward port 8080 on the router.
+> chat, and clear it (only the TV panel has the button, but the announcement
+> isn't checked). Never forward port 8080 on the router.
 
 ## Play Link
 
@@ -415,6 +447,7 @@ chosen in *Settings → Services → Control → Web interface*. Install it as i
 | `index.html` | The page: Now playing, Home / Remote / Send, the pop-up keyboard, and its icons (inline SVG) |
 | `app.css` | The look: navy velvet and rust corduroy like the couch, the TV's aurora behind; phone, tablet and computer layouts |
 | `app.js` | Everything it does, through Kodi's JSON-RPC at `/jsonrpc` on the same address, so it needs no settings |
+| `links.js` | Which add-on plays a link, and the platforms it knows; the [chat](#chat) loads it too, for *Play on TV* |
 | `fonts/rubik.woff2`, `fonts/OFL.txt` | The Rubik typeface (Latin), served from the TV so it works offline; SIL Open Font License |
 | `manifest.json`, `icon.png`, `icon-192.png` | *Add to Home Screen* name and icons |
 
@@ -483,7 +516,12 @@ How it works:
   [living room chat](#chat). It only shows when the chat page
   (`webinterface.livingroom.chat`) is on the TV (`Addons.GetAddonDetails`,
   asked once). The chat then shows a back arrow to the remote, because a
-  remote added to the home screen has no back button. On phones (under
+  remote added to the home screen has no back button. A **dot** on the button
+  means new messages from others since you last read the chat on this phone:
+  the chat page keeps the last message read in `localStorage` (`chat.read`,
+  shared because both pages are on the same address), and the remote counts
+  from the chat's history when it opens, when the WebSocket brings a new
+  message, and every 20 seconds without it. On phones (under
   480 px) the header shows only the temperature, not the conditions, to
   leave room for the TV's name.
 - **CC** on the compact now-playing bar (phones and tablets) opens the

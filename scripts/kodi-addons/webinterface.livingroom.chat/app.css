@@ -77,13 +77,34 @@ button { cursor: pointer; }
   background: var(--night-2);
   border-bottom: 1px solid rgb(167 179 209 / .12);
 }
+.title { flex: 1; min-width: 0; }
 h1 {
-  flex: 1;
   margin: 0;
   font: 700 24px/1 "Baloo 2", Rubik, system-ui, sans-serif;
   letter-spacing: -.01em;
   padding-top: 4px;          /* Baloo sits high */
 }
+
+/* who else has the chat open: their critters, overlapping, and their names */
+.here {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--mist);
+}
+.faces { display: inline-flex; flex: none; }
+.faces .patch {
+  width: 22px;
+  height: 22px;
+  outline-offset: -2.5px;
+  outline-width: 1px;
+  box-shadow: 0 0 0 2px var(--night-2);
+}
+.faces .patch + .patch { margin-left: -6px; }
+.here-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* back to the remote, when that's where you came from */
 .back {
@@ -221,6 +242,83 @@ h1 {
   outline: 0;
 }
 
+/* links open in a new tab; @names in bold, yours lit up */
+.bubble .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.bubble .at { font-weight: 700; }
+.bubble .at.me { padding: 0 3px; margin: 0 -1px; border-radius: 6px; background: rgb(20 28 58 / .14); }
+/* a message that mentions you: a gold ring around its patch */
+.msg.for-me .bubble { box-shadow: 0 0 0 2.5px var(--night), 0 0 0 5px #ffe58f, 0 0 22px 2px rgb(255 229 143 / .35); }
+.msg.for-me .bubble.only-emoji { box-shadow: none; }
+.msg.for-me .bubble:focus-visible { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--text); }
+
+/* a reply: what it answers, faded, at the top of the patch */
+.quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  margin: 1px -5px 7px;
+  padding: 5px 10px 6px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(20 28 58 / .1);
+  box-shadow: inset 3px 0 0 rgb(20 28 58 / .4);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+}
+.quote-name { font: 600 13px/1.25 "Baloo 2", Rubik, sans-serif; opacity: .8; }
+.quote-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  opacity: .72;
+  overflow-wrap: anywhere;
+}
+.msg.flash .bubble { animation: flash 1.3s var(--ease); }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--night), 0 0 0 6px var(--text); } 100% { box-shadow: 0 0 0 3px var(--night), 0 0 0 6px transparent; } }
+
+/* a link someone posted: play it on the TV, or add it to the queue */
+.plays { display: flex; flex-direction: column; gap: 6px; width: min(100%, 320px); margin-top: 6px; }
+.play {
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--night-2);
+  box-shadow: inset 0 0 0 1px rgb(167 179 209 / .14);
+}
+.play-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.play-thumb { flex: none; width: 72px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--night-3); }
+.play-info { display: flex; flex-direction: column; min-width: 0; padding-left: 4px; }
+.play-name { font: 600 14px/1.25 "Baloo 2", Rubik, sans-serif; color: var(--brand); }
+.play-url { font-size: 12px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-acts { display: flex; gap: 6px; margin-top: 8px; }
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--night-3);
+  font: 600 14px/1 Rubik, sans-serif;
+  transition: transform .15s var(--ease), opacity .15s;
+}
+.play-btn.go { flex: 1; background: var(--felt), var(--me); color: var(--ink); }
+.play-btn svg { width: 17px; height: 17px; flex: none; }
+.play-btn:active { transform: scale(.95); }
+.play-btn:disabled { opacity: .55; }
+
+/* seen by: tiny critters under the last message */
+.seenby { display: flex; align-items: center; gap: 2px; margin: 2px 6px 0; }
+.seenby .patch { width: 18px; height: 18px; outline-width: 1px; outline-offset: -2px; }
+.seenby .patch img { width: 70%; height: 70%; }
+.seen-more { margin-left: 3px; font-size: 11px; color: var(--mist); }
+
 .msg.sending .bubble { opacity: .6; }
 .msg.failed .bubble { outline-color: #b3263d; cursor: pointer; }
 .oops { margin: 2px 6px 0; font-size: 13px; color: var(--oops); }
@@ -282,6 +380,61 @@ h1 {
 .dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes hop { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: .9; } }
 .typer-name { font-size: 13px; color: var(--mist); }
+
+/* ---- replying, and the @ list, just above the composer ------------------------ */
+.replying {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px calc(10px + var(--safe-r)) 2px calc(16px + var(--safe-l));
+  background: var(--night-2);
+  border-top: 1px solid rgb(167 179 209 / .12);
+}
+.replying:not([hidden]) + .mention, .replying:not([hidden]) ~ .compose, .mention:not([hidden]) ~ .compose { border-top: 0; }
+.replying-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 0 3px 11px;
+  box-shadow: inset 3px 0 0 var(--c);
+}
+.replying-who { font-size: 13px; color: var(--mist); }
+.replying-who b { font: 600 14px/1.2 "Baloo 2", Rubik, sans-serif; color: var(--c); }
+.replying-snip { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.replying-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--mist);
+}
+.replying-x svg { width: 18px; height: 18px; }
+.replying-x:active { background: var(--night-3); }
+
+.mention {
+  list-style: none;
+  margin: 0;
+  padding: 6px calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
+  background: var(--night-2);
+  border-top: 1px solid rgb(167 179 209 / .12);
+}
+.mention-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  font: 600 16px/1.2 "Baloo 2", Rubik, sans-serif;
+  cursor: pointer;
+}
+.mention-item .patch { width: 30px; height: 30px; outline-offset: -3px; }
+.mention-item[aria-selected="true"] { background: var(--night-3); }
 
 /* ---- composer ------------------------------------------------------------ */
 .compose {
@@ -355,6 +508,30 @@ h1 {
 .tray button:hover, .tray button:focus-visible { transform: scale(1.22) translateY(-3px); }
 .tray button:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
 .tray button[aria-checked="true"] { background: rgb(20 28 58 / .12); }
+@media (max-width: 379px) { .tray button { width: 40px; height: 40px; } }
+.tray-sep { align-self: center; width: 1.5px; height: 26px; margin: 0 3px; background: var(--stitch); }
+.tray .tray-reply { color: var(--ink); }
+.tray .tray-reply svg { width: 26px; height: 26px; pointer-events: none; }
+
+/* ---- a short note at the bottom, after Play on TV -------------------------------- */
+.toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(86px + var(--safe-b));
+  max-width: min(90vw, 420px);
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: #fdf6ee;
+  color: var(--ink);
+  font-size: 15px;
+  box-shadow: 0 14px 30px -10px rgb(0 0 0 / .7);
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .25s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- who's chatting -------------------------------------------------------- */
 .who {
