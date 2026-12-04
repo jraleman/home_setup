@@ -69,7 +69,9 @@ Many TV stations stream their newscasts, matches and events live on their
 own YouTube channels. List those channels in `/storage/iptv/youtube-channels.json`
 (start from [`youtube-channels.example.json`](youtube-channels.example.json),
 which has Telemetro, RPC Deportes, TVN, TVN Noticias, TVMax, ECO TV and SERTV,
-plus a **Cartoons** group of 14 show channels, from Bluey to Dexter's Lab)
+plus a **Cartoons** group of 14 show channels, from Bluey to Dexter's Lab,
+and a **Plena** group of 7 Panamanian DJs, each following their newest plena
+mix, for the Music section ([`scripts/radio/`](../radio/README.md)))
 and each becomes a channel in its own group:
 
 - **Live now:** the guide shows "🔴 EN VIVO: …" and the channel plays the

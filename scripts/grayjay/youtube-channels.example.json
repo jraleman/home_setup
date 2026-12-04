@@ -31,6 +31,18 @@
         {"name": "Powerpuff Girls TV", "url": "https://www.youtube.com/@ThePowerpuffGirls", "match": "Classic"},
         {"name": "We Bare Bears TV", "url": "https://www.youtube.com/@WeBareBearsOfficial", "match": "We Bare Bears"}
       ]
+    },
+    {
+      "name": "Plena",
+      "channels": [
+        {"name": "Dj Nova 507", "url": "https://www.youtube.com/@djnovaPa", "match": "plena"},
+        {"name": "DJ Tule", "url": "https://www.youtube.com/@djtuleoficial", "match": "plena"},
+        {"name": "Dj Pritty", "url": "https://www.youtube.com/@DjPritty", "match": "plena"},
+        {"name": "DJ XHEBY", "url": "https://www.youtube.com/@DJXHEBY", "match": "plena"},
+        {"name": "Dj Chelino", "url": "https://www.youtube.com/@djchelino", "match": "plena"},
+        {"name": "DJ Andrisito", "url": "https://www.youtube.com/@Djandrisito", "match": "plena"},
+        {"name": "DJ Edwin PTY", "url": "https://www.youtube.com/@djedwinpty", "match": "plena"}
+      ]
     }
   ]
 }

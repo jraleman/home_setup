@@ -1,6 +1,6 @@
 # 03 · Media sources
 
-Kodi on the Pi 5 pulls from five places:
+Kodi on the Pi 5 pulls from six places:
 
 | Source | Best for | Section |
 |---|---|---|
@@ -9,6 +9,7 @@ Kodi on the Pi 5 pulls from five places:
 | **Streaming add-ons** | Legitimate online services (YouTube, etc.) | [C](#c-streaming-add-ons) |
 | **Live TV** (IPTV Simple Client) | TV channels from an M3U playlist, with a TV guide | [D](#d-live-tv-with-iptv-simple-client) |
 | **Free movies** (Internet Archive, Pluto TV) | About 430 free movies in the Movies library: public-domain classics (no ads) and Pluto TV's on-demand movies (with ads) | [E](#e-free-movies-internet-archive-pluto-tv) |
+| **Free radio** (internet radio, YouTube mixes) | The Music section: radio stations by genre, and Panamanian plena mixes | [F](#f-music-free-radio-by-genre) |
 
 You can use all of them at once. Pick one *primary* way to browse your own
 library, either Kodi's library (A) or Jellyfin (B). Otherwise you'll have two
@@ -659,3 +660,27 @@ commands are in [`scripts/free-movies/`](../scripts/free-movies/README.md).
 ---
 
 ← [02 · LibreELEC](02-pi5-libreelec.md) · Next: [04 · RetroPlayer and controllers →](04-retroplay-controllers.md)
+
+## F. Music: free radio by genre
+
+The **Music** item of the side menu has a row per genre, each a set of free
+internet radio stations, checked daily:
+
+| Row | Stations (examples) |
+|---|---|
+| Chill & Vibes | SomaFM Groove Salad, Lofi 24/7, Smooth Chill |
+| EDM | Intense Radio, Dance Wave!, Los 40 Dance |
+| IDM | SomaFM cliqhop idm, Boards of Canada 24/7, Sprawl FM Code |
+| Jazz (Bebop) | KJazz Bebop Channel, Ella Radio Bebop, Radio Caprice Hard Bop |
+| Prog Rock | Radio Caprice Progressive Rock, Progressive Rock AZUSA |
+| Punk & Hardcore | Radio Caprice Punk & Post-Hardcore, Big R 80s Punk Rock |
+| Latino | Radio Panamericana, Olímpica Stereo Medellín, Loca FM Urban |
+| Panamá Radio | NSR Live, Wakala Radio, Original Stereo 90.7 |
+| Plena mixes | Panamanian DJs' newest plena mix on YouTube (Dj Nova 507, DJ Tule…) |
+
+The stations are Kodi **radio channels** from a third IPTV Simple Client
+playlist, so they're also under Kodi's *Radio*, one group per genre, and
+the song playing shows on screen and on the web remote. A small script on
+the Pi checks every station daily and drops the ones that stop playing.
+Setup, the full list and how to change it:
+[`scripts/radio/`](../scripts/radio/README.md).

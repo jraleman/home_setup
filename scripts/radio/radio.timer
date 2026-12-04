@@ -1,0 +1,12 @@
+[Unit]
+Description=Check the radio stations and rebuild their playlist daily
+
+[Timer]
+# Daily, plus 5 minutes after boot if a run was missed while the Pi was off.
+OnCalendar=*-*-* 04:45
+Persistent=true
+OnBootSec=5min
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

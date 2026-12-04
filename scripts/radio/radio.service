@@ -1,0 +1,9 @@
+[Unit]
+Description=Build the radio stations playlist (Music) for IPTV Simple Client
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I /storage/iptv/build-radio.py --stations /storage/iptv/radio-stations.json --logos /storage/iptv/radio-logos --out /storage/iptv/radio.m3u

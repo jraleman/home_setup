@@ -1,0 +1,84 @@
+{
+  "groups": [
+    {
+      "name": "Chill & Vibes",
+      "stations": [
+        {"name": "SomaFM Groove Salad", "uuid": "960cf833-0601-11e8-ae97-52543be04c81"},
+        {"name": "Lofi 24/7", "uuid": "4260f1f5-d5b3-44d5-9666-355da4da0b21"},
+        {"name": "Smooth Chill", "uuid": "478fd7f4-dc36-11e9-a8ba-52543be04c81"},
+        {"name": "Ambient Modern", "uuid": "961aeb3b-0601-11e8-ae97-52543be04c81"},
+        {"name": "Sensual Lounge Radio", "uuid": "75db29d2-9abd-4b2b-b16c-a8decd86a587"}
+      ]
+    },
+    {
+      "name": "EDM",
+      "stations": [
+        {"name": "Intense Radio", "uuid": "af6f51b1-0ca9-11ea-a87e-52543be04c81"},
+        {"name": "Dance Wave!", "uuid": "962cc6df-0601-11e8-ae97-52543be04c81"},
+        {"name": "Los 40 Dance", "uuid": "777d14b2-f344-11e9-a96c-52543be04c81"},
+        {"name": "ElectroDanceWorld", "uuid": "77330159-8780-443b-b4dd-bcb519b49011"},
+        {"name": "UK Bass Radio", "uuid": "29dc48c6-adf5-49bf-a9d7-dfde3e9cfc6d"}
+      ]
+    },
+    {
+      "name": "IDM",
+      "stations": [
+        {"name": "SomaFM cliqhop idm", "uuid": "3cbbd896-6419-11e9-a622-52543be04c81"},
+        {"name": "Boards of Canada 24/7", "uuid": "6770c2a3-ec7c-4edd-aee1-f64499b8c08c"},
+        {"name": "Sprawl FM Code", "uuid": "28ac25af-9977-4972-b30c-2b66a145edaf"},
+        {"name": "dinamo.fm smog", "uuid": "ce11fd33-2cbf-11e8-91bf-52543be04c81"},
+        {"name": "16Bit.FM I.D.E.A.", "uuid": "bf8616aa-c0bc-4595-8801-09d3564773cc"}
+      ]
+    },
+    {
+      "name": "Jazz (Bebop)",
+      "stations": [
+        {"name": "KJazz Bebop Channel", "uuid": "de92b7cc-45ef-4437-8c56-4b9558cab937"},
+        {"name": "Ella Radio Bebop", "uuid": "208a791c-fb5c-407e-96bf-c25a2181136e"},
+        {"name": "Radio Caprice Hard Bop", "uuid": "896a7b65-55fa-406b-8aa3-e92a149c5581"},
+        {"name": "181.FM BeBop Jazz", "uuid": "9628b2a0-0601-11e8-ae97-52543be04c81"},
+        {"name": "Jazz24", "uuid": "1d730b8a-49e2-403d-870c-07b1e27be7fd"}
+      ]
+    },
+    {
+      "name": "Prog Rock",
+      "stations": [
+        {"name": "Radio Caprice Progressive Rock", "uuid": "42faff49-ef4a-11e9-a96c-52543be04c81"},
+        {"name": "Progressive Rock AZUSA", "uuid": "a386f2af-2025-4405-b8f0-fe5350ef5498"},
+        {"name": "The Prog Rock Machine", "uuid": "3af3be8d-da3e-4051-a604-d5958f410732"},
+        {"name": "Exclusively Genesis", "uuid": "e91f0c88-ab95-4278-9b8a-71ea66f8755e"},
+        {"name": "Exclusively Pink Floyd", "uuid": "babc5512-1063-452e-92ce-36aaa9d44da4"}
+      ]
+    },
+    {
+      "name": "Punk & Hardcore",
+      "stations": [
+        {"name": "Radio Caprice Punk & Post-Hardcore", "uuid": "97d05857-6444-42b8-bbbf-e153c9702fe8"},
+        {"name": "Big R 80s Punk Rock", "uuid": "e4fc3a81-354d-420c-b204-affc7e307891"},
+        {"name": "Rock The World Punk Rock", "uuid": "6014fd73-f56c-43e3-9c7b-43ef280f278f"},
+        {"name": "Punk Rock Demonstration", "uuid": "05412426-3d22-4e8e-bee0-92b71dac20ff"}
+      ]
+    },
+    {
+      "name": "Latino",
+      "stations": [
+        {"name": "Radio Panamericana", "uuid": "ecff50d1-ed5d-4845-b1ff-3ec2e8c1ef43"},
+        {"name": "Olímpica Stereo Medellín", "uuid": "cd4f771b-04b6-41ed-ba97-74d23d9f6e59"},
+        {"name": "Latina Reggaeton", "uuid": "9617b9cb-0601-11e8-ae97-52543be04c81"},
+        {"name": "Loca FM Urban", "uuid": "008d16b7-82ad-4ce8-a794-72beaa2579fa"},
+        {"name": "Cumbia Total", "uuid": "1d4d7e90-fe9b-413a-9dda-f3aa507a848c"},
+        {"name": "Z 92 Miami", "uuid": "1f531ac1-0f4d-444c-bd33-7576a19b820b"}
+      ]
+    },
+    {
+      "name": "Panamá Radio",
+      "stations": [
+        {"name": "NSR Live", "uuid": "1c3f0619-ab03-429c-bc44-6e3e798edf93"},
+        {"name": "Wakala Radio", "uuid": "09709479-ed19-4d0c-b9dd-13ac8f28dc8b"},
+        {"name": "Original Stereo 90.7", "uuid": "23749ae2-31cb-4121-9145-96fe81e66f31"},
+        {"name": "La Mega", "uuid": "6679f26b-3354-4150-8f28-a7a21be51900"},
+        {"name": "TropiQ", "uuid": "963165f8-dc1c-4b6f-bdcd-cd833715b7a3"}
+      ]
+    }
+  ]
+}

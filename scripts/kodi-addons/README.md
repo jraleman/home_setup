@@ -28,7 +28,7 @@ playing while it's an ad.
 | [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
 | [`script.livingroom.message`](script.livingroom.message/) | *(none)* | Shows a message in the middle of the TV until OK is pressed, for the web remote's *Full screen* messages |
 | [`plugin.video.livingroom.link`](plugin.video.livingroom.link/) | *(none)* | Plays links from Instagram, TikTok, Twitch, Kick, X, Facebook, Vimeo, Dailymotion and more (yt-dlp), for the web remote's *Play a link*: see [Play Link](#play-link) |
-| [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games and Movies | One tile that opens the item's full screen: TV guide, All games, All movies |
+| [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games, Movies and Music | One tile that opens the item's full screen: TV guide, All games, All movies, All stations |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
@@ -67,7 +67,7 @@ or over SSH with these paths:
 |---|---|---|
 | Summary | `plugin://plugin.program.summary/` | Banner |
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
-| Browse (Live TV, Games, Movies) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games`, `?screen=movies` | Banner |
+| Browse (Live TV, Games, Movies, Music) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games`, `?screen=movies`, `?screen=radio` | Banner |
 
 To update an add-on, copy its folder again and restart Kodi.
 
@@ -369,7 +369,7 @@ as for the power add-on.
 
 ## Browse Tile
 
-The last row (**Browse**) of Live TV, Games and Movies. OK on those menu
+The last row (**Browse**) of Live TV, Games, Movies and Music. OK on those menu
 items moves into their rows
 ([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)),
 so the screens they used to open get one wide tile each, drawn with Pillow
@@ -380,6 +380,7 @@ in the theme's navy and rust, with the item's menu icon:
 | `?screen=tvguide` | **TV guide** · what's on now and next on *N* channels | The TV guide |
 | `?screen=games` | **All games** · every game in your sources | Kodi's Games screen |
 | `?screen=movies` | **All movies** · *N* movies, A to Z | The movie library, by title |
+| `?screen=radio` | **All stations** · *N* radio stations, by genre | Kodi's Radio screen ([`scripts/radio/`](../radio/README.md)) |
 
 The counts are read from Kodi each time the row loads. Kodi caches images
 by name, so a new count gets a new file in the add-on's data folder and the

@@ -7,10 +7,11 @@ last row called Browse:
     plugin://plugin.program.browsetile/?screen=movies    All movies (the movie library)
     plugin://plugin.program.browsetile/?screen=tvguide   TV guide
     plugin://plugin.program.browsetile/?screen=games     All games (the Games screen)
+    plugin://plugin.program.browsetile/?screen=radio     All stations (Kodi's Radio)
 
 The tile is drawn here for Arctic Fuse 2's Banner style (1760x310), in the
 theme's navy and rust like the Summary tile, with the item's own menu icon
-and a live count (movies, channels). OK on it (?action=open) opens the
+and a live count (movies, channels, stations). OK on it (?action=open) opens the
 screen. Kodi caches images by path, so a new count gets a new file name;
 older ones are deleted.
 
@@ -47,6 +48,7 @@ SCREENS = {
     "movies": ("All movies", "film.png", "ActivateWindow(videos,videodb://movies/titles/,return)"),
     "tvguide": ("TV guide", "tvguide.png", "ActivateWindow(TVGuide)"),
     "games": ("All games", "gamepad.png", "ActivateWindow(games)"),
+    "radio": ("All stations", "radio.png", "ActivateWindow(RadioChannels)"),
 }
 
 
@@ -72,6 +74,9 @@ def subtitle(screen):
     if screen == "tvguide":
         n = rpc_total("PVR.GetChannels", {"channelgroupid": "alltv"})
         return "What's on now and next on {:,} channels".format(n) if n else "What's on now and next"
+    if screen == "radio":
+        n = rpc_total("PVR.GetChannels", {"channelgroupid": "allradio"})
+        return "{:,} radio stations, by genre".format(n) if n else "Radio stations, by genre"
     return "Every game in your sources"
 
 

@@ -1,0 +1,15 @@
+<settings version="2">
+    <setting id="kodi_addon_instance_name">Radio</setting>
+    <setting id="kodi_addon_instance_enabled">true</setting>
+    <setting id="m3uPathType">0</setting>
+    <setting id="m3uPath">/storage/iptv/radio.m3u</setting>
+    <setting id="m3uCache">false</setting>
+    <setting id="startNum">9001</setting>
+    <setting id="m3uRefreshMode">1</setting>
+    <setting id="m3uRefreshIntervalMins">60</setting>
+    <setting id="epgPathType">0</setting>
+    <setting id="epgPath"></setting>
+    <setting id="epgCache">false</setting>
+    <setting id="timeshiftEnabled">false</setting>
+    <setting id="catchupEnabled">false</setting>
+</settings>

@@ -444,10 +444,11 @@ This is the menu used in this setup, top to bottom:
 | 2 | **Live TV** | Channels, Recordings, **Browse** (a *TV guide* tile) |
 | 3 | **Games** | Your game sources ([04](04-retroplay-controllers.md)), **Browse** (an *All games* tile) |
 | 4 | **Movies** | In progress, Top rated, Recently added, Random, **Browse** (an *All movies* tile). About 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) |
+| 5 | **Music** | Free radio by genre: Chill & Vibes, EDM, IDM, Jazz (Bebop), Prog Rock, Punk & Hardcore, Latino, Panamá Radio; then Plena mixes from YouTube and **Browse** (an *All stations* tile) ([03 · F](03-media-sources.md#f-music-free-radio-by-genre)) |
 
 Pressing **OK** on any menu item moves into its rows, like **Right**: no
 item opens a screen of its own. The full screens (the TV guide, the Games
-screen, the whole movie library) are the one tile in each item's last row,
+screen, the whole movie library, all radio stations) are the one tile in each item's last row,
 **Browse** ([below](#ok-moves-into-the-rows)).
 
 There's no Search item: the skin has search built in at the top of the
@@ -484,6 +485,7 @@ theme's navy and rust:
 | Live TV | **TV guide** · what's on now and next on 1,815 channels | The TV guide |
 | Games | **All games** · every game in your sources | Kodi's Games screen |
 | Movies | **All movies** · 428 movies, A to Z | The movie library, by title |
+| Music | **All stations** · 40 radio stations, by genre | Kodi's Radio screen (Music is added by [`scripts/radio/`](../scripts/radio/README.md), not by the snippet below) |
 
 The editor only offers windows and add-ons as actions, so set them in the
 skin's menu file. After installing the Browse Tile add-on
