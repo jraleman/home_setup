@@ -643,7 +643,9 @@ They look like any library movie, with posters, plots and cast, tagged
   (`plugin.video.plutovod`), gets a fresh stream link when you press play,
   because Pluto's links expire. It isn't an official Pluto add-on (Pluto has
   none for Kodi): it talks to Pluto the way Pluto's web app does, so it can
-  break if Pluto changes that.
+  break if Pluto changes that. During Pluto's ad breaks the
+  [Ad Break Badge](../scripts/kodi-addons/README.md#ad-break-badge) puts a
+  yellow **AD** on what's playing.
 - **Daily refresh** (05:15): Pluto's catalogue changes monthly, so a few
   Pluto movies come and go each week. Movies stay while they're available,
   so watched status and resume points survive.

@@ -25,6 +25,7 @@
   --rust-deep: #b0441b;
   --rust-hi: #f3874f;
   --live: #e8414e;
+  --ad: #f5c84c;             /* the AD badge: yellow, not the red of Live (same as the TV's) */
   --plate: #e3e8f0;          /* behind logos that are too dark for navy */
 
   --gutter: 16px;
@@ -179,6 +180,9 @@ input::placeholder { color: #7d8db0; }
 .now-art[data-plate="light"] { background: var(--plate); }
 .now-tv { width: 34px; height: 34px; color: var(--mist); }
 .now-art img:not([hidden]) + .now-tv { display: none; }
+/* during an ad break, on the picture of what's playing */
+.now-ad { position: absolute; z-index: 1; left: 4px; top: 4px; padding: 1px 5px; border-radius: 5px; background: var(--ad); color: #141c3a; font-size: 10px; font-weight: 700; letter-spacing: .06em; line-height: 1.35; box-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+.now.is-full .now-ad { left: 12px; top: 12px; padding: 3px 9px; border-radius: 7px; font-size: 13.5px; }
 .now-info { grid-area: info; min-width: 0; }
 .now-title { font-size: 16px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .now-sub { margin-top: 1px; font-size: 13.5px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

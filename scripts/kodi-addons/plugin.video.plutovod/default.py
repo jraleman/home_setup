@@ -85,6 +85,8 @@ def play(episode):
         item.setProperty("inputstream", "inputstream.adaptive")
         item.setProperty("inputstream.adaptive.stream_headers", "User-Agent=" + urllib.parse.quote(UA))
     log("playing %s" % episode)
+    # for the Ad Break Badge service: this link's playlist has the whole movie, ads included
+    xbmcgui.Window(10000).setProperty("LivingRoom.Ad.Pluto", json.dumps({"url": url, "at": time.time()}))
     xbmcplugin.setResolvedUrl(HANDLE, True, item)
 
 

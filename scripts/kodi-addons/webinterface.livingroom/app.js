@@ -317,6 +317,7 @@ const np = {
   queue: 0, prev: false, // playlist items after/before this one
   vol: { volume: 0, muted: false },
   seeking: false, volDrag: false,
+  ad: false,             // an ad break (from the Ad Break Badge service on the TV)
 };
 
 let pollSeq = 0;
@@ -333,9 +334,25 @@ async function pollNow() {
     rpc("Player.GetProperties", { playerid: p.playerid,
       properties: ["time", "totaltime", "speed", "live", "canseek", "playlistid", "position",
                    "subtitleenabled", "currentsubtitle", "subtitles", "currentaudiostream", "audiostreams"] }),
+    rpc("XBMC.GetInfoLabels", { labels: [AD_INFO] }).catch(() => null),
   ]), true);
   if (!res || seq !== pollSeq) return;
   renderNow(p, res[0].item, res[1]);
+  if (res[2]) setAd(parseAd(res[2][AD_INFO]));
+}
+
+// Ad breaks: the TV's Ad Break Badge service (service.livingroom.ads) keeps
+// this up to date and announces every change (Other.ad, see onNotify).
+const AD_INFO = "Window(Home).Property(LivingRoom.Ad.Info)";
+function parseAd(text) {
+  try { return JSON.parse(text || "null"); } catch { return null; }
+}
+function setAd(info) {
+  const on = !!(info && info.ad) && !!np.player;
+  if (on === np.ad) return;
+  np.ad = on;
+  $("#now-ad").hidden = !on;
+  $("#now").classList.toggle("is-ad", on);
 }
 
 function renderNow(p, item, props) {
@@ -436,6 +453,7 @@ function renderIdle() {
   if (np.key === "idle") return;
   Object.assign(np, { key: "idle", player: null, live: false, tv: false, windowed: false, last: null,
                       epg: null, plot: "", total: 0, speed: 0, queue: 0, prev: false });
+  setAd(null);
   const now = $("#now");
   now.classList.add("is-idle");
   now.classList.remove("is-live", "is-tv");
@@ -1630,6 +1648,8 @@ function connectWs() {
     if (!m || !m.method) return;
     if (m.params && m.params.sender === "livingroom.chat") {
       if (m.method === "Other.said" || m.method === "Other.cleared") soon(checkChat, 300);
+    } else if (m.params && m.params.sender === "livingroom.ads") {
+      if (m.method === "Other.ad") setAd(m.params.data);
     } else onNotify(m.method, (m.params && m.params.data) || {});
   };
   ws.onclose = () => {

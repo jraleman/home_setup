@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Live TV only: if the badge comes on before the ads do, raise this; if it
+     comes on late, lower it. Movies don't need it. -->
+<settings>
+  <category label="Live TV">
+    <setting id="live_delay" type="slider" label="Extra delay for live channels (seconds)" default="0" range="-20,1,40" option="int"/>
+  </category>
+</settings>

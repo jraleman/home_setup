@@ -14,8 +14,10 @@ the **Browse** row on Live TV, Games and Movies
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
 and nothing else, the ninth shows the web remote's *Full screen* messages,
 and the tenth plays its links from Instagram, TikTok, Twitch and the like.
-The last two are the house's [chat](#chat): a page for phones, and the
+The next two are the house's [chat](#chat): a page for phones, and the
 add-on on the TV that keeps the messages and shows them under *Options*.
+The last, the [Ad Break Badge](#ad-break-badge), puts a yellow **AD** on what's
+playing while it's an ad.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -31,13 +33,14 @@ add-on on the TV that keeps the messages and shows them under *Options*.
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
+| [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
 
 ## Install
 
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts service.livingroom.ads plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -56,7 +59,7 @@ adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
 Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary** and
 **Browse Tile** (Program add-ons), **Continue Watching** (Video add-ons) and
-**Emergency Alerts** (Services). Add the rows in
+**Emergency Alerts** and **Ad Break Badge** (Services). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -104,6 +107,60 @@ computer prints what the TV would show right now.
 Panama…) and pops them up every 30 minutes. Switch them off for each
 location: *Settings → Services → Weather → Settings → Locations*, then
 **Notifications** off under each place. The weather itself is unchanged.
+
+## Ad Break Badge
+
+Free streaming TV (Pluto TV, and many of the free channels in Live TV)
+stitches its ads into the stream, so to Kodi a channel or a Pluto movie is
+one long video. `service.livingroom.ads` reads the stream's playlist, which
+does say which parts are ads, and during a break shows a yellow **AD**
+badge on the picture of what's playing:
+
+- on the **Now playing** tile in *Options* (over its round thumbnail),
+- on the **small video window** in the bottom-right corner while you browse,
+- on the **web remote**'s now-playing picture (bar and full player), straight
+  away over the WebSocket.
+
+| What's playing | How the ads are spotted | How close |
+|---|---|---|
+| **Pluto TV movies** (Movies library) | The movie's whole playlist, ads included, is read when it starts; segments that aren't the movie (`/clip/`) are ads | Exact |
+| **Pluto TV channels** | Same rule (`/clip/` or `/live/` is the programme, everything else an ad or a Pluto promo) | A few seconds |
+| **Wurl, Stirr and others** | `#EXT-X-CUE-OUT` … `#EXT-X-CUE-IN` around each break | A few seconds |
+| **Amagi** | Each segment's link says `media_type=C` for the programme | A few seconds |
+| **Anything else** (YouTube, the Internet Archive, channels that don't mark their ads) | Never labelled | — |
+
+**Live channels are an estimate.** The service can't see Kodi's own copy of
+the playlist, so it reads the channel itself every few seconds and works out
+where Kodi is: Kodi's HLS reader starts three segments (about 18 s) behind
+the newest one, then plays at normal speed. If the badge comes on early or
+late on live channels, change *Extra delay for live channels* in the
+add-on's settings (positive: later). A channel whose playlist says nothing
+about ads is left alone after 15 minutes.
+
+**Skin updates.** The badge is two small additions to Arctic Fuse 2's files
+(`Includes_ButtonMenu.xml`, `Custom_1124_Dialog_PIP.xml`), marked
+`<!-- livingroom-ads -->`, with the skin's own copies kept next to them as
+`*.orig-livingroom-ads`. A skin update replaces those files, so the service
+checks at start-up and every hour and adds the badge again (and reloads the
+skin when nothing is playing). If an update changes those parts of the skin
+too much, it leaves them alone and says so in Kodi's log (`[ads]`). To take
+the badge out of the skin, disable the add-on and run:
+
+```bash
+ssh root@192.168.1.3 'kodi-send --action="RunScript(special://home/addons/service.livingroom.ads/skinpatch.py,remove)"'
+```
+
+**For other add-ons** (such as something to show during the breaks): the
+service keeps `Window(Home).Property(LivingRoom.Ad)` (`true` during a break)
+and `LivingRoom.Ad.Info`, JSON with `ad`, `kind` (`movie`/`live`), `source`,
+`left` (seconds left in the break, when known), `next` (seconds to the next
+break, when known), `at` and `exact`, and announces each change as
+`JSONRPC.NotifyAll` (sender `livingroom.ads`, message `ad`). Movies know
+every break in advance; live channels see about 18 s ahead.
+
+On a computer, `python3 adbreaks.py <playlist.m3u8>…` shows how a playlist
+is read (`A` ad, `.` programme, `?` unmarked), and `python3 make-badge.py`
+draws the badge again.
 
 ## Chat
 

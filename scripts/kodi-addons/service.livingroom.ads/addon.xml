@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="service.livingroom.ads" name="Ad Break Badge" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Puts an AD badge on what's playing during ad breaks</summary>
+    <description lang="en_GB">Free streaming TV stitches its ads into the stream. This reads the stream's playlist (Pluto TV movies, and Live TV channels from Pluto TV, Wurl, Amagi and others that mark their breaks) and, during a break, shows a yellow AD badge on the Now playing tile in Options and on the small video window, and on the web remote's picture of what's playing. Movies are exact; live channels are within a few seconds. Channels that don't mark their ads are never labelled.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>
