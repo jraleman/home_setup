@@ -26,7 +26,7 @@ what the TV shows while a radio station plays.
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
-| [`script.livingroom.power`](script.livingroom.power/) | *(none; a small background service)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button. Turning it off, from the web remote or the TV's own remote, stops what's playing and leaves Kodi on Home |
+| [`script.livingroom.power`](script.livingroom.power/) | *(none; a small background service)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button, and presses the TV's own volume keys for its volume buttons. Turning it off, from the web remote or the TV's own remote, stops what's playing and leaves Kodi on Home |
 | [`script.livingroom.message`](script.livingroom.message/) | *(none)* | Shows a message in the middle of the TV until OK is pressed, for the web remote's *Full screen* messages |
 | [`plugin.video.livingroom.link`](plugin.video.livingroom.link/) | *(none)* | Plays links from Instagram, TikTok, Twitch, Kick, X, Facebook, Vimeo, Dailymotion and more (yt-dlp), for the web remote's *Play a link*: see [Play Link](#play-link) |
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games, Movies and Music | One tile that opens the item's full screen: TV guide, All games, All movies, All stations |
@@ -707,6 +707,19 @@ How it works:
   Until the TV answers again (at most 1½ or 3 minutes), the offline banner
   says it's restarting instead of "Can't reach the TV", then a toast says
   it's back.
+- **TV volume:** the web remote's −, mute and + (the player, and on phones
+  the Remote tab) are the TV's own volume keys, over HDMI-CEC, as its remote
+  does. The page sends `JSONRPC.NotifyAll` (sender `livingroom.power`,
+  message `volume`, data `{"key": "up" | "down" | "mute"}`) and the TV Power
+  add-on's background service runs `cec-ctl --to 0 --user-control-pressed
+  ui-cmd=volume-up --user-control-released` (about 150 ms; held, a step every
+  250 ms). The TV (an LG 65NU700BPU, CEC 1.4, never on the network) can't
+  report its level or whether it's muted: CEC 1.4 only reports audio status
+  for a sound system, and LG's webOS network API needs the TV on the
+  network. So there's no number or slider; the TV shows its own volume bar.
+  Kodi's own volume is set back to full, unmuted, each time the TV is turned
+  off, so the TV does all of it. Also: `params: ["volume", "up"]` to the
+  add-on, without the service.
 - **TV power** (the dialog's first choice) turns the TV off if it's on, on
   if it's off; the dialog's title and choice say which. It runs
   the [`script.livingroom.power`](script.livingroom.power/) add-on with
@@ -722,7 +735,11 @@ How it works:
   working.
 - **Turning the TV off leaves Kodi as the TV's own remote does, and then
   some:** nothing playing, no dialogs, Kodi's Home with the side menu on its
-  first item, so the TV comes back on to the top of Home. From the web
+  first item and its rows scrolled back to the top, so the TV comes back on
+  to the weather and events (the Summary row). The scroll uses Arctic Fuse
+  2's own reset, as when you change side-menu items: the Home window property
+  `Widgets.ResetPosition` hides the rows for a moment and they come back at
+  the top (the rows are control 400; Summary is 100601). From the web
   remote, the add-on (`off`) does that before `CECStandby`: Kodi switching
   the TV off itself gets no "TV went off" news over CEC, so on its own it
   played on to a dark screen. From the TV's remote, Kodi's CEC setting *When

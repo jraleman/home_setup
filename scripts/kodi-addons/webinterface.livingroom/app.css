@@ -266,8 +266,7 @@ input::placeholder { color: #7d8db0; }
 .now.is-full .c-only { display: none; }
 .now.is-full .now-volume { gap: 12px; }
 .now.is-full .now-volume .ctl { flex: none; width: 44px; height: 44px; background: none; color: var(--mist); }
-.now.is-full .now-volume .range { display: block; flex: 1; }
-.now.is-full .vol-num { display: block; min-width: 4.2ch; text-align: right; font-size: 13px; color: var(--mist); font-variant-numeric: tabular-nums; }
+.now.is-full .vol-label { display: block; flex: 1; font-size: 13.5px; color: var(--mist); }
 .now.is-full .now-more { display: grid; gap: 14px; }
 
 .pickers { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -492,7 +491,6 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
 /* volume, below the keys (phones; wide screens have it in the player) */
 .keys.vol button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .keys.vol .ic { width: 20px; height: 20px; }
-.keys.vol button[aria-pressed="true"] .ic { color: var(--rust-hi); }
 /* phones: the players (the TV's, and a station on the phone) are on Home only */
 @media (max-width: 1023px) {
   .shell:not([data-tab="home"]) .now:not(.is-sheet),

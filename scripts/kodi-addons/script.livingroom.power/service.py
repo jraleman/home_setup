@@ -1,4 +1,12 @@
-"""When the TV goes off by its own remote, leave Kodi as the web remote does.
+"""The TV's volume keys for the web remote, and, when the TV goes off by its
+own remote, leave Kodi as the web remote does.
+
+Volume: the web remote sends JSONRPC.NotifyAll, sender "livingroom.power",
+message "volume", data {"key": "up" | "down" | "mute"}, and this presses that
+key on the TV over CEC (power.tv_key). A running service answers in ~150 ms,
+quicker than starting a script for every press.
+
+Going off:
 
 Kodi's CEC setting "When the TV is switched off: Stop playback" stops what's
 playing, but Kodi then goes back to whatever screen the video came from (the
@@ -12,11 +20,14 @@ Two ways to notice, both checked with the TV over CEC (cec-ctl):
 Only the change from on to off counts, so music started while the TV is
 already off keeps playing. Each check also refreshes LivingRoom.TVPower.
 """
+import json
 import threading
 
 import xbmc
 
-from power import OFF, ON, go_home, log, remember, tv_state, went_home_lately
+from power import OFF, ON, go_home, log, remember, tv_key, tv_state, went_home_lately
+
+SENDER = "livingroom.power"
 
 POLL = 60
 
@@ -44,8 +55,18 @@ class Watcher(xbmc.Player):
         threading.Timer(1.5, self.check, ["playback stopped"]).start()
 
 
+class Monitor(xbmc.Monitor):
+    def onNotification(self, sender, method, data):
+        if sender != SENDER or not method.endswith("volume"):
+            return
+        try:
+            tv_key(json.loads(data).get("key", ""))
+        except (ValueError, AttributeError):
+            pass
+
+
 if __name__ == "__main__":
-    monitor = xbmc.Monitor()
+    monitor = Monitor()
     watcher = Watcher()
     log("watching for the TV going off")
     while not monitor.abortRequested():

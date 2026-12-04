@@ -129,12 +129,12 @@
           <button type="button" class="ctl x-only" data-act="next" aria-label="Next" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
           <button type="button" class="ctl stop" data-act="stop" aria-label="Stop"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
-        <div class="now-volume" id="volume">
-          <button type="button" class="ctl c-only" data-act="voldown" data-repeat aria-label="Volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
-          <button type="button" class="ctl mute" data-act="mute" id="ctl-mute" aria-label="Mute" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg></button>
-          <input type="range" class="range vol x-only" id="vol" min="0" max="100" step="1" value="0" aria-label="Volume">
-          <span class="vol-num x-only" id="vol-num" aria-hidden="true"></span>
-          <button type="button" class="ctl c-only" data-act="volup" data-repeat aria-label="Volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        <!-- the TV's own volume, over HDMI (the TV Power add-on); it can't say its level -->
+        <div class="now-volume" id="volume" role="group" aria-label="TV volume">
+          <span class="vol-label x-only">TV volume</span>
+          <button type="button" class="ctl" data-act="voldown" data-repeat aria-label="TV volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" class="ctl mute" data-act="mute" id="ctl-mute" aria-label="Mute or unmute the TV"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg></button>
+          <button type="button" class="ctl" data-act="volup" data-repeat aria-label="TV volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
         <div class="now-more x-only" hidden>
           <div class="pickers" id="pickers" hidden>
@@ -179,11 +179,11 @@
           <button type="button" data-window="tvguide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>TV guide</button>
           <button type="button" data-window="tvchannels"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Channels</button>
         </div>
-        <!-- phones: the player is on Home only, so the remote keeps the volume -->
-        <div class="keys vol" id="remote-vol" role="group" aria-label="Volume">
-          <button type="button" data-act="voldown" data-repeat aria-label="Volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
-          <button type="button" data-act="mute" id="rv-mute" aria-label="Mute" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg><span id="rv-num"></span></button>
-          <button type="button" data-act="volup" data-repeat aria-label="Volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        <!-- phones: the player is on Home only, so the remote keeps the (TV's) volume -->
+        <div class="keys vol" id="remote-vol" role="group" aria-label="TV volume">
+          <button type="button" data-act="voldown" data-repeat aria-label="TV volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" data-act="mute" id="rv-mute" aria-label="Mute or unmute the TV"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg>Mute</button>
+          <button type="button" data-act="volup" data-repeat aria-label="TV volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
         <form id="type-form" class="type-box" autocomplete="off">
           <label for="type-text">Type on the TV</label>

@@ -1,8 +1,10 @@
 """What the TV Power script and its background service share.
 
 tv_state()  the TV's power state, asked over CEC
+tv_key()    press one of the TV's own volume keys over CEC (up, down, mute)
 go_home()   what turning the TV off leaves behind: nothing playing, no
-            dialogs, Kodi's Home on its first side-menu item, as a fresh start
+            dialogs, Kodi's Home on its first side-menu item with its rows
+            scrolled to the top (weather and events), as a fresh start
 Cover       the "Good night" screen that hides go_home() while the TV turns off:
             one of SCENES, picked at random (never the same twice in a row)
 """
@@ -23,6 +25,7 @@ STATE = re.compile(r"pwr-state:\s*([a-z-]+)")
 OFF = ("standby", "to-standby")
 ON = ("on", "to-on")
 HOME_MENU = 300                               # Arctic Fuse 2's side menu on Home
+SUMMARY = 100601                              # Home's first row: weather and events
 # the Good night scenes: resources/skins/default/1080i/script-livingroom-power-off-<name>.xml
 SCENES = ["tv", "moon", "lamp"]
 LAST = "LivingRoom.TVPower.Scene"
@@ -49,6 +52,31 @@ def tv_state():
         if m:
             return m.group(1)
     return ""
+
+
+KEYS = {"up": "volume-up", "down": "volume-down", "mute": "mute"}
+_port = []                                    # the HDMI port the TV answered on
+
+
+def tv_key(key):
+    """Press the TV's own volume up, volume down or mute, as its remote does
+    (the TV can't say what its volume is: CEC 1.4 only reports it for sound
+    systems). One cec-ctl call sends the press and the release, ~150 ms."""
+    ui = KEYS.get(key)
+    if not ui:
+        return False
+    for dev in _port or DEVICES:
+        try:
+            out = subprocess.run(["cec-ctl", "-d", dev, "--to", "0", "--user-control-pressed", "ui-cmd=" + ui,
+                                  "--user-control-released"], capture_output=True, text=True, timeout=4).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if "Sequence:" in out:                # sent (the unused port has no address and sends nothing)
+            _port[:] = [dev]
+            log("TV volume " + key)
+            return True
+    log("TV volume %s: no HDMI port took it" % key, xbmc.LOGWARNING)
+    return False
 
 
 def remember(state):
@@ -92,6 +120,10 @@ def go_home(why, cover=False):
     players = rpc("Player.GetActivePlayers") or []
     for p in players:
         rpc("Player.Stop", playerid=p["playerid"])
+    # the TV does the volume (the web remote's buttons are the TV's): Kodi
+    # stays at full, and never left muted
+    rpc("Application.SetMute", mute=False)
+    rpc("Application.SetVolume", volume=100)
     # a stopped video goes back to the screen it came from first: let it
     for _ in range(20):
         if not rpc("Player.GetActivePlayers"):
@@ -104,8 +136,26 @@ def go_home(why, cover=False):
         xbmc.sleep(250)
     xbmc.sleep(300)
     xbmc.executebuiltin("Control.SetFocus(%d,0,absolute)" % HOME_MENU)
+    xbmc.sleep(300)
+    top_of_home()
     log("TV off (%s): stopped %d player(s), back to Home" % (why, len(players)))
     return shown
+
+
+def top_of_home():
+    """Scroll Home's rows back to the top, so the TV comes back on to the
+    weather and events (the Summary row), on its first card."""
+    # Arctic Fuse 2's own reset, as when you change side-menu items: hiding the
+    # rows for a moment brings them back scrolled to the top
+    xbmc.executebuiltin("SetProperty(Widgets.ResetPosition,1,home)")
+    xbmc.sleep(250)
+    xbmc.executebuiltin("ClearProperty(Widgets.ResetPosition,home)")
+    xbmc.sleep(250)
+    # a row keeps its own place: put the Summary back on its first card
+    if xbmc.getInfoLabel("Container(%d).CurrentItem" % SUMMARY) not in ("", "1"):
+        xbmc.executebuiltin("Control.SetFocus(%d,0,absolute)" % SUMMARY)
+        xbmc.sleep(300)
+        xbmc.executebuiltin("Control.SetFocus(%d,0,absolute)" % HOME_MENU)
 
 
 def went_home_lately(seconds=20):

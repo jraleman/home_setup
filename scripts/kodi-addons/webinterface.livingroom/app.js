@@ -368,8 +368,7 @@ const np = {
   epg: null,             // live TV: the programme now and next
   plot: "",
   queue: 0, prev: false, // playlist items after/before this one
-  vol: { volume: 0, muted: false },
-  seeking: false, volDrag: false,
+  seeking: false,
   ad: false,             // an ad break (from the Ad Break Badge service on the TV)
 };
 
@@ -849,12 +848,7 @@ $("#now").addEventListener("click", (ev) => {
 });
 async function transport(act) {
   buzz();
-  if (act === "mute") {
-    const r = await safe(() => rpc("Application.SetMute", { mute: "toggle" }));
-    if (typeof r === "boolean") setVolume({ muted: r });
-    return;
-  }
-  if (act === "volup" || act === "voldown") { volStep(act === "volup" ? 1 : -1); return; }
+  if (act === "mute" || act === "volup" || act === "voldown") { tvVolume(act.replace("vol", "")); return; }
   const p = np.player;
   if (!p) return;
   const id = p.playerid;
@@ -909,57 +903,17 @@ seek.addEventListener("change", async () => {
   soon(pollNow, 400);
 });
 
-// volume
-async function pollVolume() {
-  const r = await safe(() => rpc("Application.GetProperties", { properties: ["volume", "muted"] }), true);
-  if (r) setVolume(r);
+// Volume is the TV's own, over HDMI-CEC: the TV Power add-on's service presses
+// the TV's volume up, down or mute key (Kodi itself stays at full volume). The
+// TV can't say what its volume is, so there's no level here: it shows its own
+// volume bar on screen.
+function tvVolume(key) {
+  return safe(() => rpc("JSONRPC.NotifyAll", { sender: "livingroom.power", message: "volume", data: { key } }));
 }
-function setVolume({ volume, muted }) {
-  if (volume != null) np.vol.volume = Math.round(volume);
-  if (muted != null) np.vol.muted = !!muted;
-  const { volume: v, muted: m } = np.vol;
-  const b = $("#ctl-mute");
-  useIcon(b, m || v === 0 ? "vol-off" : v > 50 ? "vol-hi" : "vol-lo");
-  b.setAttribute("aria-pressed", String(m));
-  b.setAttribute("aria-label", m ? "Unmute" : "Mute");
-  const s = $("#vol");
-  if (!np.volDrag) {
-    s.value = v;
-    s.style.setProperty("--p", v + "%");
-    setText("#vol-num", m ? "Muted" : String(v));
-  }
-  s.setAttribute("aria-valuetext", m ? `Muted, ${v}%` : v + "%");
-  const rv = $("#rv-mute");                     // the remote's volume row (phones)
-  useIcon(rv, m || v === 0 ? "vol-off" : v > 50 ? "vol-hi" : "vol-lo");
-  rv.setAttribute("aria-pressed", String(m));
-  rv.setAttribute("aria-label", m ? `Unmute (volume ${v})` : `Mute (volume ${v})`);
-  setText("#rv-num", m ? "Muted" : String(v));
-}
-async function volStep(dir) {
-  const r = await safe(() => rpc("Application.SetVolume", { volume: dir > 0 ? "increment" : "decrement" }));
-  if (typeof r === "number") { setVolume({ volume: r }); toast(`Volume ${r}`); }
-  soon(pollVolume, 500);
-}
-const vol = $("#vol");
-let volSentAt = 0, volTimer;
-vol.addEventListener("input", () => {
-  np.volDrag = true;
-  vol.style.setProperty("--p", vol.value + "%");
-  setText("#vol-num", vol.value);
-  const send = () => { volSentAt = performance.now(); safe(() => rpc("Application.SetVolume", { volume: +vol.value }), true); };
-  clearTimeout(volTimer);
-  if (performance.now() - volSentAt > 150) send(); else volTimer = setTimeout(send, 150);
-});
-vol.addEventListener("change", async () => {
-  clearTimeout(volTimer);
-  const r = await safe(() => rpc("Application.SetVolume", { volume: +vol.value }));
-  np.volDrag = false;
-  if (typeof r === "number") setVolume({ volume: r });
-});
 
 // Press and hold to repeat (arrows, volume). Fires on touch-down, so it feels
 // like a real remote; Enter or Space on a focused button fires it once.
-function holdRepeat(btn, fire) {
+function holdRepeat(btn, fire, every = 140) {
   let wait, again;
   const stop = () => { clearTimeout(wait); clearInterval(again); btn.classList.remove("is-held"); };
   btn.addEventListener("pointerdown", (e) => {
@@ -967,13 +921,14 @@ function holdRepeat(btn, fire) {
     e.preventDefault();               // no focus ring, no text selection
     stop();
     fire();
-    wait = setTimeout(() => { btn.classList.add("is-held"); again = setInterval(fire, 140); }, 420);
+    wait = setTimeout(() => { btn.classList.add("is-held"); again = setInterval(fire, every); }, 420);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach((t) => btn.addEventListener(t, stop));
   btn.addEventListener("click", (e) => { if (e.detail === 0) fire(); });
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
-$$("#volume [data-repeat], #remote-vol [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
+// held: a step every 250 ms, as each takes the TV ~150 ms
+$$("#volume [data-repeat], #remote-vol [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act), 250));
 $("#rv-mute").addEventListener("click", () => transport("mute"));
 
 // ---- menus: subtitles, audio track, message style ---------------------------------------
@@ -1877,7 +1832,8 @@ $$("#dpad [data-key]").forEach((b) => {
     b.addEventListener("click", () => sendKey("Input.Select"));
   } else holdRepeat(b, () => sendKey(b.dataset.key));
 });
-$$(".keys button").forEach((b) => {
+// (only keys and windows: the volume row has its own, the TV's, see tvVolume)
+$$(".keys button[data-key], .keys button[data-window]").forEach((b) => {
   b.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") e.preventDefault(); });
   b.addEventListener("click", () => {
     if (b.dataset.window) { buzz(); safe(() => rpc("GUI.ActivateWindow", { window: b.dataset.window })); }
@@ -2304,7 +2260,6 @@ function onNotify(method, data) {
     soon(pollNow, 120);
     if (method === "Player.OnStop") setTimeout(() => { moviesAt = 0; loadView(true); }, 4000);   // Continue watching, In progress update ~3 s after
   } else if (method.startsWith("Playlist.")) soon(refreshQueue, 200);
-  else if (method === "Application.OnVolumeChanged") setVolume(data);
   else if (method === "Input.OnInputRequested") openKeyboard(data);
   else if (method === "Input.OnInputFinished") { if (kbd.open) kbd.close(); }
   else if (method === "System.OnQuit" || method === "System.OnRestart" || method === "System.OnSleep") setOffline(true);
@@ -2354,7 +2309,7 @@ function init() {
   readPower();
   askPower();
   setInterval(askPower, 60000);
-  $("#retry").addEventListener("click", () => { pollNow(); pollVolume(); loadView(true); connectWs(); });
+  $("#retry").addEventListener("click", () => { pollNow(); loadView(true); connectWs(); });
   const shared = new URLSearchParams(location.search).get("send");    // ?send=<link>
   if (shared) {
     history.replaceState(null, "", location.pathname + "#send");
@@ -2364,9 +2319,7 @@ function init() {
   applyFull();
   connectWs();
   pollLoop();
-  pollVolume();
   setInterval(tick, 1000);
-  setInterval(() => { if (!document.hidden && !wsOk) pollVolume(); }, 10000);
   setInterval(() => { if (!wsOk) checkChat(); }, 20000);
   let resizeTimer;
   window.addEventListener("resize", () => {
@@ -2376,7 +2329,6 @@ function init() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     pollNow();
-    pollVolume();
     askPower();
     checkChat();
     connectWs();

@@ -9,6 +9,9 @@ Addons.ExecuteAddon {"addonid": "script.livingroom.power", "params": ["toggle"]}
             TV in standby (CECStandby); Kodi keeps running. A "Good night"
             screen covers the TV meanwhile, until it's dark
     status  only look
+    volume up | down | mute
+            press that key on the TV (the service does it quicker: see
+            service.py)
     preview show a Good night screen for 6 seconds, and nothing else; a second
             parameter picks the scene (tv, moon, lamp), else it's random
 
@@ -27,11 +30,14 @@ import time
 import xbmc
 import xbmcgui
 
-from power import OFF, ON, PROP, Cover, go_home, log, remember, tv_state
+from power import OFF, ON, PROP, Cover, go_home, log, remember, tv_key, tv_state
 
 
 def main():
     arg = (sys.argv[1] if len(sys.argv) > 1 else "toggle").strip().lower()
+    if arg == "volume":
+        tv_key(sys.argv[2].strip().lower() if len(sys.argv) > 2 else "")
+        return
     if arg not in ("toggle", "on", "off", "status", "preview"):
         log("unknown argument %r (use toggle, on, off or status)" % arg, xbmc.LOGWARNING)
         return
