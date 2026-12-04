@@ -17,8 +17,9 @@ and the tenth plays its links from Instagram, TikTok, Twitch and the like.
 The next two are the house's [chat](#chat): a page for phones, and the
 add-on on the TV that keeps the messages and shows them under *Options*.
 The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
-playing while it's an ad, and [Visualizer Shuffle](#visualizer-shuffle) picks
-what the TV shows while a radio station plays.
+playing while it's an ad, [Break Time](#break-time) covers those ads with
+trivia, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
+picks what the TV shows while a radio station plays.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -35,6 +36,7 @@ what the TV shows while a radio station plays.
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
+| [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with trivia, kid-safe memes and "on this day": see [Break Time](#break-time) |
 | [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
 
 ## Install
@@ -42,7 +44,7 @@ what the TV shows while a radio station plays.
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts service.livingroom.ads service.livingroom.viz plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts service.livingroom.ads service.livingroom.breaks service.livingroom.viz plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -61,8 +63,8 @@ adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
 Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary** and
 **Browse Tile** (Program add-ons), **Continue Watching** (Video add-ons) and
-**Emergency Alerts**, **Ad Break Badge** and **Visualizer Shuffle**
-(Services). Add the rows in
+**Emergency Alerts**, **Ad Break Badge**, **Break Time** and
+**Visualizer Shuffle** (Services). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -164,6 +166,79 @@ every break in advance; live channels see about 18 s ahead.
 On a computer, `python3 adbreaks.py <playlist.m3u8>…` shows how a playlist
 is read (`A` ad, `.` programme, `?` unmarked), and `python3 make-badge.py`
 draws the badge again.
+
+## Break Time
+
+`service.livingroom.breaks` uses the Ad Break Badge's
+`LivingRoom.Ad.Info` (so it needs that add-on). While a break is on and the
+video is full screen, it mutes Kodi's sound (not the TV's) and covers the
+picture with cards for the family, then goes away and unmutes when the show
+comes back:
+
+```
+ Break time                                         ┌──────────────┐
+ The ads are on mute. The show comes back by itself.│ Back in 1:42 │
+                                                    └──────────────┘
+                      TRIVIA  ·  ANIMALS
+        Which class of animals are newts members of?
+
+     ┌─────────────────────────┐   ┌─────────────────────────┐
+     │ (A) Fish                │   │ (B) Amphibian           │
+     └─────────────────────────┘   └─────────────────────────┘
+     ┌─────────────────────────┐   ┌─────────────────────────┐
+     │ (C) Reptiles            │   │ (D) Mammals             │
+     └─────────────────────────┘   └─────────────────────────┘
+                                                    Answer in 9
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        OK shows the answer · Back: to the show · Up/Down: change channel
+```
+
+| Card | From | Kept fresh |
+|---|---|---|
+| **Trivia** | [Open Trivia DB](https://opentdb.com): easy questions from General knowledge, Films, Music, Video games, Science & nature, Geography, Animals and Cartoons. The answer turns green after 16 s, or at the very end of the break | Weekly; a question isn't asked again until all of them have been |
+| **Memes** | The family's gallery (`https://www.jraleman.com/memes/`, the *Meme gallery* setting). **Only the memes listed in [`memes-allowed.json`](service.livingroom.breaks/memes-allowed.json) show** | The list of pictures daily, and 12 new pictures a day (80 kept on the Pi) |
+| **On this day** | Wikipedia's selected events for today, with the article's picture | Daily |
+
+They take turns (trivia, meme, on this day, meme…), fitted to the time left
+in the break when it's known. When nothing has been fetched yet (no
+network), the cards are little stretch-and-breathe breaks instead.
+
+**Kids watch, so the content is filtered.** The gallery has adult memes,
+and only some are named `NSFW_`, so it works from an allowlist instead.
+On 2026-12-04, all 436 memes were looked at: 188 are kid-safe and allowed,
+and the other 248 were left out (adult, crude, scary, political or
+religious). A meme added to the gallery later doesn't show until its hash
+is added to `allowed` (Kodi's log says how many are waiting:
+`[breaks] memes: N new in the gallery`). On the TV, **Menu** (long OK) on a
+meme hides it on that TV for good. Trivia questions and "on this day"
+events that mention war, killing, crime, disasters, drugs, alcohol and the
+like are dropped ([`cards.py`](service.livingroom.breaks/cards.py),
+`NOT_FOR_KIDS`). Wikipedia's selected events lean heavily that way, so
+most days only about half of them show.
+
+The remote while it's up: **OK** or **Right** next card (on a question,
+the answer first), **Back** back to the show for the rest of that break,
+**Up/Down**, channel and number keys, **Stop**, **Pause** and **Info**
+close it and do their usual job.
+
+Settings (*Services → Break Time → Configure*): Live TV and/or movies, mute
+or not, leave breaks shorter than 15 s alone, and each kind of card on or
+off.
+
+To try it without waiting for an ad (sound is never muted in a preview):
+
+```bash
+ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,preview,40)"'          # a 40 s break
+ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,preview,30,meme)"'     # one kind: trivia, history, meme, pause
+ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,refresh)"'             # fetch all the cards again
+```
+
+On a computer, `python3 cards.py trivia|history|memes` fetches into
+`./cards-test` and prints a few cards, and `python3 make-art.py` draws the
+textures and icon again. Live TV breaks are only as well timed as the Ad
+Break Badge's estimate (a few seconds); if the cover comes up late or early
+on live channels, adjust that add-on's *Extra delay*.
 
 ## Visualizer Shuffle
 

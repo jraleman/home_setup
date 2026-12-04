@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Break Time (overlay.py): covers the whole picture during an ad break.
+     One card at a time, from Window.Property(card): trivia, history, meme or pause.
+     Fonts are Arctic Fuse 2's. -->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="350">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="250">WindowClose</animation>
+  <controls>
+    <!-- takes the remote's keys (overlay.py handles them) -->
+    <control type="button" id="9000">
+      <left>-10</left><top>-10</top><width>1</width><height>1</height>
+      <texturefocus/><texturenofocus/>
+    </control>
+
+    <!-- night sky, two soft glows -->
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="FF121A38">white.png</texture>
+    </control>
+    <control type="image">
+      <left>-420</left><top>-520</top><width>1400</width><height>1400</height>
+      <texture colordiffuse="40FF8FB1">glow.png</texture>
+    </control>
+    <control type="image">
+      <left>1000</left><top>300</top><width>1500</width><height>1500</height>
+      <texture colordiffuse="383FA9F5">glow.png</texture>
+    </control>
+
+    <!-- header -->
+    <control type="label">
+      <left>90</left><top>46</top><width>900</width><height>56</height>
+      <font>font_head_bold</font>
+      <textcolor>FFF3F5FB</textcolor>
+      <label>Break time</label>
+    </control>
+    <control type="label">
+      <left>90</left><top>98</top><width>900</width><height>34</height>
+      <font>font_tiny</font>
+      <textcolor>FFA7B3D1</textcolor>
+      <label>The ads are on mute. The show comes back by itself.</label>
+    </control>
+    <!-- left of where Kodi puts its mute icon -->
+    <control type="group">
+      <left>1390</left><top>52</top>
+      <control type="image">
+        <left>0</left><top>0</top><width>330</width><height>72</height>
+        <texture border="36" colordiffuse="FFFFD54F">pill.png</texture>
+      </control>
+      <control type="label">
+        <left>0</left><top>0</top><width>330</width><height>72</height>
+        <font>font_main_bold</font>
+        <textcolor>FF121A38</textcolor>
+        <align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(chip)]</label>
+      </control>
+    </control>
+
+    <!-- ===================== trivia ===================== -->
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(card),trivia)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="slide" start="0,40" end="0,0" time="380" tween="cubic" easing="out">Visible</animation>
+      <control type="label">
+        <left>160</left><top>170</top><width>1600</width><height>40</height>
+        <font>font_tiny_bold</font>
+        <textcolor>FFFFC6A0</textcolor>
+        <align>center</align>
+        <label>$INFO[Window.Property(cat),TRIVIA  ·  ]</label>
+      </control>
+      <control type="textbox">
+        <left>160</left><top>220</top><width>1600</width><height>260</height>
+        <visible>String.IsEqual(Window.Property(qbig),true)</visible>
+        <font>font_title_main</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(q)]</label>
+      </control>
+      <control type="textbox">
+        <left>160</left><top>220</top><width>1600</width><height>260</height>
+        <visible>!String.IsEqual(Window.Property(qbig),true)</visible>
+        <font>font_huge_bold</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(q)]</label>
+      </control>
+
+      <!-- four answers, two by two -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(n),4)</visible>
+        <control type="group">
+          <left>160</left><top>520</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c1)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l1))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l1)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a1)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l1))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a1)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>980</left><top>520</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c2)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l2))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l2)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a2)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l2))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a2)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>160</left><top>700</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c3)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l3))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l3)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a3)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l3))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a3)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>980</left><top>700</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c4)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l4))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l4)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a4)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l4))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a4)]</label>
+          </control>
+        </control>
+      </control>
+      <!-- true or false -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(n),2)</visible>
+        <control type="group">
+          <left>160</left><top>590</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c1)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l1))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l1)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a1)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l1))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a1)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>980</left><top>590</top>
+          <control type="image">
+            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <texture border="40" colordiffuse="$INFO[Window.Property(c2)]">card.png</texture>
+          </control>
+          <control type="group">
+            <visible>!String.IsEmpty(Window.Property(l2))</visible>
+            <control type="image">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <texture colordiffuse="2EFFFFFF">circle.png</texture>
+            </control>
+            <control type="label">
+              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <font>font_main_bold</font>
+              <textcolor>FFF3F5FB</textcolor>
+              <align>center</align><aligny>center</aligny>
+              <label>$INFO[Window.Property(l2)]</label>
+            </control>
+            <control type="label">
+              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <font>font_head_bold</font>
+              <aligny>center</aligny>
+              <wrapmultiline>true</wrapmultiline>
+              <label>$INFO[Window.Property(a2)]</label>
+            </control>
+          </control>
+          <control type="label">
+            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <visible>String.IsEmpty(Window.Property(l2))</visible>
+            <font>font_title_main</font>
+            <align>center</align><aligny>center</aligny>
+            <label>$INFO[Window.Property(a2)]</label>
+          </control>
+        </control>
+      </control>
+
+      <!-- time to answer -->
+      <control type="group">
+        <visible>!String.IsEqual(Window.Property(reveal),true)</visible>
+        <control type="label">
+          <left>160</left><top>880</top><width>1600</width><height>34</height>
+          <font>font_tiny_bold</font>
+          <textcolor>FFA7B3D1</textcolor>
+          <align>right</align>
+          <label>$INFO[Window.Property(timer)]</label>
+        </control>
+        <control type="image">
+          <left>160</left><top>924</top><width>1600</width><height>14</height>
+          <texture border="7" colordiffuse="22FFFFFF">bar.png</texture>
+        </control>
+        <control type="image" id="300">
+          <left>160</left><top>924</top><width>1600</width><height>14</height>
+          <texture border="7" colordiffuse="FFFFD54F">bar.png</texture>
+        </control>
+      </control>
+      <control type="label">
+        <left>160</left><top>890</top><width>1600</width><height>50</height>
+        <visible>String.IsEqual(Window.Property(reveal),true)</visible>
+        <animation effect="zoom" start="80" end="100" center="auto" time="300" tween="back" easing="out">Visible</animation>
+        <font>font_head_bold</font>
+        <textcolor>FF7EE0A0</textcolor>
+        <align>center</align>
+        <label>That's the answer!</label>
+      </control>
+    </control>
+
+    <!-- ===================== on this day ===================== -->
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(card),history)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="slide" start="0,40" end="0,0" time="380" tween="cubic" easing="out">Visible</animation>
+      <!-- with a picture: picture left, words right -->
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(img))</visible>
+        <control type="image">
+          <left>110</left><top>180</top><width>780</width><height>720</height>
+          <aspectratio aligny="center">keep</aspectratio>
+          <texture background="true">$INFO[Window.Property(img)]</texture>
+        </control>
+        <control type="label">
+          <left>110</left><top>916</top><width>780</width><height>34</height>
+          <font>font_tiny</font>
+          <textcolor>FFA7B3D1</textcolor>
+          <align>center</align>
+          <label>$INFO[Window.Property(ititle)]</label>
+        </control>
+        <control type="label">
+          <left>960</left><top>200</top><width>860</width><height>40</height>
+          <font>font_tiny_bold</font>
+          <textcolor>FFFFC6A0</textcolor>
+          <label>$INFO[Window.Property(day),ON THIS DAY  ·  ]</label>
+        </control>
+        <control type="label">
+          <left>956</left><top>238</top><width>860</width><height>110</height>
+          <font>font_title_huge</font>
+          <textcolor>FFFFD54F</textcolor>
+          <label>$INFO[Window.Property(year)]</label>
+        </control>
+        <control type="textbox">
+          <left>960</left><top>370</top><width>860</width><height>560</height>
+          <visible>String.IsEqual(Window.Property(tbig),true)</visible>
+          <font>font_huge_bold</font>
+          <textcolor>FFF3F5FB</textcolor>
+          <label>$INFO[Window.Property(text)]</label>
+        </control>
+        <control type="textbox">
+          <left>960</left><top>370</top><width>860</width><height>560</height>
+          <visible>!String.IsEqual(Window.Property(tbig),true)</visible>
+          <font>font_midi</font>
+          <textcolor>FFF3F5FB</textcolor>
+          <label>$INFO[Window.Property(text)]</label>
+        </control>
+      </control>
+      <!-- no picture: centred -->
+      <control type="group">
+        <visible>String.IsEmpty(Window.Property(img))</visible>
+        <control type="label">
+          <left>160</left><top>220</top><width>1600</width><height>40</height>
+          <font>font_tiny_bold</font>
+          <textcolor>FFFFC6A0</textcolor>
+          <align>center</align>
+          <label>$INFO[Window.Property(day),ON THIS DAY  ·  ]</label>
+        </control>
+        <control type="label">
+          <left>160</left><top>270</top><width>1600</width><height>120</height>
+          <font>font_title_huge</font>
+          <textcolor>FFFFD54F</textcolor>
+          <align>center</align>
+          <label>$INFO[Window.Property(year)]</label>
+        </control>
+        <control type="textbox">
+          <left>260</left><top>430</top><width>1400</width><height>460</height>
+          <font>font_huge_bold</font>
+          <textcolor>FFF3F5FB</textcolor>
+          <align>center</align>
+          <label>$INFO[Window.Property(text)]</label>
+        </control>
+      </control>
+    </control>
+
+    <!-- ===================== meme ===================== -->
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(card),meme)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="zoom" start="94" end="100" center="960,560" time="380" tween="cubic" easing="out">Visible</animation>
+      <control type="image">
+        <left>160</left><top>160</top><width>1600</width><height>800</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true">$INFO[Window.Property(img)]</texture>
+      </control>
+    </control>
+
+    <!-- ===================== pause (nothing else to show) ===================== -->
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(card),pause)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="slide" start="0,40" end="0,0" time="380" tween="cubic" easing="out">Visible</animation>
+      <control type="label">
+        <left>160</left><top>300</top><width>1600</width><height>40</height>
+        <font>font_tiny_bold</font>
+        <textcolor>FFFFC6A0</textcolor>
+        <align>center</align>
+        <label>A LITTLE BREAK</label>
+      </control>
+      <control type="label">
+        <left>160</left><top>350</top><width>1600</width><height>110</height>
+        <font>font_title_huge</font>
+        <textcolor>FFFFD54F</textcolor>
+        <align>center</align>
+        <label>$INFO[Window.Property(ptitle)]</label>
+      </control>
+      <control type="textbox">
+        <left>310</left><top>500</top><width>1300</width><height>300</height>
+        <font>font_huge</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <align>center</align>
+        <label>$INFO[Window.Property(ptext)]</label>
+      </control>
+    </control>
+
+    <!-- what the remote does -->
+    <control type="label">
+      <left>90</left><top>996</top><width>1740</width><height>40</height>
+      <font>font_tiny</font>
+      <textcolor>FF8C98B8</textcolor>
+      <align>center</align>
+      <label>$INFO[Window.Property(hint)]</label>
+    </control>
+  </controls>
+</window>

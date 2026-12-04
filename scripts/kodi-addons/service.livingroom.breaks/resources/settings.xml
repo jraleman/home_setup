@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Break Time: when to cover the ads, and with what. -->
+<settings>
+  <category label="Breaks">
+    <setting id="live" type="bool" label="Cover breaks on Live TV channels" default="true"/>
+    <setting id="movies" type="bool" label="Cover breaks in Pluto TV movies" default="true"/>
+    <setting id="mute" type="bool" label="Mute the ads" default="true"/>
+    <setting id="min_break" type="slider" label="Leave breaks shorter than this alone (seconds)" default="15" range="5,5,60" option="int"/>
+  </category>
+  <category label="Cards">
+    <setting id="trivia" type="bool" label="Trivia (easy, family categories)" default="true"/>
+    <setting id="history" type="bool" label="On this day (Wikipedia)" default="true"/>
+    <setting id="meme" type="bool" label="Memes" default="true"/>
+    <setting id="gallery" type="text" label="Meme gallery" default="https://www.jraleman.com/memes/"/>
+  </category>
+</settings>
