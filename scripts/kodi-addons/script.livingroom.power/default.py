@@ -5,47 +5,25 @@ Addons.ExecuteAddon {"addonid": "script.livingroom.power", "params": ["toggle"]}
 
     toggle  what the remote's power button does: off if the TV is on, on if not
     on      wake the TV and switch it to Kodi's input (CECActivateSource)
-    off     put the TV in standby (CECStandby); Kodi keeps running
+    off     stop what's playing, go back to Home (first item), then put the
+            TV in standby (CECStandby); Kodi keeps running
     status  only look
+
+Turning the TV off from here leaves Kodi as the TV's own remote does (see
+service.py): Kodi switching the TV off itself gets no "TV went off" news over
+CEC, so it would otherwise carry on playing to a dark screen.
 
 Each run asks the TV for its power state (cec-ctl, alongside Kodi's own CEC
 connection) and leaves it in the Home window property LivingRoom.TVPower:
 "on", "standby", "to-on", "to-standby", or "" if the TV didn't answer. The web
 remote reads it with XBMC.GetInfoLabels to show whether the TV is on.
 """
-import re
-import subprocess
 import sys
 import time
 
 import xbmc
-import xbmcgui
 
-PROP = "LivingRoom.TVPower"
-DEVICES = ["/dev/cec0", "/dev/cec1"]          # the Pi 5's two HDMI ports
-STATE = re.compile(r"pwr-state:\s*([a-z-]+)")
-
-
-def log(msg, level=xbmc.LOGINFO):
-    xbmc.log("script.livingroom.power: " + msg, level)
-
-
-def tv_state():
-    """The TV's power state as it reports it over CEC, or "" if it didn't."""
-    for dev in DEVICES:
-        try:
-            out = subprocess.run(["cec-ctl", "-d", dev, "--to", "0", "--give-device-power-status"],
-                                 capture_output=True, text=True, timeout=6).stdout
-        except (OSError, subprocess.SubprocessError):
-            continue
-        m = STATE.search(out)
-        if m:
-            return m.group(1)
-    return ""
-
-
-def remember(state):
-    xbmcgui.Window(10000).setProperty(PROP, state)
+from power import OFF, ON, go_home, log, remember, tv_state
 
 
 def main():
@@ -58,13 +36,15 @@ def main():
     if arg == "status":
         return
     if arg == "toggle":
-        if state in ("on", "to-on"):
+        if state in ON:
             arg = "off"
-        elif state in ("standby", "to-standby"):
+        elif state in OFF:
             arg = "on"
     command = {"on": "CECActivateSource", "off": "CECStandby"}.get(arg, "CECToggleState")
     log("%s (TV was %s) -> %s" % (sys.argv[1:] or ["toggle"], state or "not answering", command))
     remember("to-standby" if arg == "off" else "to-on" if arg == "on" else state)
+    if arg == "off":
+        go_home("web remote")
     xbmc.executebuiltin(command)
     # the TV takes a few seconds to switch; then record where it ended up
     for _ in range(6):

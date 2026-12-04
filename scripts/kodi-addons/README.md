@@ -26,7 +26,7 @@ what the TV shows while a radio station plays.
 | [`plugin.video.continuewatching`](plugin.video.continuewatching/) | **Continue watching** (style *Landscape*) | Recently watched channels and unfinished videos, newest first |
 | [`plugin.program.weathertile`](plugin.program.weathertile/) | *(not used on Home now)* | The weather alone, as one banner tile |
 | [`webinterface.livingroom`](webinterface.livingroom/) | *(web interface)* | The phone-first remote at `http://<TV>:8080` |
-| [`script.livingroom.power`](script.livingroom.power/) | *(none)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button |
+| [`script.livingroom.power`](script.livingroom.power/) | *(none; a small background service)* | Turns the TV on or off over HDMI-CEC, for the web remote's power button. Turning it off, from the web remote or the TV's own remote, stops what's playing and leaves Kodi on Home |
 | [`script.livingroom.message`](script.livingroom.message/) | *(none)* | Shows a message in the middle of the TV until OK is pressed, for the web remote's *Full screen* messages |
 | [`plugin.video.livingroom.link`](plugin.video.livingroom.link/) | *(none)* | Plays links from Instagram, TikTok, Twitch, Kick, X, Facebook, Vimeo, Dailymotion and more (yt-dlp), for the web remote's *Play a link*: see [Play Link](#play-link) |
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games, Movies and Music | One tile that opens the item's full screen: TV guide, All games, All movies, All stations |
@@ -719,7 +719,20 @@ How it works:
   the button: orange with a green dot when the TV is on, dim when it's off,
   pulsing while it switches. The page asks for the state once a minute
   (`status`). Kodi keeps running while the TV is off, so the page keeps
-  working; with this setup's CEC settings, turning the TV off stops playback.
+  working.
+- **Turning the TV off leaves Kodi as the TV's own remote does, and then
+  some:** nothing playing, no dialogs, Kodi's Home with the side menu on its
+  first item, so the TV comes back on to the top of Home. From the web
+  remote, the add-on (`off`) does that before `CECStandby`: Kodi switching
+  the TV off itself gets no "TV went off" news over CEC, so on its own it
+  played on to a dark screen. From the TV's remote, Kodi's CEC setting *When
+  the TV is switched off: Stop playback* stops it, but Kodi then returns to
+  the screen the video came from; the add-on's background service
+  (`service.py`) notices (on each stop, and once a minute, it asks the TV
+  over CEC whether it went from on to off) and goes Home the same way. Music
+  started while the TV is already off keeps playing. A phone playing a
+  station itself (*Play on: This phone*) is left alone. The side menu is
+  control 300 of Arctic Fuse 2's Home (`Control.SetFocus(300,0,absolute)`).
   Without the add-on the button says it's missing.
 - **Chat** (the speech bubble in the header) opens the
   [living room chat](#chat). It only shows when the chat page

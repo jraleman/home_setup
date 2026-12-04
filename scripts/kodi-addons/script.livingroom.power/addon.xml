@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.livingroom.power" name="TV Power (CEC)" version="1.1.0" provider-name="home_setup">
+<addon id="script.livingroom.power" name="TV Power (CEC)" version="1.2.0" provider-name="home_setup">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
   <extension point="xbmc.python.script" library="default.py">
     <provides>executable</provides>
   </extension>
+  <extension point="xbmc.service" library="service.py" start="login"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">Turns the TV on or off over HDMI-CEC</summary>
-    <description lang="en_GB">For the Living Room TV web remote's power button. Run it with "toggle" (like the power button on the TV's remote), "on" (wakes the TV and switches it to Kodi), "off" (standby) or "status"; each run leaves the TV's power state in the Home window property LivingRoom.TVPower. Needs CEC enabled in Kodi and on the TV (LG: SimpLink).</description>
+    <description lang="en_GB">For the Living Room TV web remote's power button. Run it with "toggle" (like the power button on the TV's remote), "on" (wakes the TV and switches it to Kodi), "off" (stops what's playing, goes back to Home, then standby) or "status"; each run leaves the TV's power state in the Home window property LivingRoom.TVPower. In the background it also notices the TV going off by its own remote and leaves Kodi the same way: nothing playing, Home on its first item. Needs CEC enabled in Kodi and on the TV (LG: SimpLink).</description>
     <platform>all</platform>
     <license>MIT</license>
   </extension>
