@@ -929,6 +929,11 @@ function setVolume({ volume, muted }) {
     setText("#vol-num", m ? "Muted" : String(v));
   }
   s.setAttribute("aria-valuetext", m ? `Muted, ${v}%` : v + "%");
+  const rv = $("#rv-mute");                     // the remote's volume row (phones)
+  useIcon(rv, m || v === 0 ? "vol-off" : v > 50 ? "vol-hi" : "vol-lo");
+  rv.setAttribute("aria-pressed", String(m));
+  rv.setAttribute("aria-label", m ? `Unmute (volume ${v})` : `Mute (volume ${v})`);
+  setText("#rv-num", m ? "Muted" : String(v));
 }
 async function volStep(dir) {
   const r = await safe(() => rpc("Application.SetVolume", { volume: dir > 0 ? "increment" : "decrement" }));
@@ -968,7 +973,8 @@ function holdRepeat(btn, fire) {
   btn.addEventListener("click", (e) => { if (e.detail === 0) fire(); });
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
-$$("#volume [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
+$$("#volume [data-repeat], #remote-vol [data-repeat]").forEach((b) => holdRepeat(b, () => transport(b.dataset.act)));
+$("#rv-mute").addEventListener("click", () => transport("mute"));
 
 // ---- menus: subtitles, audio track, message style ---------------------------------------
 // One <dialog> for all of them: a sheet from the bottom on phones, a popover by
@@ -2354,7 +2360,7 @@ function init() {
     history.replaceState(null, "", location.pathname + "#send");
     showTab("send");
     sendUrl(shared);
-  } else showTab(location.hash.slice(1));
+  } else showTab(location.hash.slice(1) || (wide.matches ? "home" : "remote"));   // phones open on the remote
   applyFull();
   connectWs();
   pollLoop();

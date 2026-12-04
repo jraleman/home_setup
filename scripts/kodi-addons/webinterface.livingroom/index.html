@@ -82,8 +82,8 @@
     <header class="top">
       <h1 id="tv-name">Living Room TV</h1>
       <nav class="tabs" aria-label="Sections">
-        <button type="button" data-tab="home" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>Home</button>
         <button type="button" data-tab="remote"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-remote"/></svg></span>Remote</button>
+        <button type="button" data-tab="home" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>Home</button>
         <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
@@ -178,6 +178,12 @@
           <button type="button" data-key="Input.Info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Info</button>
           <button type="button" data-window="tvguide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>TV guide</button>
           <button type="button" data-window="tvchannels"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Channels</button>
+        </div>
+        <!-- phones: the player is on Home only, so the remote keeps the volume -->
+        <div class="keys vol" id="remote-vol" role="group" aria-label="Volume">
+          <button type="button" data-act="voldown" data-repeat aria-label="Volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" data-act="mute" id="rv-mute" aria-label="Mute" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg><span id="rv-num"></span></button>
+          <button type="button" data-act="volup" data-repeat aria-label="Volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
         <form id="type-form" class="type-box" autocomplete="off">
           <label for="type-text">Type on the TV</label>
@@ -342,7 +348,7 @@
     </div>
   </dialog>
 
-  <!-- A station playing on this phone (Music, Play on: This phone) -->
+  <!-- A station playing on this phone (Music, Play on: This phone); on phones, shown on Home only -->
   <section class="pocket" id="pocket" aria-label="Playing on this phone" hidden>
     <div class="pocket-art" id="pocket-art"><img id="pocket-img" alt="" hidden></div>
     <div class="pocket-text">

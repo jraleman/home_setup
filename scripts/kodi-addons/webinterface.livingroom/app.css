@@ -453,8 +453,8 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
 @keyframes eq-bounce { 0% { transform: scaleY(.2); } 45% { transform: scaleY(.95); } 100% { transform: scaleY(.45); } }
 .pocket .icon-btn { flex: none; color: var(--text); }
 .pocket .pocket-pp { background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
-.has-pocket .shell { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 90px); }
-.has-pocket .toast { bottom: calc(var(--tabbar-h) + var(--safe-b) + 78px); }
+.has-pocket .shell[data-tab="home"] { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 90px); }
+.has-pocket .shell[data-tab="home"] ~ .toast { bottom: calc(var(--tabbar-h) + var(--safe-b) + 78px); }
 @media (max-width: 359px) { .pocket [data-pocket="prev"] { display: none; } }
 
 /* ---- remote ------------------------------------------------------------ */
@@ -489,6 +489,15 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
 /* Back, Home, Options above the arrows: pills, icon beside the word */
 .keys.nav button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; }
 .keys.nav .ic { width: 20px; height: 20px; }
+/* volume, below the keys (phones; wide screens have it in the player) */
+.keys.vol button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.keys.vol .ic { width: 20px; height: 20px; }
+.keys.vol button[aria-pressed="true"] .ic { color: var(--rust-hi); }
+/* phones: the players (the TV's, and a station on the phone) are on Home only */
+@media (max-width: 1023px) {
+  .shell:not([data-tab="home"]) .now:not(.is-sheet),
+  .shell:not([data-tab="home"]) ~ .pocket { display: none; }
+}
 .type-box { display: grid; gap: 8px; width: min(100%, 520px); }
 .type-box label { font-weight: 600; }
 .kb-hint { display: none; text-align: center; font-size: 13px; }
@@ -675,7 +684,8 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .tabs button { flex: none; }
   .now:not(.is-full) { top: 8px; margin-top: 8px; }
   .now.has-cc:not(.is-full) .ctl.stop { display: none; }   /* room for CC; Stop is in the full player */
-  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad seg" "pad nav" "pad more" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
+  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad seg" "pad nav" "pad more" "pad vol" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
+  .remote .keys.vol { grid-area: vol; }
   .remote .seg { grid-area: seg; }
   .remote .pad { grid-area: pad; }
   .remote .keys.nav { grid-area: nav; }
@@ -687,7 +697,7 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .now.is-sheet > :not(.now-glow) { max-width: none; }
   .toast { bottom: 16px; }
   .pocket { left: calc(var(--rail) + var(--safe-l) + 12px); bottom: calc(var(--safe-b) + 10px); max-width: 520px; }
-  .has-pocket .toast { bottom: 80px; }
+  .has-pocket .shell[data-tab="home"] ~ .toast { bottom: 80px; }
 }
 
 /* ---- wide screens: content on the left, the TV panel on the right ------- */
@@ -701,6 +711,7 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .tabs .pill { width: auto; height: auto; background: none !important; }
   .tabs button[aria-current="page"] { background: var(--velvet-hi); }
   .tabs button[data-tab="remote"] { display: none; }
+  .keys.vol { display: none; }
   main { grid-area: main; min-width: 0; }
   .shell[data-tab="remote"] main { display: block; }
   .tv { grid-area: tv; position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--velvet-hi) transparent; border-radius: 26px; }
@@ -728,8 +739,8 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .home-head { grid-template-columns: auto minmax(0, 440px); align-items: center; justify-content: start; gap: 16px; margin-top: 4px; }
   .views button { flex: none; padding: 0 18px 0 14px; }
   .pocket { left: calc(var(--safe-l) + 24px); right: auto; bottom: 24px; width: min(440px, calc(100vw - 520px)); }
-  .has-pocket .shell { padding-bottom: 110px; }
-  .has-pocket .toast { bottom: 96px; }
+  .has-pocket .shell, .has-pocket .shell[data-tab] { padding-bottom: 110px; }
+  .has-pocket .toast, .has-pocket .shell[data-tab] ~ .toast { bottom: 96px; }
   .send { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; max-width: 1080px; column-gap: 40px; }
   /* the message and the link on the left, what was sent recently beside them */
   .send > .send-box { grid-column: 1; }
