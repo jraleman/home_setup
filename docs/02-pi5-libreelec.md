@@ -129,7 +129,13 @@ The level applies to every settings page, so you only need to set it once.
 *Settings → System → Display*
 
 - **Resolution:** your TV's native resolution (e.g. 3840×2160 or 1920×1080).
+  1920×1080 is fine on a 4K TV too: Kodi draws its menus at 1080p either way,
+  and 4096×2160 only goes up to 30 Hz. This TV runs 1920×1080 at 60 Hz.
 - **Refresh rate:** 60 Hz for the menus (50 Hz in PAL regions if you prefer).
+  At 30 Hz the menus and the music visualizers can't pass 30 frames a second.
+  Over SSH, Kodi won't take this from JSON-RPC: stop Kodi, set
+  `videoscreen.screenmode` (e.g. `0192001080060.00000pstd`) and
+  `videoscreen.resolution` in `guisettings.xml`, and start it again.
 - **Whitelist** (Expert): add the resolutions/refresh rates your TV supports,
   e.g. 23.976, 24, 25, 29.97, 50, 59.94, 60 Hz.
 
@@ -259,9 +265,9 @@ theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/we
 
 | Part | What it does |
 |---|---|
-| **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. During an ad break (Pluto TV movies and channels, and other free channels that mark their ads), a yellow **AD** badge sits on the picture, as on the TV's Now playing tile ([Ad Break Badge](../scripts/kodi-addons/README.md#ad-break-badge)). On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
+| **Now playing** (always on screen) | Channel or video with artwork, play/pause, stop and volume. Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. A radio station shows the song and artist it's playing under its logo, and the two buttons go to the **previous/next station** in its genre; the full player has a **Visualizer** menu for what the TV shows meanwhile (projectM, Shadertoy, Spectrum, Waveform, or *Shuffle*, projectM or Shadertoy on a different look per station; [Visualizer Shuffle](../scripts/kodi-addons/README.md#visualizer-shuffle)). During an ad break (Pluto TV movies and channels, and other free channels that mark their ads), a yellow **AD** badge sits on the picture, as on the TV's Now playing tile ([Ad Break Badge](../scripts/kodi-addons/README.md#ad-break-badge)). On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
 | **TV power and restart** (⏻, top right) | The button shows whether the TV is on: orange with a green dot when it is, dim when it's off. Tap it for a dialog (its × close button is focused, so nothing happens by accident). The first choice is the TV: **Turn off the TV** (stopping what's playing) when it's on, **Turn on the TV** (and over to Kodi) when it's off; over HDMI-CEC, with the small [TV Power add-on](../scripts/kodi-addons/README.md#install). Kodi stays on, so the page keeps working while the TV is off. Below it, **Restart the TV box**: **Kodi** (back in about 20 seconds) or the whole **Raspberry Pi** (about a minute), for when Kodi is stuck or slow, or after changing add-ons or the skin. Whatever is playing stops; the page says it's restarting and reconnects by itself. |
-| **Home** | **Find a channel** searches every channel by name (accents optional: *panama* finds *Panamá*). Below it, Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. Tap a tile and it plays on the TV; the channel that's on is marked *On now*. |
+| **Home** | A switch on top, like the TV's menu: **Live TV**, **Movies** or **Music**; the page remembers the last one. **Live TV**: Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. **Movies**: In progress, Recently added, then a row of posters per genre (Comedy, Drama, Horror, Anime…; 30 each, shuffled daily, and a *See all* tile for the rest). Tap a poster for its details: year, length, rating, genres, the description and whether it has ads (*Pluto TV · with ads* or *Internet Archive · no ads*), then **Play** (or **Resume from…** and *Play from the start*), or **Add to queue** while a video is on. **Music**: the radio genres and Plena mixes ([`scripts/radio/`](../scripts/radio/README.md)). Tap ☆ on a station to put it in **Favourites** at the top (kept on that phone). **Play on: TV / This phone**: on *This phone* a station plays on the phone itself, with a bar at the bottom (previous/next station, pause, stop, and small bars that move with the music) and the lock screen's controls; Plena mixes still play on the TV. Switching moves what's playing: the station goes from the TV to the phone or back (if the TV is showing something else, it asks first). The **search** box finds channels, movies and stations at once, by name or genre (*jazz*, *horror*; accents optional: *panama* finds *Panamá*), in a group each. Tap a tile and it plays on the TV; what's on is marked *On now*. |
 | **Remote** | **Back**, **Home** and **Options** on top; under them the arrows (hold one to keep going) and OK, or a **swipe pad** instead: swipe to move, tap for OK, hold for Options; then **Info**, **TV guide** and **Channels**. **Type on the TV**: what you type shows up on the TV as you go. When the TV opens its own keyboard (a search box, a sign-in), the phone's keyboard **pops up by itself**. On a computer, the keyboard works too: arrows, Enter, Backspace, Space to pause, + and − for volume, M to mute. |
 | **Send** | **Show a message on the TV**, on top, in one of four styles (the picker next to *Show*): *Info* (corner, 10 s), *Heads-up* (corner, 15 s, warning sign), *Urgent* (corner, 30 s, red) or *Full screen* (middle of the TV until someone presses OK). Your last 5 messages are chips under the box: tap one to use it again, its × to remove it, or *Clear* to remove them all. Under it, **Play a link on the TV**: paste a link and it plays, or **Add to queue** while a video is on: YouTube, Twitch, Kick, Instagram, TikTok, X, Facebook, Vimeo, Dailymotion, SoundCloud, or a direct video link. A strip of logos under the box shows which platforms work and lights up the one you pasted ([Play Link](../scripts/kodi-addons/README.md#play-link)); Spotify plays from the Spotify app instead ([Spotify Connect](../scripts/kodi-addons/README.md#soundcloud-and-spotify-connect)). Keeps your last 12 links, with their titles or logos, for *Play again*. |
 
@@ -290,11 +296,12 @@ back.
 **Make it an app:** open the address on the phone, then *Share → Add to Home
 Screen* (iPhone, Safari) or *⋮ → Add to Home screen* (Android, Chrome). It
 gets its own icon and opens full screen. Each tab has its own address
-(`…:8080/#remote`, `#send`) if you want to bookmark one.
+(`…:8080/#remote`, `#send`, and `#movies`, `#music` for Home's Movies and Music) if you want to bookmark one.
 
-> The rows are listed at the top of its `app.js` (`ROWS`), by the channel
-> group's name in Kodi. If you rename or add a group on the TV, edit the list
-> and copy the file to the Pi again.
+> The Live TV rows are listed at the top of its `app.js` (`ROWS`), by the
+> channel group's name in Kodi. If you rename or add a group on the TV, edit the
+> list and copy the file to the Pi again. The Movies and Music rows follow the
+> library and the radio genres by themselves.
 
 #### The living room chat
 

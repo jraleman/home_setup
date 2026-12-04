@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="service.livingroom.viz" name="Visualizer Shuffle" version="1.1.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Good-looking music visualizers on the Pi: one you choose, or a different look for each radio station</summary>
+    <description lang="en_GB">While a radio station plays, the TV shows a music visualizer instead of a black screen. projectM runs 52 hand-picked presets (many of its thousands come out white, blank or slow on the Pi 5) and Shadertoy 13 hand-picked shaders; Spectrum gets its tallest bars and Waveform a rust line on navy. On Shuffle, each station that starts gets the other of projectM and Shadertoy, on a random look; or one stays. The web remote's Visualizer menu chooses, and the change shows on the TV at once.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

@@ -1,0 +1,88 @@
+diff --git a/resources/lib/router.py b/resources/lib/router.py
+index 2943ecc..b8e96b0 100644
+--- a/resources/lib/router.py
++++ b/resources/lib/router.py
+@@ -810,6 +810,7 @@ class Router(object):
+         # Preferred: a ready-made manifest/progressive URL (PeerTube HLS, etc.).
+         play_url = self._pick_stream(details)
+         if play_url:
++            log("play: direct stream", "info")
+             self._handoff_now_playing(source_id, content_url, details)
+             if _HAS_KODI:
+                 li = xbmcgui.ListItem(path=play_url)
+@@ -824,6 +825,7 @@ class Router(object):
+         # manifest server to be up.
+         manifest_url = self._build_dash(cfg, bridge, details)
+         if manifest_url:
++            log("play: DASH manifest (video + audio)", "info")
+             self._handoff_now_playing(source_id, content_url, details)
+             if _HAS_KODI:
+                 li = xbmcgui.ListItem(path=manifest_url)
+@@ -841,6 +843,7 @@ class Router(object):
+         # manifest server isn't available or there are no adaptive tracks.
+         muxed_url = self._pick_muxed(bridge)
+         if muxed_url:
++            log("play: muxed stream", "info")
+             self._handoff_now_playing(source_id, content_url, details)
+             if _HAS_KODI:
+                 li = xbmcgui.ListItem(path=muxed_url)
+@@ -881,6 +884,37 @@ class Router(object):
+         except Exception as exc:
+             log("now-playing handoff failed: %s" % exc, "debug")
+ 
++    @staticmethod
++    def _descriptor_formats(details):
++        """The unmuxed descriptor's range sources (VideoUrlRangeSource /
++        AudioUrlRangeSource) as YouTube-style adaptiveFormats, for build_mpd,
++        when no player response was harvested. Only those with init and index
++        ranges qualify; the length comes from the URL's `clen`."""
++        import re
++        desc = (details or {}).get("video") or {}
++        out = []
++        for s in (desc.get("videoSources") or []) + (desc.get("audioSources") or []):
++            url = s.get("url")
++            if not url or None in (s.get("initStart"), s.get("initEnd"),
++                                   s.get("indexStart"), s.get("indexEnd")):
++                continue
++            audio = "Audio" in (s.get("plugin_type") or s.get("type") or "")
++            mime = s.get("container") or ("audio/mp4" if audio else "video/mp4")
++            if s.get("codec"):
++                mime += '; codecs="%s"' % s["codec"]
++            clen = re.search(r"[?&]clen=(\d+)", url)
++            f = {"itag": s.get("itagId") or len(out), "url": url, "mimeType": mime,
++                 "bitrate": s.get("bitrate") or 0,
++                 "initRange": {"start": s["initStart"], "end": s["initEnd"]},
++                 "indexRange": {"start": s["indexStart"], "end": s["indexEnd"]},
++                 "contentLength": clen.group(1) if clen else 0}
++            if audio:
++                f["audioChannels"] = s.get("audioChannels") or 2
++            else:
++                f.update(width=s.get("width") or 0, height=s.get("height") or 0)
++            out.append(f)
++        return out
++
+     def _pick_muxed(self, bridge):
+         """Highest-resolution muxed/progressive URL harvested from the player
+         response (single audio+video stream), or None."""
+@@ -908,7 +942,7 @@ class Router(object):
+         from .playback import mpd as mpd_builder, manifest_server
+         from .kodiutils import profile_path, get_setting
+ 
+-        formats = bridge.harvested_streams()
++        formats = bridge.harvested_streams() or self._descriptor_formats(details)
+         if not formats:
+             return None
+         # ISA only loads manifests over HTTP, so without the background
+@@ -985,6 +1019,12 @@ class Router(object):
+                 continue
+             if "HLS" in k or "Manifest" in k:
+                 return s.get("url")
++        # An unmuxed descriptor's video sources carry no sound, whatever their
++        # class (YouTube's VisionOS / iOS clients give VideoUrlRangeSource,
++        # not DashRawSource): played alone they're silent. _build_dash pairs
++        # them with the audio.
++        if desc.get("isUnMuxed") or desc.get("audioSources"):
++            return None
+         # Otherwise the best muxed progressive stream (highest resolution).
+         best, best_h = None, -1
+         for s in sources:

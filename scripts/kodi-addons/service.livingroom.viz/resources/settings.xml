@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- What the web remote's Visualizer menu last chose: "shuffle", or one
+     visualizer's add-on ID (that one stays). -->
+<settings>
+  <category label="Visualizer">
+    <setting id="mode" type="text" label="Shuffle, or the visualizer to keep" default="shuffle"/>
+  </category>
+</settings>

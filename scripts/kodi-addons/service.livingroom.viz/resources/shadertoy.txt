@@ -1,0 +1,17 @@
+# Shadertoy presets the visualizer uses (the start of their names in the
+# add-on's presets.json). Left out: the grey/white ones on the Pi (BPM,
+# Dancing Metalights), the thin single lines, Gameboy, Input Sound, the
+# rainbow rings and the old 2D LED bars.
+Audio Eclipse
+Audio Reaktive
+AudioVisual
+Circle Wave
+The Disco Tunnel
+Kaleidoscope Visualizer
+LED spectrum by simesgreen
+Simplicity Galaxy
+Sound Flower
+Sound sinus wave
+symmetrical sound visualiser
+Twisted Rings
+Waves Remix

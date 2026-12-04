@@ -16,8 +16,9 @@ and nothing else, the ninth shows the web remote's *Full screen* messages,
 and the tenth plays its links from Instagram, TikTok, Twitch and the like.
 The next two are the house's [chat](#chat): a page for phones, and the
 add-on on the TV that keeps the messages and shows them under *Options*.
-The last, the [Ad Break Badge](#ad-break-badge), puts a yellow **AD** on what's
-playing while it's an ad.
+The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
+playing while it's an ad, and [Visualizer Shuffle](#visualizer-shuffle) picks
+what the TV shows while a radio station plays.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -34,13 +35,14 @@ playing while it's an ad.
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
+| [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
 
 ## Install
 
 From this folder on your computer:
 
 ```bash
-scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts service.livingroom.ads plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
+scp -r plugin.program.summary plugin.video.continuewatching plugin.program.browsetile script.livingroom.power script.livingroom.message service.livingroom.alerts service.livingroom.ads service.livingroom.viz plugin.video.livingroom.link root@192.168.1.3:/storage/.kodi/addons/
 ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
 ```
 
@@ -59,7 +61,8 @@ adapter*, on by default in LibreELEC) and on the TV (LG: *SimpLink*).
 
 Then in Kodi, *Settings → Add-ons → My add-ons*: enable **Summary** and
 **Browse Tile** (Program add-ons), **Continue Watching** (Video add-ons) and
-**Emergency Alerts** and **Ad Break Badge** (Services). Add the rows in
+**Emergency Alerts**, **Ad Break Badge** and **Visualizer Shuffle**
+(Services). Add the rows in
 *Skin settings → Customise shortcuts → Widgets* (row source: *Add-ons → …*),
 or over SSH with these paths:
 
@@ -161,6 +164,82 @@ every break in advance; live channels see about 18 s ahead.
 On a computer, `python3 adbreaks.py <playlist.m3u8>…` shows how a playlist
 is read (`A` ad, `.` programme, `?` unmarked), and `python3 make-badge.py`
 draws the badge again.
+
+## Visualizer Shuffle
+
+While a radio station plays, Kodi shows its music screen full screen, and
+that's black unless a **visualizer** is set. Four come from Kodi's own
+repository, and `service.livingroom.viz` sets each one up to look its best
+on the Pi 5:
+
+| Visualizer | What it shows |
+|---|---|
+| **projectM** (`visualization.projectm`) | Swirls, tunnels and fractals: 52 hand-picked Milkdrop presets, shuffled, a new one every 30 s, at *High* quality |
+| **Shadertoy** (`visualization.shadertoy`) | Glowing rings, galaxies, tunnels and waves: 13 hand-picked shaders, mostly at 60 fps |
+| **Spectrum** (`visualization.spectrum`) | Bars in 3D, the tallest setting |
+| **Waveform** (`visualization.waveform`) | The sound wave as a thick rust line on the house navy |
+
+On **Shuffle** (the start), each radio station that starts gets the other of
+projectM and Shadertoy, on a random look; or one visualizer stays. The web
+remote's **Visualizer** menu (in the full player, while a station plays on
+the TV) switches, and the TV changes straight away. The station and song
+are left to the skin's own overlay (it shows them for a few seconds as the
+screen opens), unchanged.
+
+Why the picks: out of the box, projectM runs through about 4,000 presets.
+On the Pi 5 many come out as a white or blank screen (their shaders don't
+translate to OpenGL ES) or run at 6-15 fps. A sweep of 182 of them, with a
+screenshot and the frame rate of each, kept the 52 in
+[`resources/projectm.txt`](service.livingroom.viz/resources/projectm.txt).
+Shadertoy starts on a plain LED bar graph; 6 of its 29 shaders are desktop
+OpenGL only, and a few more are grey or a thin line, so
+[`resources/shadertoy.txt`](service.livingroom.viz/resources/shadertoy.txt)
+keeps 13. Spectrum's *wireframe* and *points* modes need desktop OpenGL, so
+on the Pi it's always filled bars.
+
+Install the four, one at a time (each may ask *Add-on required… Would you
+like to download this add-on?* on the TV: answer **Yes**; over the network,
+JSON-RPC `Input.Left` then `Input.Select`), then the service:
+
+```bash
+for id in visualization.projectm visualization.spectrum visualization.shadertoy visualization.waveform; do
+  ssh root@192.168.1.3 "kodi-send --action='InstallAddon($id,true)'"; sleep 30
+done
+curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+  -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"service.livingroom.viz","enabled":true}}'
+```
+
+The visualizers move more smoothly with Kodi's screen at 60 Hz
+([02 · Step 5](../../docs/02-pi5-libreelec.md#step-5-picture-settings)):
+Shadertoy and Spectrum then run at 60 fps (projectM keeps to 30).
+
+How it works:
+
+- The visualizer is Kodi's `musicplayer.visualisation` setting (*Settings →
+  Player → Music → Visualisation*). Kodi loads it only when the music screen
+  opens, so changing the setting while it's on screen shows nothing; the
+  service then goes Home and back (a blink). `Visualisation.Name` follows
+  the setting, not what's on screen, so it can't tell whether that's needed:
+  any change, and any choice from the web remote, reloads.
+- On start (and whenever it's restarted) the service copies the projectM
+  picks to `addon_data/service.livingroom.viz/projectm/` and writes
+  `shadertoy.json` there (from Shadertoy's own `presets.json`, so its
+  updates carry over), then points the two visualizers at them and sets
+  Spectrum and Waveform. It changes a visualizer's settings **only while
+  none is on screen**: projectM crashes Kodi when its settings change under
+  it. Changing them by hand (*Add-ons → Visualisations*) is overwritten at
+  the next start; edit the two lists instead.
+- A new look per station: `Action(NextPreset)` for projectM (it ignores
+  `RandomPreset`, but *next* is random while its own shuffle is on),
+  `Action(RandomPreset)` for Shadertoy.
+- The choice comes as `JSONRPC.NotifyAll` (sender `livingroom.viz`, message
+  `set`, data `{"viz": "shuffle"}` or an add-on ID), is kept in the add-on's
+  settings, and is in `Window(Home).Property(LivingRoom.Viz.Mode)`.
+- Shuffle picks on `onAVStarted` when `Pvr.IsPlayingRadio`, so it works
+  however the station was started (the TV's remote, the web remote, the
+  Music row).
+- Without the service, the web remote's menu still sets one visualizer
+  (no Shuffle, and the visualizers' own defaults).
 
 ## Chat
 
@@ -522,7 +601,7 @@ chosen in *Settings → Services → Control → Web interface*. Install it as i
 
 | File | What it is |
 |---|---|
-| `index.html` | The page: Now playing, Home / Remote / Send, the pop-up keyboard, and its icons (inline SVG) |
+| `index.html` | The page: Now playing, Home (Live TV / Movies / Music) / Remote / Send, a movie's details, the phone's radio bar, the pop-up keyboard, and its icons (inline SVG) |
 | `app.css` | The look: navy velvet and rust corduroy like the couch, the TV's aurora behind; phone, tablet and computer layouts |
 | `app.js` | Everything it does, through Kodi's JSON-RPC at `/jsonrpc` on the same address, so it needs no settings |
 | `links.js` | Which add-on plays a link, and the platforms it knows; the [chat](#chat) loads it too, for *Play on TV* |
@@ -547,12 +626,64 @@ How it works:
 - **YouTube live streams** reach Kodi as a "video" with a short window that
   slides or grows (`live: false`, a 30-second total, a position that steps
   back). The page spots that and shows them as live.
-- **Home rows** come from `ROWS` at the top of `app.js`: Continue watching
-  reads the Continue Watching add-on's folder (`Files.GetDirectory`), the rest
-  are Live TV channel groups by name (`PVR.GetChannels`). A group that doesn't
-  exist is skipped. Tapping a tile calls `Player.Open` with the channel.
-  **Find a channel** loads every channel once (`channelgroupid: "alltv"`, kept
-  for 10 minutes) and searches it in the browser.
+- **Home** has three views (a tab list; `#home`, `#movies`, `#music`), the
+  last one kept in `localStorage`. **Live TV** rows come from `ROWS` at the top
+  of `app.js`: Continue watching reads the Continue Watching add-on's folder
+  (`Files.GetDirectory`), the rest are Live TV channel groups by name
+  (`PVR.GetChannels`). A group that doesn't exist is skipped. Tapping a tile
+  calls `Player.Open` with the channel.
+- **Movies** reads the library once a minute at most (`VideoLibrary.GetMovies`)
+  and makes its rows in the browser: In progress (by last played), Recently
+  added (24), then a row per genre with at least `MIN_GENRE` (6) movies, by
+  size. A genre row shows `ROW_MAX` (30) posters in an order that changes once
+  a day, then a *See all* tile that opens the whole genre as a grid (the phone's
+  Back button closes it). A poster opens the details (`VideoLibrary.GetMovieDetails`)
+  in a `<dialog>`: a sheet on phones, a card in the middle from 600 px. A movie
+  whose file is under `Pluto TV/` has ads. *Play* is `Player.Open` with the
+  `movieid` and `options.resume`; *Add to queue* is `Playlist.Add` to the
+  playing playlist.
+- **Music** is the radio genres, which are the Radio instance's channel groups
+  (`PVR.GetChannelGroups` with `channeltype: "radio"`, Kodi's own *All
+  channels* left out), then the Live TV groups in `MUSIC_TV` (Plena mixes).
+  Rows keep their place by name, so a refresh doesn't scroll them back.
+  **Favourites** are station names in `localStorage` (`fav-stations`; the channel
+  numbers can change). A logo that's a file on the TV box (the stand-ins from
+  `scripts/radio`) is fetched as `image://pvrchannel_radio@<path>/`, the name
+  Kodi caches it under; Kodi's web server won't hand out the plain path.
+- **Play on: This phone** plays a station in an `<audio>` element on the phone.
+  Kodi doesn't give out a channel's stream address, so `build-radio.py --web`
+  writes them to `radio.json` next to this page (the radio service does, daily)
+  and the page fetches it with `cache: "no-cache"` (Kodi tells browsers to keep
+  `.json` for a year). It's fetched as soon as *This phone* is chosen, because
+  an iPhone only starts audio from the tap itself, not after a wait. Pausing
+  stops the stream, and play starts it again, live. The Media Session API
+  gives the lock screen and headphones play, pause, previous and next.
+  SomaFM refuses browsers that call themselves *HeadlessChrome*, so test it
+  with a normal browser.
+- **Play on moves what's playing.** Choosing *This phone* while a station
+  plays on the TV starts it here, and stops the TV once it's playing (if it
+  can't play here, it stays on the TV). Choosing *TV* while one plays here
+  starts it on the TV and stops it here; when the TV is showing something
+  else (a channel, a movie), a dialog asks first: *Switch the TV to …?*
+- **Bars:** while a station plays here, four small bars move in the bottom
+  bar and on its tile (*On this phone*). On a computer, for streams that
+  allow it (`"cors": true` in `radio.json`, the stream's
+  `Access-Control-Allow-Origin`), they follow the sound: a second `<audio>`
+  with `crossOrigin="anonymous"` goes through a Web Audio `AnalyserNode`.
+  Other streams, and phones (sound routed through the page can stop when a
+  phone locks), get a gentle animation. A stream that refuses after all is
+  played again the plain way. With *Reduce motion* on, the bars stay still.
+- **Visualizer** (full player, while a station plays on the TV): the TV's
+  visualizers and *Shuffle*, through [Visualizer Shuffle](#visualizer-shuffle).
+- **Radio on the TV:** a channel in the audio player is a radio station.
+  `MusicPlayer.Title` and `MusicPlayer.Artist` (`XBMC.GetInfoLabels`) give the
+  song, and back/forward open the previous/next station of its genre
+  (`Player.Open`), not Kodi's channel up/down, which runs through every
+  station.
+- **Search** loads every channel (`channelgroupid: "alltv"`), movie and
+  station once (kept for 10 minutes) and searches them in the browser, by name
+  first, then by genre (*jazz*, *horror*). Results come in a group each,
+  starting with the view you're on.
 - **Artwork** all goes through Kodi's image cache (`/image/image://…`),
   channel logos from other websites included: they load from the TV, and the
   page can look at their pixels. Kodi sends these pictures **without a

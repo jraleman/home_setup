@@ -179,10 +179,14 @@ engine doesn't load. The add-on falls back to a basic engine that can't run
 real Grayjay sources. The fix is to add the official 64-bit `qjs` program from
 [quickjs-ng](https://github.com/quickjs-ng/quickjs), which the add-on supports
 but doesn't include. A one-line fix to the add-on is also needed: newer `qjs`
-versions renamed their built-in modules. Two more patches are optional: one
-shows video thumbnails uncropped in wide views and home-screen rows, the other
-adds the "play newest upload" action used by YouTube in Live TV
-([D4](#d4-your-youtube-channels-in-live-tv)).
+versions renamed their built-in modules. A fourth fix is needed for sound
+on YouTube: since the YouTube source's update of December 2026 its videos
+come as separate video and audio tracks under names the add-on took for
+complete streams, so it played the 1080p video alone, silent; the patch
+sends those through its DASH manifest (video plus audio). Two more patches
+are optional: one shows video thumbnails uncropped in wide views and
+home-screen rows, the other adds the "play newest upload" action used by
+YouTube in Live TV ([D4](#d4-your-youtube-channels-in-live-tv)).
 
 #### Install
 
@@ -199,7 +203,7 @@ sha256sum qjs-linux-aarch64
 install -Dm755 qjs-linux-aarch64 resources/lib/engine/vendor_native/aarch64/bin/qjs
 rm qjs-linux-aarch64
 
-# 2. The patches: engine fix (required), wide thumbnails and play-latest (optional)
+# 2. The patches: engine fix and YouTube sound (required), wide thumbnails and play-latest (optional)
 git apply ../home_setup/scripts/patches/grayjay-kodi-*.patch
 
 # 3. Package it under the add-on's ID and copy it to the Pi
@@ -524,7 +528,7 @@ IPTV Simple Client configuration reads the result.
 
 **Set it up:**
 
-1. Install grayjay-kodi **with the play-latest patch** (all three patches in
+1. Install grayjay-kodi **with the play-latest patch** (all four patches in
    C4).
 2. Copy the script and its timer (every 15 minutes) to the Pi and run it once:
    [install commands](../scripts/grayjay/README.md#install-on-the-pi).

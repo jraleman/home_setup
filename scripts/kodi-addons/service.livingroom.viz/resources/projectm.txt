@@ -1,0 +1,55 @@
+# projectM presets the visualizer uses: picked by eye on the Pi 5 (2026-12-03),
+# from a sweep of 182: these render (no white or blank screen) at 25-30 fps.
+# Paths under visualization.projectm/resources/projectM/presets/.
+presets_eyetune/Fvese - The Tunnel (Final Stage Mix).milk
+presets_eyetune/Geiss - Mega Swirl 3.milk
+presets_eyetune/ORB - Nova Sunrise.milk
+presets_eyetune/ORB - Saturns Rings.milk
+presets_eyetune/Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2).milk
+presets_eyetune/Zylot - Inside The Planar Portal.milk
+presets_milkdrop/Aderrasi - Negative Sun III.milk
+presets_milkdrop/Krash - Framed Geometry.milk
+presets_milkdrop/Rocke - Answer42.milk
+presets_milkdrop/Rovastar - Altars Of Madness (A Million Miles From Earth Mi.milk
+presets_milkdrop/Rovastar - Harlequin's Dynamic Fractal 1.milk
+presets_milkdrop/Rovastar - Oozing Resistance.milk
+presets_milkdrop/Unchained & Rovastar - Wormhole Pillars (Hall of Shadows mi.milk
+presets_milkdrop/Unchained - Picture Of Exile.milk
+presets_milkdrop_104/[Ishan] - Anuera.milk
+presets_milkdrop_104/EoS - repeater 13 - definitive fast.milk
+presets_milkdrop_104/Geiss - Eddies 1.milk
+presets_milkdrop_104/Illusion - Heavenly Eye.milk
+presets_milkdrop_104/nil & EMPR - Electron Flow (Copper Wire Mix).milk
+presets_milkdrop_104/Rovastar - Fractopia (Fantic Dancing Lights Mix).milk
+presets_milkdrop_104/Telek - Globetrotting (Sailors Delight Mix).milk
+presets_milkdrop_200/Aderrasi + Geiss - Airhandler (Kali Mix) - Painterly Tendrils Colorfast.milk
+presets_milkdrop_200/Geiss - 3 layers (Tunnel Mix).milk
+presets_milkdrop_200/Geiss - Confetti (Kaleidoscope Mix).milk
+presets_milkdrop_200/Geiss - Sound And The Fury.milk
+presets_milkdrop_200/Rovastar + Krash - Rainbow Deflection.milk
+presets_milkdrop_200/Rovastar + Unchained - Life After Pie (Remix).milk
+presets_milkdrop_200/Rovastar - Fractopia (Galaxy Swirl Mix).milk
+presets_milkdrop_200/Unchained - Furious Spirals (Remix) Radial Blur.milk
+presets_mischa_collection/Aderrasi - Bow To Gravity.milk
+presets_mischa_collection/Aderrasi - Visitor.milk
+presets_mischa_collection/EoS + Phat - chasers 11 sentinel C_poltergeist_mix response daemon.milk
+presets_mischa_collection/EoS - Gases Beyond.milk
+presets_mischa_collection/EoS - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix07 recursive demons.milk
+presets_mischa_collection/EoS and Zylot and Phat - Pointfield 9 (Hypnotic Orbit_bass_responce_mix)_mix.milk
+presets_mischa_collection/Flexi + Martin - dive.milk
+presets_mischa_collection/Geiss - Chromatexture Paint-In 2.milk
+presets_projectM/Aderrasi - Aimless (Spirogravity Mix).milk
+presets_projectM/Geiss - Swirlie 3.milk
+presets_projectM/Illusion - Figure Eight.milk
+presets_projectM/Mstress & Darius - Pursuing The Sunset.milk
+presets_projectM/Rovastar & Rocke - Headspin.milk
+presets_projectM/Rovastar - Altars Of Madness 4 (Spirit Of Twisted Madness Mix).milk
+presets_projectM/Rovastar - Fractopia (Upspoken Mix).milk
+presets_projectM/Rovastar - Multiverse Starfield 1.milk
+presets_projectM/StudioMusic & Unchained - Remembering How You Were (Perceived Mix).milk
+presets_yin/yin - 010 - Symphonic innerverse.milk
+presets_yin/yin - 111 - Survival of the fastest (Volume gravity).milk
+presets_yin/yin - 113 - Survival of the fastest (The Grand Arena).milk
+presets_yin/yin - 115 - Survival of the fastest (feat- Collapsing Guest Star).milk
+presets_yin/yin - 120 - Resonant consciousness.milk
+presets_yin/yin - 150 - Pap says there's no centrifugal.milk

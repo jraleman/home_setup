@@ -99,7 +99,7 @@ and enabled (no API keys needed for this). Some live streams, Disney's
 marathons among them, don't open through Grayjay. Grayjay is still used for
 everything else, and for live streams when the YouTube add-on isn't there.
 
-Needs: grayjay-kodi installed with all three patches, and IPTV Simple Client
+Needs: grayjay-kodi installed with all four patches, and IPTV Simple Client
 ([03 · D1](../../docs/03-media-sources.md#d1-install-and-add-a-playlist)).
 
 ### Install on the Pi

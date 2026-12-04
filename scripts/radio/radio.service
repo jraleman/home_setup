@@ -6,4 +6,4 @@ After=network-online.target
 [Service]
 Type=oneshot
 Nice=10
-ExecStart=/usr/bin/python3 -I /storage/iptv/build-radio.py --stations /storage/iptv/radio-stations.json --logos /storage/iptv/radio-logos --out /storage/iptv/radio.m3u
+ExecStart=/usr/bin/python3 -I /storage/iptv/build-radio.py --stations /storage/iptv/radio-stations.json --logos /storage/iptv/radio-logos --out /storage/iptv/radio.m3u --web /storage/.kodi/addons/webinterface.livingroom/radio.json

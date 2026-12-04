@@ -37,6 +37,7 @@ menu ([02 · Set up the home menu](../../docs/02-pi5-libreelec.md#set-up-the-hom
 | `build-radio.py` + `radio.service` / `.timer` | the Pi, daily at 04:45 | Checks each station and writes `/storage/iptv/radio.m3u` |
 | `instance-settings.xml` | | A third IPTV Simple Client instance, **Radio**, that reads that playlist |
 | `music-menu.py` | the Pi, once | Adds the Music item to the side menu |
+| `radio.json` (written by `build-radio.py --web`) | the Pi, daily | The stations' stream addresses for the web remote's *Play on: This phone* |
 | `make-logos.py` + `logos/` | your computer | Stand-in logos for stations whose own logo is missing or broken |
 
 `build-radio.py` asks Radio Browser for each station's current stream address
@@ -52,6 +53,18 @@ Browser is missing or doesn't load (some servers refuse Kodi) gets one from
 
 The Radio instance re-reads the playlist every hour, so daily changes show
 without a restart.
+
+The service also writes the stations' addresses to
+`/storage/.kodi/addons/webinterface.livingroom/radio.json` (`--web`), next to
+the [web remote](../kodi-addons/README.md#living-room-tv-web-remote): its
+**Music** view can play a station on the phone itself, and Kodi doesn't give
+out a channel's stream address. A playlist address (`.pls`, `.m3u`) is
+swapped for the stream in it, since browsers only play the stream. Each
+station also says whether its stream lets a web page read the sound
+(`"cors"`), for the web remote's bars.
+
+On the TV, a station plays over a music visualizer; see
+[Visualizer Shuffle](../kodi-addons/README.md#visualizer-shuffle).
 
 ## Install on the Pi
 

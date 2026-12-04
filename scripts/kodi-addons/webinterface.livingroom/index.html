@@ -61,6 +61,11 @@
       <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-.9 0-1.8-.1-2.6-.3L5 19.6l1.1-3.6c-1.6-1.2-2.6-2.9-2.6-4.7 0-3.8 3.8-6.8 8.5-6.8Z"/><path d="M8.6 11.4h.01M12 11.4h.01M15.4 11.4h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M8 4v16M16 4v16M3.5 9.3H8M3.5 14.7H8M16 9.3h4.5M16 14.7h4.5"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.8l10.5-2.3v11.7"/><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17" cy="15.2" r="2.6"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3.4 2.65 5.36 5.92.86-4.29 4.18 1.02 5.89L12 16.9l-5.3 2.79 1.02-5.89-4.29-4.18 5.92-.86z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/></symbol>
+      <symbol id="i-viz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 17v-4M9 17V7.5M13.5 17v-7M18 17V4.5M3 20.5h17"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.3" height="14" rx="1.3"/><rect x="13.7" y="5" width="4.3" height="14" rx="1.3"/></symbol>
@@ -135,6 +140,7 @@
           <div class="pickers" id="pickers" hidden>
             <button type="button" class="pick" id="pick-sub" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg><span class="pick-val"></span></button>
             <button type="button" class="pick" id="pick-audio" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg><span class="pick-val"></span></button>
+            <button type="button" class="pick" id="pick-viz" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-viz"/></svg><span class="pick-val"></span></button>
           </div>
           <p class="now-next" id="now-next" hidden></p>
           <p class="now-queue" id="now-queue" hidden></p>
@@ -186,17 +192,45 @@
 
     <main id="main">
       <section id="tab-home" class="home" aria-label="Home">
+        <div class="home-head">
+        <div class="views" role="tablist" aria-label="Show">
+          <button type="button" role="tab" id="view-btn-tv" data-view="tv" aria-controls="view-tv" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg>Live TV</button>
+          <button type="button" role="tab" id="view-btn-movies" data-view="movies" aria-controls="view-movies" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg>Movies</button>
+          <button type="button" role="tab" id="view-btn-music" data-view="music" aria-controls="view-music" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg>Music</button>
+        </div>
         <form class="search" id="search" role="search" autocomplete="off">
           <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-          <input id="q" type="search" placeholder="Find a channel" aria-label="Find a channel" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <input id="q" type="search" placeholder="Find a channel" aria-label="Search channels, movies and radio" autocapitalize="off" spellcheck="false" enterkeyhint="search">
           <button type="button" class="icon-btn" id="q-clear" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </form>
+        </div>
         <section class="results" id="results" hidden>
           <h2 class="row-title" id="results-title" aria-live="polite"></h2>
-          <p class="hint" id="results-hint" hidden>Try part of the name, like “news” or “cartoon”.</p>
-          <div class="results-grid" id="results-grid"></div>
+          <p class="hint" id="results-hint" hidden>Try part of a name, or a genre, like “news”, “horror” or “jazz”.</p>
+          <div class="results-groups" id="results-grid"></div>
         </section>
-        <div id="rows"></div>
+        <div id="views">
+          <div id="view-tv" class="view" role="tabpanel" aria-labelledby="view-btn-tv"><div id="rows"></div></div>
+          <div id="view-movies" class="view" role="tabpanel" aria-labelledby="view-btn-movies" hidden><div id="rows-movies"></div></div>
+          <div id="view-music" class="view" role="tabpanel" aria-labelledby="view-btn-music" hidden>
+            <div class="listen">
+              <span class="listen-label" id="listen-label">Play on</span>
+              <div class="seg" role="group" aria-labelledby="listen-label">
+                <button type="button" data-listen="tv" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg>TV</button>
+                <button type="button" data-listen="phone" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span class="here-name">This phone</span></button>
+              </div>
+              <p class="hint" id="listen-hint"></p>
+            </div>
+            <div id="rows-music"></div>
+          </div>
+        </div>
+        <section class="results grid-view" id="grid" hidden>
+          <div class="grid-head">
+            <button type="button" class="icon-btn" id="grid-back" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+            <h2 class="row-title" id="grid-title"></h2>
+          </div>
+          <div class="results-grid" id="grid-items"></div>
+        </section>
       </section>
 
       <section id="tab-send" class="send" aria-label="Send to the TV">
@@ -284,6 +318,54 @@
       </div>
       <div class="menu-body" id="menu-body"></div>
     </div>
+  </dialog>
+
+  <!-- A movie's details: a sheet on phones, a card in the middle on bigger screens -->
+  <dialog id="movie" class="menu detail" aria-labelledby="movie-title">
+    <div class="menu-in">
+      <div class="detail-hero" id="movie-hero" aria-hidden="true"></div>
+      <button type="button" class="icon-btn detail-close" id="movie-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <div class="detail-body">
+        <div class="detail-poster"><img id="movie-img" alt="" hidden></div>
+        <div class="detail-head">
+          <h2 id="movie-title"></h2>
+          <p class="detail-meta" id="movie-meta"></p>
+          <ul class="detail-tags" id="movie-tags" aria-label="About this movie"></ul>
+        </div>
+        <div class="detail-actions">
+          <button type="button" class="btn cord" id="movie-play"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
+          <button type="button" class="btn" id="movie-restart" hidden>Play from the start</button>
+          <button type="button" class="btn ghost" id="movie-queue" hidden><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg>Add to queue</button>
+        </div>
+        <p class="detail-plot" id="movie-plot"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- A station playing on this phone (Music, Play on: This phone) -->
+  <section class="pocket" id="pocket" aria-label="Playing on this phone" hidden>
+    <div class="pocket-art" id="pocket-art"><img id="pocket-img" alt="" hidden></div>
+    <div class="pocket-text">
+      <span class="pocket-line"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="pocket-where" id="pocket-where">On this phone</span></span>
+      <b id="pocket-name"></b>
+    </div>
+    <button type="button" class="icon-btn" data-pocket="prev" aria-label="Previous station"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+    <button type="button" class="icon-btn pocket-pp" data-pocket="toggle" id="pocket-pp" aria-label="Pause"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button type="button" class="icon-btn" data-pocket="next" aria-label="Next station"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button type="button" class="icon-btn" data-pocket="stop" aria-label="Stop"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </section>
+  <audio id="pocket-audio" preload="none"></audio>
+
+  <!-- Play on: TV, while the TV shows something else -->
+  <dialog id="take-dlg" class="kbd confirm" aria-labelledby="take-title">
+    <form method="dialog">
+      <h2 id="take-title">Switch the TV to the radio?</h2>
+      <p class="hint" id="take-text"></p>
+      <div class="kbd-actions">
+        <button type="submit" class="btn ghost" value="no" autofocus>Keep it</button>
+        <button type="submit" class="btn cord" value="yes" id="take-yes">Switch</button>
+      </div>
+    </form>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

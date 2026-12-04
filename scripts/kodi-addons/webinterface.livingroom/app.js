@@ -19,6 +19,15 @@ const ROWS = [
   { title: "LGBTQ+", group: "★ LGBTQ+" },
 ];
 const CONTINUE = "plugin://plugin.video.continuewatching/";
+// Movies: In progress and Recently added, then a row per genre with at least
+// MIN_GENRE movies, each showing ROW_MAX (shuffled daily) and a "See all" tile.
+const MIN_GENRE = 6, ROW_MAX = 30;
+// Music: a row per radio genre (the Radio instance's channel groups), then
+// these Live TV groups (by their name in Kodi).
+const MUSIC_TV = [{ title: "Plena mixes", group: "Plena" }];
+// The stations' stream addresses, for Play on: This phone (Kodi doesn't hand
+// those out): written next to this page by scripts/radio/build-radio.py --web.
+const RADIO_WEB = "radio.json";
 const WS_PORT = 9090;
 const SEEK_BACK = -10, SEEK_FWD = 30;     // seconds, for videos
 
@@ -244,19 +253,61 @@ function langName(code) {
 const TABS = ["home", "remote", "send"];
 const scrollMemo = {};
 function showTab(name) {
+  if (name === "movies" || name === "music") { setView(name, true); name = "home"; }   // #movies, #music
   if (!TABS.includes(name)) name = "home";
   const was = shell.dataset.tab;
   if (was !== name) scrollMemo[was] = window.scrollY;
   shell.dataset.tab = name;
-  if (location.hash !== "#" + name) history.replaceState(history.state, "", "#" + name);
+  const hash = name === "home" && view !== "tv" ? view : name;
+  if (location.hash !== "#" + hash) history.replaceState(history.state, "", "#" + hash);
   const shown = wide.matches && name === "remote" ? "home" : name;   // the remote is always on screen when wide
   $$(".tabs button").forEach((b) => {
     if (b.dataset.tab === shown) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  if (shown === "home") loadRows();
+  if (shown === "home") loadView();
   if (was !== name) window.scrollTo(0, scrollMemo[name] || 0);
 }
+
+// Home shows Live TV, Movies or Music, like the TV's own menu.
+const VIEWS = ["tv", "movies", "music"];
+const VIEW_KEY = "home-view";
+let view = "tv";
+function setView(name, quiet) {
+  if (!VIEWS.includes(name)) name = "tv";
+  const was = view;
+  view = name;
+  try { localStorage.setItem(VIEW_KEY, name); } catch { /* private mode */ }
+  $$(".views [data-view]").forEach((b) => {
+    const on = b.dataset.view === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  VIEWS.forEach((v) => { $("#view-" + v).hidden = v !== name; });
+  $("#q").placeholder = { tv: "Find a channel", movies: "Find a movie", music: "Find a station" }[name];
+  if (was !== name) closeGrid();
+  if (shell.dataset.tab === "home" && !quiet) {   // quiet: showTab, which sets the address itself
+    const hash = name === "tv" ? "home" : name;
+    if (location.hash !== "#" + hash) history.replaceState(history.state, "", "#" + hash);
+    loadView();
+  }
+  if ($("#q").value.trim()) search();
+}
+function loadView(force) {
+  if (view === "movies") return loadMovies(force);
+  if (view === "music") return loadMusic(force);
+  return loadRows(force);
+}
+$$(".views [data-view]").forEach((b) => b.addEventListener("click", () => { buzz(); setView(b.dataset.view); }));
+// arrows move between the three, as in any tab list
+$(".views").addEventListener("keydown", (e) => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const next = VIEWS[(VIEWS.indexOf(view) + d + VIEWS.length) % VIEWS.length];
+  setView(next);
+  $(`.views [data-view="${next}"]`).focus();
+});
 $$(".tabs button").forEach((b) => b.addEventListener("click", () => { buzz(); showTab(b.dataset.tab); }));
 
 // The full player: a sheet over the page on phones and tablets, always open in
@@ -295,6 +346,7 @@ window.addEventListener("popstate", () => {
   const m = $("#menu");                          // a menu opened from the sheet goes with it
   if (m.open) m.close();
   if (sheetOpen) { sheetOpen = false; morph(applyFull); }
+  else if (gridOpen) closeGrid(true);
 });
 $("#now-open").addEventListener("click", () => setSheet(true));
 $("#now-close").addEventListener("click", () => setSheet(false));
@@ -310,6 +362,7 @@ const np = {
   key: "",               // which item is showing, to notice a change
   live: false,           // no end: Live TV, or a live stream
   tv: false,             // a Live TV channel (CH−/CH+)
+  radio: false,          // a radio station (previous/next station in its genre)
   windowed: false, last: null, seekAt: 0,   // spotting live streams that say they aren't
   time: 0, total: 0, speed: 0, at: 0,     // seconds; at = when time was read
   epg: null,             // live TV: the programme now and next
@@ -328,16 +381,17 @@ async function pollNow() {
   if (!players || seq !== pollSeq) return;
   const p = players.find((x) => x.type === "video") || players[0];
   if (!p) { renderIdle(); return; }
+  const audio = p.type === "audio";        // radio: the song comes from the music player's labels
   const res = await safe(() => Promise.all([
     rpc("Player.GetItem", { playerid: p.playerid,
       properties: ["title", "showtitle", "channel", "art", "thumbnail", "file", "plot"] }),
     rpc("Player.GetProperties", { playerid: p.playerid,
       properties: ["time", "totaltime", "speed", "live", "canseek", "playlistid", "position",
                    "subtitleenabled", "currentsubtitle", "subtitles", "currentaudiostream", "audiostreams"] }),
-    rpc("XBMC.GetInfoLabels", { labels: [AD_INFO] }).catch(() => null),
+    rpc("XBMC.GetInfoLabels", { labels: audio ? [AD_INFO, "MusicPlayer.Title", "MusicPlayer.Artist"] : [AD_INFO] }).catch(() => null),
   ]), true);
   if (!res || seq !== pollSeq) return;
-  renderNow(p, res[0].item, res[1]);
+  renderNow(p, res[0].item, res[1], res[2] || {});
   if (res[2]) setAd(parseAd(res[2][AD_INFO]));
 }
 
@@ -355,11 +409,17 @@ function setAd(info) {
   $("#now").classList.toggle("is-ad", on);
 }
 
-function renderNow(p, item, props) {
+function renderNow(p, item, props, labels = {}) {
   const channel = item.type === "channel";
   const key = [p.playerid, item.type, item.id ?? "", item.file || item.label].join("|");
   const changed = key !== np.key;
-  const title = cleanLabel(channel ? item.label || item.channel : item.title || item.label);
+  // a radio station: the song and artist it's playing, under the station's logo
+  const radio = channel && p.type === "audio";
+  const station = cleanLabel(item.label || item.channel);
+  const song = radio ? cleanLabel(labels["MusicPlayer.Title"]) : "";
+  const artist = radio ? cleanLabel(labels["MusicPlayer.Artist"]) : "";
+  const hasSong = !!song && song !== station;
+  const title = radio && hasSong ? song : cleanLabel(channel ? item.label || item.channel : item.title || item.label);
   const time = toSecs(props.time), total = toSecs(props.totaltime);
   // YouTube live streams arrive as a "video" with a short sliding window (or
   // one that keeps growing): Kodi says live: false, but the position hovers
@@ -378,8 +438,11 @@ function renderNow(p, item, props) {
   np.key = key;
   np.live = live;
   np.tv = tv;
-  np.player = { playerid: p.playerid, channelid: channel ? item.id : null,
+  np.radio = radio;
+  np.player = { playerid: p.playerid, channelid: channel ? item.id : null, movieid: item.type === "movie" ? item.id : null,
                 playlistid: props.playlistid, position: props.position };
+  if (radio && !music) loadMusic();         // for the genre, and the next/previous station
+  if (radio && changed) { loadViz(); setTimeout(loadViz, 3000); }   // Shuffle picks one as the station starts
   if (!np.seeking) { np.time = time; np.at = performance.now(); }
   np.total = total;
   np.speed = props.speed;
@@ -388,14 +451,17 @@ function renderNow(p, item, props) {
   now.classList.remove("is-idle");
   now.classList.toggle("is-live", live);
   now.classList.toggle("is-tv", tv);
+  now.classList.toggle("is-radio", radio);
   setText("#now-title", title);
-  setText("#now-sub", cleanLabel(channel ? item.title : item.showtitle || item.channel || ""));
+  setText("#now-sub", radio ? (hasSong ? [artist, station].filter(Boolean).join(" · ") : stationGenre(item.id) || "Radio")
+    : cleanLabel(channel ? item.title : item.showtitle || item.channel || ""));
   setPlayIcon(props.speed);
+  // the skip buttons: the next/previous station in the genre, the channel, or 10 s back and 30 s on
   const back = $("#ctl-back"), fwd = $("#ctl-fwd");
-  useIcon(back, tv ? "chev-down" : "back10");
-  useIcon(fwd, tv ? "chev-up" : "fwd30");
-  back.setAttribute("aria-label", tv ? "Channel down" : "Back 10 seconds");
-  fwd.setAttribute("aria-label", tv ? "Channel up" : "Forward 30 seconds");
+  useIcon(back, radio ? "prev" : tv ? "chev-down" : "back10");
+  useIcon(fwd, radio ? "next" : tv ? "chev-up" : "fwd30");
+  back.setAttribute("aria-label", radio ? "Previous station" : tv ? "Channel down" : "Back 10 seconds");
+  fwd.setAttribute("aria-label", radio ? "Next station" : tv ? "Channel up" : "Forward 30 seconds");
   $("#seek").disabled = live || !props.canseek || !np.total;
   renderStreams(props);
 
@@ -451,14 +517,14 @@ function setNowArt(item) {
 
 function renderIdle() {
   if (np.key === "idle") return;
-  Object.assign(np, { key: "idle", player: null, live: false, tv: false, windowed: false, last: null,
+  Object.assign(np, { key: "idle", player: null, live: false, tv: false, radio: false, windowed: false, last: null,
                       epg: null, plot: "", total: 0, speed: 0, queue: 0, prev: false });
   setAd(null);
   const now = $("#now");
   now.classList.add("is-idle");
-  now.classList.remove("is-live", "is-tv");
+  now.classList.remove("is-live", "is-tv", "is-radio");
   setText("#now-title", "Nothing's playing");
-  setText("#now-sub", "Choose a channel or send a link.");
+  setText("#now-sub", "Choose a channel, a movie or a station.");
   setMeta("", false);
   const img = $("#now-img");
   delete img.dataset.pic;
@@ -504,7 +570,7 @@ function tick() {
   if (!np.player) { bar.hidden = true; return; }
   if (np.live) {
     const e = np.epg, t = Date.now();
-    if (!e || !(e.end > e.start)) { bar.hidden = true; setMeta("", true); return; }
+    if (!e || !(e.end > e.start)) { bar.hidden = true; setMeta(np.radio ? stationGenre(np.player.channelid) || "Radio" : "", true); return; }
     bar.hidden = false;
     setSeek((t - e.start) / (e.end - e.start), `Programme from ${hhmm(e.start)} to ${hhmm(e.end)}`);
     setText("#t-pos", hhmm(e.start));
@@ -594,10 +660,13 @@ function renderPickers() {
   const { subs, auds } = tracks;
   $("#pick-sub").hidden = !subs.length;
   $("#pick-audio").hidden = auds.length < 2;
-  $("#pickers").hidden = !subs.length && auds.length < 2;
+  const showViz = np.radio && !!(viz.list && viz.list.length);
+  $("#pick-viz").hidden = !showViz;
+  $("#pickers").hidden = !subs.length && auds.length < 2 && !showViz;
   const sub = subs.find((s) => s.index === tracks.sub), aud = auds.find((a) => a.index === tracks.aud) || auds[0];
   setPick($("#pick-sub"), "Subtitles", sub ? sub.name : "Off");
   setPick($("#pick-audio"), "Audio track", aud ? aud.name : "");
+  if (showViz) setPick($("#pick-viz"), "Visualizer", vizLabel());
   // the CC button on the compact player: only when there are subtitles to pick
   const cc = $("#now-cc");
   cc.hidden = !subs.length;
@@ -694,6 +763,65 @@ function audioMenu() {
 $("#pick-sub").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, subMenu); loadSubLook(); });
 $("#now-cc").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, subMenu); loadSubLook(); });
 $("#pick-audio").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, audioMenu); });
+$("#pick-viz").addEventListener("click", (e) => { buzz(); openMenu(e.currentTarget, vizMenu); loadViz(); });
+
+// The TV's music visualizer, while a radio station plays there. The
+// Visualizer Shuffle service (service.livingroom.viz) keeps the choice:
+// "shuffle" (a different one for each station) or one add-on.
+const VIZ_HINTS = {
+  "visualization.projectm": "Swirls, tunnels and fractals: 52 looks, a new one every 30 s",
+  "visualization.shadertoy": "Glowing rings, galaxies and waves: 13 looks",
+  "visualization.spectrum": "Bars in 3D",
+  "visualization.waveform": "The sound wave, in rust on navy",
+};
+const VIZ_MODE = "Window(Home).Property(LivingRoom.Viz.Mode)";
+const viz = { list: null, now: "", mode: "" };    // mode: "" when the service isn't on the TV
+async function loadViz() {
+  const r = await safe(() => Promise.all([
+    viz.list ? null : rpc("Addons.GetAddons", { type: "xbmc.player.musicviz", enabled: true, properties: ["name"] }),
+    rpc("Settings.GetSettingValue", { setting: "musicplayer.visualisation" }),
+    rpc("XBMC.GetInfoLabels", { labels: [VIZ_MODE] }),
+  ]), true);
+  if (!r) return;
+  const order = Object.keys(VIZ_HINTS), rank = (id) => (order.indexOf(id) + 1) || 99;
+  if (r[0]) viz.list = (r[0].addons || []).map((a) => ({ id: a.addonid, name: cleanLabel(a.name) })).sort((a, b) => rank(a.id) - rank(b.id));
+  viz.now = r[1].value || "";
+  viz.mode = r[2][VIZ_MODE] || "";
+  renderPickers();
+  refreshMenu();
+}
+const vizName = (id) => ((viz.list || []).find((v) => v.id === id) || {}).name || "";
+function vizLabel() {
+  return viz.mode === "shuffle" ? "Shuffle" + (vizName(viz.now) ? ` · ${vizName(viz.now)}` : "") : vizName(viz.now) || "Off";
+}
+function vizMenu() {
+  if (!viz.list || !viz.list.length) return null;
+  const items = viz.list.map((v) => ({ label: v.name, hint: VIZ_HINTS[v.id] || "",
+    checked: viz.mode !== "shuffle" && viz.now === v.id, act: () => setViz(v.id) }));
+  if (viz.mode) items.unshift({ label: "Shuffle", hint: "projectM or Shadertoy, a different look for each station", checked: viz.mode === "shuffle", act: () => setViz("shuffle") });
+  return { title: "Visualizer", sections: [{ type: "list", label: "Visualizer", items,
+    note: "What the TV shows while a radio station plays. It changes on the TV straight away." }] };
+}
+async function setViz(id) {
+  if (viz.mode) {
+    // the service sets it, remembers it, and reloads what's on screen
+    if (await safe(() => rpc("JSONRPC.NotifyAll", { sender: "livingroom.viz", message: "set", data: { viz: id } })) == null) return;
+    viz.mode = id;
+    if (id !== "shuffle") viz.now = id;
+  } else {
+    // no service: set it here, and open the music screen again, which is when Kodi loads it
+    if (await safe(() => rpc("Settings.SetSettingValue", { setting: "musicplayer.visualisation", value: id })) == null) return;
+    viz.now = id;
+    const g = await safe(() => rpc("GUI.GetProperties", { properties: ["currentwindow"] }), true);
+    if (g && g.currentwindow && g.currentwindow.id === 12006) {
+      await safe(() => rpc("GUI.ActivateWindow", { window: "home" }), true);
+      setTimeout(() => safe(() => rpc("GUI.ActivateWindow", { window: "visualisation" }), true), 400);
+    }
+  }
+  renderPickers();
+  refreshMenu();
+  setTimeout(loadViz, 2500);       // Shuffle picks one a moment later
+}
 
 // the queue (Kodi's video playlist)
 async function refreshQueue() {
@@ -743,7 +871,9 @@ async function transport(act) {
     } else if (act === "stop") {
       await rpc("Player.Stop", { playerid: id });
     } else if (act === "back" || act === "fwd") {
-      if (np.tv) {
+      if (np.radio) {
+        await stationStep(act === "back" ? -1 : 1);
+      } else if (np.tv) {
         await rpc("Input.ExecuteAction", { action: act === "back" ? "channeldown" : "channelup" });
       } else {
         const d = act === "back" ? SEEK_BACK : SEEK_FWD;
@@ -1040,12 +1170,14 @@ async function loadRows(force) {
   rowsBusy = true;
   rowsAt = Date.now();
   if (!box.children.length) ROWS.forEach((r) => box.append(rowEl(r)));
-  if (!groups) {
-    const g = await safe(() => rpc("PVR.GetChannelGroups", { channeltype: "tv" }), true);
-    if (g) { groups = {}; (g.channelgroups || []).forEach((x) => (groups[x.label] = x.channelgroupid)); }
-  }
+  if (!groups) await loadGroups();
   await Promise.all(ROWS.map((r, i) => fillRow(box.children[i], r)));
   rowsBusy = false;
+}
+async function loadGroups() {               // Live TV's channel groups, by name
+  const g = await safe(() => rpc("PVR.GetChannelGroups", { channeltype: "tv" }), true);
+  if (g) { groups = {}; (g.channelgroups || []).forEach((x) => (groups[x.label] = x.channelgroupid)); }
+  return groups;
 }
 
 function rowEl(r) {
@@ -1059,7 +1191,7 @@ function rowEl(r) {
   nav.append(back, on);
   head.append(el("h2", "row-title", r.title), nav);
   const strip = el("div", "strip");
-  for (let i = 0; i < 6; i++) strip.append(el("div", "skeleton"));
+  for (let i = 0; i < 6; i++) strip.append(el("div", "skeleton" + (r.shape ? " is-" + r.shape : "")));
   row.append(head, strip);
   const step = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.85, behavior: calm.matches ? "auto" : "smooth" });
   back.addEventListener("click", () => step(-1));
@@ -1090,6 +1222,9 @@ async function fillRow(row, r) {
     if (!res) return;
     tiles = (res.channels || []).filter((c) => !c.hidden).map(channelTile);
   }
+  fillStrip(row, tiles, r.type === "continue" ? "Channels you watch and videos you start show up here." : "No channels in this group yet.");
+}
+function fillStrip(row, tiles, empty) {
   row.hidden = false;
   const strip = $(".strip", row), sig = tiles.map((t) => t.key).join("|");
   if (tiles.length && strip.dataset.sig === sig) {
@@ -1097,12 +1232,29 @@ async function fillRow(row, r) {
     tiles.forEach((t, i) => updateTile(strip.children[i], t));
   } else {
     strip.dataset.sig = sig;
-    strip.replaceChildren(...(tiles.length ? tiles.map(tileEl)
-      : [el("p", "empty", r.type === "continue" ? "Channels you watch and videos you start show up here." : "No channels in this group yet.")]));
+    strip.replaceChildren(...(tiles.length ? tiles.map(tileEl) : [el("p", "empty", empty || "Nothing here yet.")]));
     strip.scrollLeft = 0;
   }
   row.ends();
   markPlaying();
+}
+// Rows that come and go with what's on the TV (movie genres, radio genres): a
+// row is kept by its key, so its scroll position survives a refresh.
+function syncRows(box, defs) {
+  const old = new Map($$(":scope > .row", box).map((r) => [r.dataset.key, r]));
+  defs.forEach((d, i) => {
+    let row = old.get(d.key);
+    if (row) old.delete(d.key);
+    else { row = rowEl(d); row.dataset.key = d.key; }
+    if (box.children[i] !== row) box.insertBefore(row, box.children[i] || null);
+    if (!d.tiles.length && d.hideEmpty) { row.hidden = true; return; }
+    fillStrip(row, d.tiles, d.empty);
+  });
+  old.forEach((r) => r.remove());
+}
+function placeholderRows(box, shape, titles) {   // while the first answer is on its way
+  if (box.children.length) return;
+  titles.forEach((title, i) => { const r = rowEl({ title, shape }); r.dataset.key = "_" + i; box.append(r); });
 }
 
 function continueTile(f) {
@@ -1124,12 +1276,20 @@ function channelTile(c) {
 }
 
 function tileEl(t) {
-  const b = el("button", "tile");
-  b.type = "button";
+  // a station has a star beside its button, so its tile is a box with two buttons in it
+  const b = el(t.station ? "div" : "button", "tile" + (t.shape ? " is-" + t.shape : "") + (t.more ? " is-more" : ""));
+  const hit = t.station ? el("button", "tile-hit") : b;
+  hit.type = "button";
   if (t.channelid) b.dataset.channelid = t.channelid;
+  if (t.movieid) b.dataset.movieid = t.movieid;
+  if (t.station) b.dataset.station = t.station.name;
   const art = el("div", "art " + (t.cover ? "is-cover" : "is-logo"));
   art.dataset.initials = initials(t.name);
-  if (t.art) {
+  if (t.more) {
+    const box = el("span", "more-box");
+    box.append(el("span", "more-n", t.count), el("span", "more-what", t.what));
+    art.append(box);
+  } else if (t.art) {
     const img = el("img");
     img.alt = "";
     img.decoding = "async";
@@ -1140,9 +1300,18 @@ function tileEl(t) {
   } else art.classList.add("is-missing");
   const bar = el("div", "bar");
   art.append(bar);
-  b.append(art, el("div", "name", t.name), el("div", "info"));
+  hit.append(art, el("div", "name", t.name), el("div", "info"));
+  if (t.station) {
+    const star = el("button", "star");
+    star.type = "button";
+    star.append(icon("star"));
+    star.addEventListener("click", () => { buzz(); toggleFav(t.station); });
+    b.append(hit, star);
+  }
   updateTile(b, t);
-  b.addEventListener("click", () => {
+  hit.addEventListener("click", () => {
+    if (t.open) { t.open(hit); return; }                         // a movie's details, or See all
+    if (t.station && listenOn === "phone") { pocketPlay(t.station); return; }
     // tapping what's already on shows the player instead of starting it again
     if (t.channelid && np.player && np.player.channelid === t.channelid) {
       if (wide.matches) toast(`${t.name} is on now`); else setSheet(true);
@@ -1154,6 +1323,13 @@ function tileEl(t) {
 }
 function updateTile(b, t) {
   if (!b || !b.classList.contains("tile")) return;
+  const star = $(".star", b);
+  if (star && t.station) {
+    const on = isFav(t.station.name);
+    star.setAttribute("aria-pressed", String(on));
+    star.setAttribute("aria-label", `Favourite: ${t.name}`);
+    star.title = on ? "Remove from favourites" : "Add to favourites";
+  }
   setText($(".info", b), t.info || "");
   $(".info", b).hidden = !t.info;
   const bar = $(".bar", b);
@@ -1162,43 +1338,487 @@ function updateTile(b, t) {
 }
 
 function markPlaying() {
-  const id = np.player && np.player.channelid;
-  $$(".tile[data-channelid]").forEach((t) => {
-    const on = !!id && +t.dataset.channelid === id;
+  const id = np.player && np.player.channelid, mid = np.player && np.player.movieid;
+  const here = pocket.station && pocket.station.name;
+  $$(".tile[data-channelid], .tile[data-movieid]").forEach((t) => {
+    const on = t.dataset.channelid ? !!id && +t.dataset.channelid === id : !!mid && +t.dataset.movieid === mid;
     t.classList.toggle("is-playing", on);
+    t.classList.toggle("is-here", !on && !!here && t.dataset.station === here);
     if (on) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
   });
+  $$(".here-badge").forEach((b) => { if (!b.closest(".tile.is-here")) b.remove(); });
+  $$(".tile.is-here .art").forEach((a) => { if (!$(".here-badge", a)) a.append(hereBadge()); });
 }
 
-async function play(item, name) {
+async function play(item, name, options) {
   buzz();
   toast(`Starting ${name || "it"}…`);
-  const r = await safe(() => rpc("Player.Open", { item }));
+  const r = await safe(() => rpc("Player.Open", options ? { item, options } : { item }));
   if (r == null) return;
   setTimeout(pollNow, 1200);
-  setTimeout(() => loadRows(true), 6000);
+  setTimeout(() => loadView(true), 6000);
 }
 
-// ---- find a channel ------------------------------------------------------------
+// ---- movies -----------------------------------------------------------------------
+let movies = null, moviesAt = 0, moviesLoading = null;
+const isPluto = (file) => /\/Pluto TV\//i.test(file || "");   // Pluto's movies have ads; the Internet Archive's don't
+function loadMovies(force) {
+  if (moviesLoading) return moviesLoading;
+  if (!force && movies && Date.now() - moviesAt < 60000) return Promise.resolve(movies);
+  placeholderRows($("#rows-movies"), "poster", ["Recently added", "", ""]);
+  moviesLoading = safe(() => rpc("VideoLibrary.GetMovies", {
+    properties: ["title", "year", "genre", "art", "file", "resume", "dateadded", "lastplayed"],
+    sort: { method: "title", ignorearticle: true } }), true)
+    .then((r) => {
+      moviesLoading = null;
+      if (r) { movies = r.movies || []; moviesAt = Date.now(); drawMovies(); }
+      return movies || [];
+    });
+  return moviesLoading;
+}
+function movieTile(m) {
+  const art = m.art || {}, res = m.resume || {};
+  return { key: "mv" + m.movieid, movieid: m.movieid, name: cleanLabel(m.title), info: m.year ? String(m.year) : "",
+           art: art.poster || art.thumb || art.landscape || "", cover: true, shape: "poster",
+           pct: res.total ? (100 * res.position) / res.total : 0, open: (btn) => openMovie(m.movieid, btn) };
+}
+// the same order all day, a new one tomorrow, so a genre's first 30 change
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+function daily(id) { let h = (id * 2654435761 + today() * 40503) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822519) >>> 0; }
+function moreTile(title, tiles, what) {
+  return { key: "more:" + title, name: "See all", count: String(tiles.length), what, shape: tiles[0].shape, more: true,
+           open: () => showGrid(title, tiles) };
+}
+function drawMovies() {
+  const all = movies.map((m) => ({ m, t: movieTile(m) }));
+  const started = all.filter((x) => x.m.resume && x.m.resume.position > 0)
+    .sort((a, b) => String(b.m.lastplayed).localeCompare(String(a.m.lastplayed)));
+  const recent = [...all].sort((a, b) => String(b.m.dateadded).localeCompare(String(a.m.dateadded)) || b.m.movieid - a.m.movieid);
+  const count = new Map();
+  movies.forEach((m) => (m.genre || []).forEach((g) => count.set(g, (count.get(g) || 0) + 1)));
+  const genres = [...count].filter(([, n]) => n >= MIN_GENRE).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
+  const row = (key, title, list) => {
+    const tiles = list.slice(0, ROW_MAX).map((x) => x.t);
+    if (list.length > ROW_MAX) tiles.push(moreTile(title, list.map((x) => x.t), "movies"));
+    return { key, title, shape: "poster", tiles };
+  };
+  syncRows($("#rows-movies"), [
+    { key: "started", title: "In progress", shape: "poster", tiles: started.map((x) => x.t), hideEmpty: true },
+    { ...row("recent", "Recently added", recent.slice(0, 24)), empty: "No movies on the TV yet." },
+    ...genres.map((g) => row("g:" + g, g, all.filter((x) => (x.m.genre || []).includes(g))
+      .sort((a, b) => daily(a.m.movieid) - daily(b.m.movieid)))),
+  ]);
+}
+
+// A movie's details, then Play (or Resume) on the TV
+const movieDlg = $("#movie");
+let movieNow = null;                      // { m, trigger }
+async function openMovie(id, trigger) {
+  buzz();
+  const r = await safe(() => rpc("VideoLibrary.GetMovieDetails", { movieid: id,
+    properties: ["title", "year", "genre", "runtime", "rating", "plot", "art", "file", "resume", "playcount", "mpaa"] }));
+  const m = r && r.moviedetails;
+  if (!m) return;
+  movieNow = { m, trigger };
+  drawMovie(m);
+  if (!movieDlg.open) movieDlg.showModal();
+  $("#movie-play").focus({ preventScroll: true });
+}
+const resumeAt = (m) => (m.resume && m.resume.position > 30 ? m.resume.position : 0);
+function drawMovie(m) {
+  const art = m.art || {}, mins = Math.round((m.runtime || 0) / 60), pluto = isPluto(m.file);
+  const len = !mins ? "" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h` + (mins % 60 ? ` ${mins % 60} min` : "");
+  const rated = cleanLabel(m.mpaa).replace(/^Rated\s*/i, "");
+  setText("#movie-title", cleanLabel(m.title));
+  setText("#movie-meta", [m.year || "", len, m.rating ? `★ ${m.rating.toFixed(1)}` : "", rated, m.playcount ? "Watched" : ""].filter(Boolean).join(" · "));
+  $("#movie-tags").replaceChildren(el("li", "tag " + (pluto ? "is-ads" : "is-free"), pluto ? "Pluto TV · with ads" : "Internet Archive · no ads"),
+    ...(m.genre || []).map((g) => el("li", "tag", g)));
+  setText("#movie-plot", cleanLabel(m.plot) || "No description.");
+  const pos = resumeAt(m);
+  setText($("#movie-play span"), pos ? `Resume from ${fmt(pos)}` : "Play");
+  $("#movie-restart").hidden = !pos;
+  $("#movie-queue").hidden = !(np.player && !np.live);
+  // the poster, and the backdrop blurred behind the top of the sheet
+  const img = $("#movie-img"), hero = $("#movie-hero"), poster = art.poster || art.thumb || "", back = art.fanart || art.landscape || poster;
+  img.hidden = true; img.removeAttribute("src");
+  hero.style.removeProperty("background-image");
+  const id = String(m.movieid);
+  img.dataset.for = hero.dataset.for = id;
+  if (poster) fetchPic(imageUrl(poster)).then((u) => { if (img.dataset.for === id) { img.src = u; img.hidden = false; } }, () => {});
+  if (back) fetchPic(imageUrl(back)).then((u) => { if (hero.dataset.for === id) hero.style.backgroundImage = `url("${u}")`; }, () => {});
+}
+function playMovie(resume) {
+  if (!movieNow) return;
+  const m = movieNow.m;
+  movieDlg.close();
+  play({ movieid: m.movieid }, cleanLabel(m.title), { resume });
+}
+$("#movie-play").addEventListener("click", () => playMovie(!!(movieNow && resumeAt(movieNow.m))));
+$("#movie-restart").addEventListener("click", () => playMovie(false));
+$("#movie-queue").addEventListener("click", async () => {
+  const p = np.player;
+  if (!movieNow || !p) return;
+  buzz();
+  const m = movieNow.m;
+  const r = await safe(() => rpc("Playlist.Add", { playlistid: p.playlistid >= 0 ? p.playlistid : 1, item: { movieid: m.movieid } }));
+  if (r == null) return;
+  toast(`${cleanLabel(m.title)} is in the queue`);
+  movieDlg.close();
+  refreshQueue();
+});
+$("#movie-close").addEventListener("click", () => movieDlg.close());
+movieDlg.addEventListener("click", (e) => { if (e.target === movieDlg) movieDlg.close(); });   // outside the card
+movieDlg.addEventListener("close", () => {
+  const t = movieNow && movieNow.trigger;
+  movieNow = null;
+  if (t && t.isConnected) t.focus({ preventScroll: true });
+});
+
+// ---- music: radio stations by genre, and the plena mixes -----------------------------
+let music = null, musicTv = [], musicAt = 0, musicLoading = null;   // music: [{ name, stations: [{ id, name, icon, genre }] }]
+function loadMusic(force) {
+  if (musicLoading) return musicLoading;
+  if (!force && music && Date.now() - musicAt < 60000) return Promise.resolve(music);
+  placeholderRows($("#rows-music"), "square", ["", "", ""]);
+  musicLoading = (async () => {
+    const g = await safe(() => rpc("PVR.GetChannelGroups", { channeltype: "radio" }), true);
+    if (!g) return music;
+    // every genre is a channel group; Kodi's own "All channels" group is left out
+    const list = (g.channelgroups || []).filter((x) => x.label !== "All channels");
+    const res = await safe(() => Promise.all(list.map((x) => rpc("PVR.GetChannels",
+      { channelgroupid: x.channelgroupid, properties: ["icon", "hidden"] }))), true);
+    if (!res) return music;
+    music = list.map((x, i) => ({ name: x.label, stations: (res[i].channels || []).filter((c) => !c.hidden)
+      .map((c) => ({ id: c.channelid, name: cleanLabel(c.label), icon: channelIcon(c.icon, "radio"), genre: x.label })) }))
+      .filter((x) => x.stations.length);
+    if (!groups) await loadGroups();
+    musicTv = await Promise.all(MUSIC_TV.map(async (r) => {
+      const id = groups && groups[r.group];
+      const c = id == null ? null : await safe(() => rpc("PVR.GetChannels", { channelgroupid: id, properties: ["icon", "broadcastnow", "hidden"] }), true);
+      return { ...r, channels: c ? (c.channels || []).filter((x) => !x.hidden) : [] };
+    }));
+    musicAt = Date.now();
+    drawMusic();
+    radioUrls();                               // ready for a tap on This phone (iPhones play only from the tap itself)
+    return music;
+  })().finally(() => { musicLoading = null; });
+  return musicLoading;
+}
+// A logo on the TV box itself (a stand-in from scripts/radio): Kodi's web server
+// only hands it out by the name it was cached under when the TV showed it.
+function channelIcon(icon, kind) {
+  return icon && icon.startsWith("/") ? `image://pvrchannel_${kind}@${kodiQuote(icon)}/` : icon || "";
+}
+function stationTile(s, withGenre) {
+  return { key: "ra" + s.id, name: s.name, info: withGenre ? s.genre : "", art: s.icon, cover: false, shape: "square",
+           channelid: s.id, play: { channelid: s.id }, station: s };
+}
+function drawMusic() {
+  if (!music) return;
+  const all = music.flatMap((g) => g.stations);
+  const fav = favs.map((n) => all.find((s) => s.name === n)).filter(Boolean);
+  syncRows($("#rows-music"), [
+    { key: "fav", title: "Favourites", shape: "square", tiles: fav.map((s) => stationTile(s, true)), hideEmpty: true },
+    ...music.map((g) => ({ key: "r:" + g.name, title: g.name, shape: "square", tiles: g.stations.map((s) => stationTile(s)) })),
+    ...musicTv.map((r) => ({ key: "tv:" + r.group, title: r.title, tiles: r.channels.map(channelTile), hideEmpty: true })),
+  ]);
+  updatePocket();
+}
+function stationGroup(id) { return music && music.find((g) => g.stations.some((s) => s.id === id)); }
+function stationGenre(id) { const g = stationGroup(id); return g ? g.name : ""; }
+function neighbour(st, d) {                 // the next or previous station in the same genre
+  const g = music && music.find((x) => x.name === st.genre);
+  if (!g) return null;
+  const i = g.stations.findIndex((s) => s.name === st.name);
+  return g.stations[(i + d + g.stations.length) % g.stations.length];
+}
+async function stationStep(d) {             // on the TV
+  if (!music) await loadMusic();
+  const id = np.player && np.player.channelid, g = stationGroup(id);
+  if (!g) { await rpc("Input.ExecuteAction", { action: d < 0 ? "channeldown" : "channelup" }); return; }
+  const s = neighbour(g.stations.find((x) => x.id === id), d);
+  toast(s.name);
+  await rpc("Player.Open", { item: { channelid: s.id } });
+}
+
+// favourites: kept on this phone, by the station's name (its channel number can change)
+const FAV = "fav-stations";
+let favs = (() => { try { return JSON.parse(localStorage.getItem(FAV)) || []; } catch { return []; } })();
+const isFav = (name) => favs.includes(name);
+function toggleFav(st) {
+  const on = !isFav(st.name);
+  favs = on ? [...favs, st.name] : favs.filter((n) => n !== st.name);
+  try { localStorage.setItem(FAV, JSON.stringify(favs)); } catch { /* private mode */ }
+  toast(on ? `${st.name} is in Favourites` : `${st.name} is out of Favourites`);
+  drawMusic();
+}
+
+// Play on: the TV, or this phone (this computer, with a mouse)
+const LISTEN = "listen-on";
+const ON_COMPUTER = matchMedia("(hover: hover) and (pointer: fine)").matches;
+const HERE = ON_COMPUTER ? "this computer" : "this phone";
+document.documentElement.classList.toggle("on-computer", ON_COMPUTER);
+$$(".here-name").forEach((e) => setText(e, ON_COMPUTER ? "This computer" : "This phone"));
+$("#pocket").setAttribute("aria-label", "Playing on " + HERE);
+let listenOn = "tv";
+function setListen(where) {
+  listenOn = where === "phone" ? "phone" : "tv";
+  try { localStorage.setItem(LISTEN, listenOn); } catch { /* private mode */ }
+  $$("[data-listen]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.listen === listenOn)));
+  const hint = $("#listen-hint");
+  setText(hint, listenOn !== "phone" ? "" : ON_COMPUTER ? "Stations play here, on this computer. Plena mixes still play on the TV."
+    : "Stations play here, on this phone's speaker or headphones. Plena mixes still play on the TV.");
+  hint.hidden = listenOn !== "phone";
+  if (listenOn === "phone") radioUrls();      // ready before the first tap (iPhones only play straight from a tap)
+}
+$$("[data-listen]").forEach((b) => b.addEventListener("click", () => { buzz(); moveTo(b.dataset.listen); }));
+// Choosing the other side moves the station that's playing: from the TV to
+// here (the TV stops once it plays here), or from here to the TV, after
+// asking if the TV is showing something else.
+async function moveTo(where) {
+  if (where === listenOn) return;
+  if (where === "phone") {
+    setListen("phone");
+    const s = np.radio && np.player && stationById(np.player.channelid);
+    if (s) { pocket.handoff = np.player.playerid; pocketPlay(s); }
+    return;
+  }
+  const st = pocket.station;
+  if (st && np.player && !np.radio && !(await askTake(st))) return;   // keep it here
+  setListen("tv");
+  if (st) { pocketStop(); play({ channelid: st.id }, st.name); }
+}
+function stationById(id) { const g = stationGroup(id); return g ? g.stations.find((s) => s.id === id) : null; }
+function askTake(st) {
+  const d = $("#take-dlg");
+  setText("#take-title", `Switch the TV to ${st.name}?`);
+  setText("#take-text", `The TV is playing ${$("#now-title").textContent}. That stops, and ${st.name} moves from ${HERE} to the TV.`);
+  d.returnValue = "";
+  d.showModal();
+  return new Promise((res) => d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }));
+}
+
+// ---- a station on this phone ----------------------------------------------------------
+// Two players: a plain one, and one whose sound the page can read for the
+// bars. A stream only lets a page read it when it says so (CORS: "cors" in
+// radio.json); the second player, given one that doesn't, would play
+// silence. Phones always use the plain one: sound routed through the page
+// can stop when the phone locks.
+const plainAudio = $("#pocket-audio");
+const tappedAudio = new Audio();
+tappedAudio.preload = "none";
+tappedAudio.crossOrigin = "anonymous";
+let pocketAudio = plainAudio;
+const noTap = new Set();                        // stations that refused after all
+const pocket = { station: null, state: "", handoff: null };    // state: loading, playing, paused; handoff: the TV's player to stop
+let radioWeb = null, radioWebAt = 0;
+async function radioUrls() {
+  if (radioWeb && Date.now() - radioWebAt < 3600000) return radioWeb;
+  try {
+    const r = await fetch(RADIO_WEB, { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    const map = {};
+    ((await r.json()).stations || []).forEach((x) => (map[x.name] = { url: x.url, cors: !!x.cors }));
+    radioWeb = map;
+    radioWebAt = Date.now();
+  } catch { /* keep what we had */ }
+  return radioWeb;
+}
+async function pocketPlay(st) {
+  buzz();
+  // no await when the addresses are here already: an iPhone only plays from the tap itself
+  const urls = radioWeb || await radioUrls();
+  const s = urls && urls[st.name];
+  if (!s) { toast(urls ? `${st.name} can't play on ${HERE} yet` : "Can't get the stations from the TV box"); return; }
+  const tap = ON_COMPUTER && s.cors && !noTap.has(st.name) && !!window.AudioContext;
+  const player = tap ? tappedAudio : plainAudio;
+  if (player !== pocketAudio) { pocketAudio.pause(); pocketAudio.removeAttribute("src"); pocketAudio.load(); pocketAudio = player; }
+  if (tap) startAnalyser();
+  pocket.station = st;
+  pocketAudio.src = s.url;
+  setPocket("loading");
+  pocketAudio.play().catch((e) => { if (e.name !== "AbortError") pocketFail(); });
+}
+function pocketFail() {
+  const st = pocket.station;
+  if (st && pocketAudio === tappedAudio) { noTap.add(st.name); pocketPlay(st); return; }   // try again without the bars' reading
+  const moving = pocket.handoff != null;
+  pocketStop();
+  if (moving) setListen("tv");                 // it stays on the TV
+  if (st) toast(`${st.name} doesn't play in this browser.` + (moving ? " It's still on the TV." : " Try it on the TV."));
+}
+function pocketStop() {
+  pocket.handoff = null;
+  pocketAudio.pause();
+  pocketAudio.removeAttribute("src");
+  pocketAudio.load();
+  pocket.station = null;
+  setPocket("");
+}
+function pocketToggle() {
+  if (!pocket.station) return;
+  if (pocket.state === "paused") pocketPlay(pocket.station);   // live radio: start again from now, not from the pause
+  else { pocketAudio.pause(); setPocket("paused"); }
+}
+function pocketStep(d) {
+  const s = pocket.station && neighbour(pocket.station, d);
+  if (s) pocketPlay(s);
+}
+function setPocket(state) {
+  pocket.state = state;
+  updatePocket();
+  markPlaying();
+  eqUpdate();
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = state === "playing" || state === "loading" ? "playing" : state ? "paused" : "none";
+}
+function updatePocket() {
+  const st = pocket.station, box = $("#pocket");
+  box.hidden = !st;
+  document.documentElement.classList.toggle("has-pocket", !!st);
+  if (!st) return;
+  setText("#pocket-name", st.name);
+  setText("#pocket-where", pocket.state === "loading" ? "Tuning in…" : pocket.state === "paused" ? "Paused" : `On ${HERE} · ${st.genre}`);
+  const pp = $("#pocket-pp"), paused = pocket.state === "paused";
+  useIcon(pp, paused ? "play" : "pause");
+  pp.setAttribute("aria-label", paused ? "Play" : "Pause");
+  const img = $("#pocket-img"), src = st.icon ? imageUrl(st.icon) : "";
+  if (img.dataset.pic !== src) {
+    img.dataset.pic = src;
+    img.hidden = true;
+    if (src) fetchPic(src).then((u) => { if (img.dataset.pic === src) { img.src = u; img.hidden = false; } }, () => {});
+  }
+  if ("mediaSession" in navigator && window.MediaMetadata) {
+    const m = navigator.mediaSession.metadata;
+    if (!m || m.title !== st.name) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: st.name, artist: st.genre, album: "Living Room radio",
+        artwork: src ? [{ src: new URL(src, location.href).href }] : [] });
+    }
+  }
+}
+for (const a of [plainAudio, tappedAudio]) {
+  a.addEventListener("playing", () => {
+    if (a !== pocketAudio || !pocket.station) return;
+    setPocket("playing");
+    if (pocket.handoff != null) {             // moved from the TV: it can stop now
+      const id = pocket.handoff;
+      pocket.handoff = null;
+      safe(() => rpc("Player.Stop", { playerid: id }));
+      toast(`${pocket.station.name} moved to ${HERE}`);
+    }
+  });
+  a.addEventListener("waiting", () => { if (a === pocketAudio && pocket.station && pocket.state !== "paused") setPocket("loading"); });
+  a.addEventListener("error", () => { if (a === pocketAudio && pocket.station && a.getAttribute("src")) pocketFail(); });
+}
+
+// The bars: what the station sounds like (computers, streams that allow
+// it), or a gentle animation. They move only while it plays here.
+let actx = null, analyser = null, eqRaf = 0;
+const eqBins = new Uint8Array(32);
+const EQ_BANDS = [[1, 3], [3, 6], [6, 11], [11, 20]];   // bass to treble, of 32 bins
+function startAnalyser() {                     // from the tap: a browser starts sound only then
+  try {
+    if (!actx) {
+      actx = new AudioContext();
+      analyser = actx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.7;
+      actx.createMediaElementSource(tappedAudio).connect(analyser);
+      analyser.connect(actx.destination);
+    }
+    if (actx.state === "suspended") actx.resume();
+  } catch { /* no Web Audio: the animation instead */ }
+}
+function eqLoop() {
+  eqRaf = 0;
+  const on = pocket.state === "playing" && !document.hidden;
+  const real = on && pocketAudio === tappedAudio && !!analyser && !calm.matches;   // reduced motion: still bars
+  const root = document.documentElement;
+  root.classList.toggle("eq-on", on);
+  root.classList.toggle("eq-real", real);
+  if (!real) return;
+  analyser.getByteFrequencyData(eqBins);
+  const levels = EQ_BANDS.map(([a, b]) => { let m = 0; for (let i = a; i < b; i++) m = Math.max(m, eqBins[i]); return Math.max(0.12, m / 255); });
+  $$(".eq").forEach((e) => [...e.children].forEach((bar, i) => bar.style.setProperty("--l", levels[i].toFixed(3))));
+  eqRaf = requestAnimationFrame(eqLoop);
+}
+function eqUpdate() { if (!eqRaf) eqLoop(); }
+document.addEventListener("visibilitychange", eqUpdate);
+calm.addEventListener("change", eqUpdate);
+function hereBadge() {
+  const b = el("span", "here-badge"), eq = el("span", "eq");
+  eq.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 4; i++) eq.append(el("i"));
+  b.append(eq, el("span", null, `On ${HERE}`));
+  return b;
+}
+$("#pocket").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pocket]");
+  if (!b) return;
+  buzz();
+  ({ toggle: pocketToggle, stop: pocketStop, prev: () => pocketStep(-1), next: () => pocketStep(1) })[b.dataset.pocket]();
+});
+if ("mediaSession" in navigator) {       // the lock screen's and headphones' buttons
+  const on = (what, fn) => { try { navigator.mediaSession.setActionHandler(what, fn); } catch { /* not this one */ } };
+  on("play", () => pocket.station && pocketPlay(pocket.station));
+  on("pause", () => pocket.state !== "paused" && pocketToggle());
+  on("stop", pocketStop);
+  on("previoustrack", () => pocketStep(-1));
+  on("nexttrack", () => pocketStep(1));
+}
+
+// ---- See all: every movie in a genre ---------------------------------------------------
+let gridOpen = false;
+function showGrid(title, tiles) {
+  buzz();
+  setText("#grid-title", title);
+  const items = $("#grid-items");
+  items.className = "results-grid is-" + (tiles[0] && tiles[0].shape || "wide");
+  items.replaceChildren(...tiles.map(tileEl));
+  markPlaying();
+  if (!gridOpen) history.pushState({ grid: true }, "", location.hash);   // the phone's Back button closes it
+  gridOpen = true;
+  $("#grid").hidden = !!$("#q").value.trim();
+  $("#views").hidden = true;
+  window.scrollTo(0, 0);
+  $("#grid-back").focus({ preventScroll: true });
+}
+function closeGrid(fromBack) {
+  if (!gridOpen) return;
+  gridOpen = false;
+  $("#grid").hidden = true;
+  $("#views").hidden = !!$("#q").value.trim();
+  if (!fromBack && history.state && history.state.grid) history.back();
+}
+$("#grid-back").addEventListener("click", () => closeGrid());
+
+// ---- search: channels, movies and stations ------------------------------------------
 let all = null, allAt = 0, allLoading = null;
 const fold = (s) => cleanLabel(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 function loadAll() {
   if (all && Date.now() - allAt < 10 * 60000) return Promise.resolve(all);
   if (!allLoading) {
-    allLoading = safe(() => rpc("PVR.GetChannels", { channelgroupid: "alltv", properties: ["icon", "hidden", "broadcastnow"] }), true)
-      .then((r) => {
-        allLoading = null;
-        if (r) { all = (r.channels || []).filter((c) => !c.hidden).map((c) => ({ c, key: fold(c.label) })); allAt = Date.now(); }
-        return all || [];
-      });
+    allLoading = Promise.all([
+      safe(() => rpc("PVR.GetChannels", { channelgroupid: "alltv", properties: ["icon", "hidden", "broadcastnow"] }), true),
+      loadMovies(), loadMusic(),
+    ]).then(([tv]) => {
+      allLoading = null;
+      const list = [];
+      if (tv) (tv.channels || []).filter((c) => !c.hidden).forEach((c) => list.push({ kind: "tv", key: fold(c.label), tile: () => channelTile(c) }));
+      (movies || []).forEach((m) => list.push({ kind: "movies", key: fold(m.title), extra: fold((m.genre || []).join(" ")), tile: () => movieTile(m) }));
+      (music || []).forEach((g) => g.stations.forEach((s) => list.push({ kind: "music", key: fold(s.name), extra: fold(g.name), tile: () => stationTile(s, true) })));
+      if (tv && movies && music) { all = list; allAt = Date.now(); }   // cache only a full answer
+      return list;
+    });
   }
   return allLoading;
 }
+const KINDS = { tv: ["Channels", "channel"], movies: ["Movies", "movie"], music: ["Radio", "station"] };
 async function search() {
   const q = $("#q"), raw = q.value.trim();
   $("#q-clear").hidden = !q.value;
   $("#results").hidden = !raw;
-  $("#rows").hidden = !!raw;
+  $("#views").hidden = !!raw || gridOpen;
+  $("#grid").hidden = !!raw || !gridOpen;
   if (!raw) return;
   const words = fold(raw).split(/\s+/).filter(Boolean);
   if (!all) setText("#results-title", "Looking…");
@@ -1212,14 +1832,28 @@ async function search() {
       if (i < 0) { score = -1; break; }
       score += i === 0 ? 3 : /[^a-z0-9]/.test(x.key[i - 1]) ? 2 : 1;   // start of name > start of a word > inside
     }
+    // a genre counts too ("jazz", "horror"), below any name that matches
+    if (score < 0 && x.extra && words.every((w) => x.extra.includes(w))) score = 0.5;
     if (score > 0) found.push([score, x]);
   }
   found.sort((a, b) => b[0] - a[0] || a[1].key.length - b[1].key.length || a[1].key.localeCompare(b[1].key));
-  const shown = found.slice(0, 60);
-  setText("#results-title", !found.length ? `No channel called “${raw}”`
-    : (found.length === 1 ? "1 channel" : `${found.length} channels`) + (found.length > shown.length ? `, showing the first ${shown.length}` : ""));
-  $("#results-hint").hidden = !!found.length;
-  $("#results-grid").replaceChildren(...shown.map(([, x]) => tileEl(channelTile(x.c))));
+  // a group each for channels, movies and stations: the one you're looking at first
+  const order = [view, ...VIEWS.filter((v) => v !== view)];
+  const groupsFound = order.map((k) => ({ k, items: found.filter(([, x]) => x.kind === k) })).filter((g) => g.items.length);
+  const n = found.length;
+  setText("#results-title", !n ? `Nothing called “${raw}”` : n === 1 ? "1 result" : `${n} results`);
+  $("#results-hint").hidden = !!n;
+  $("#results-grid").replaceChildren(...groupsFound.map(({ k, items }) => {
+    const sec = el("section", "result-group"), shown = items.slice(0, 60);
+    const [title, one] = KINDS[k];
+    sec.append(el("h3", "result-title", `${title} · ${items.length}` + (items.length > shown.length ? `, the first ${shown.length}` : "")));
+    const tiles = shown.map(([, x]) => x.tile());
+    const grid = el("div", "results-grid is-" + (tiles[0].shape || "wide"));
+    grid.setAttribute("aria-label", `${items.length} ${one}${items.length === 1 ? "" : "s"}`);
+    grid.append(...tiles.map(tileEl));
+    sec.append(grid);
+    return sec;
+  }));
   markPlaying();
 }
 $("#q").addEventListener("input", () => soon(search, 120));
@@ -1255,12 +1889,12 @@ function flashKey(method) {
 const MODE = "remote-mode";
 function setMode(mode) {
   if (mode !== "swipe") mode = "buttons";
-  $$(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $$("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   $("#dpad").hidden = mode === "swipe";
   $("#swipe").hidden = mode !== "swipe";
   try { localStorage.setItem(MODE, mode); } catch { /* private mode */ }
 }
-$$(".seg button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+$$("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 
 // The swipe pad: each finger-width of travel is one arrow press, so a long
 // drag scrolls a long list; a tap is OK; holding still is Options.
@@ -1662,7 +2296,7 @@ function onNotify(method, data) {
   if (method.startsWith("Player.")) {
     if (method === "Player.OnSeek") np.seekAt = performance.now();
     soon(pollNow, 120);
-    if (method === "Player.OnStop") setTimeout(() => loadRows(true), 4000);   // Continue watching updates ~3 s after
+    if (method === "Player.OnStop") setTimeout(() => { moviesAt = 0; loadView(true); }, 4000);   // Continue watching, In progress update ~3 s after
   } else if (method.startsWith("Playlist.")) soon(refreshQueue, 200);
   else if (method === "Application.OnVolumeChanged") setVolume(data);
   else if (method === "Input.OnInputRequested") openKeyboard(data);
@@ -1701,9 +2335,11 @@ function clock() {
 
 // ---- start ---------------------------------------------------------------------
 function init() {
-  let mode = null;
-  try { mode = localStorage.getItem(MODE); } catch { /* private mode */ }
+  let mode = null, saved = null, listen = null;
+  try { mode = localStorage.getItem(MODE); saved = localStorage.getItem(VIEW_KEY); listen = localStorage.getItem(LISTEN); } catch { /* private mode */ }
   setMode(mode);
+  setView(saved, true);
+  setListen(listen);
   renderRecent();
   clock();
   setInterval(clock, 15000);
@@ -1712,7 +2348,7 @@ function init() {
   readPower();
   askPower();
   setInterval(askPower, 60000);
-  $("#retry").addEventListener("click", () => { pollNow(); pollVolume(); loadRows(true); connectWs(); });
+  $("#retry").addEventListener("click", () => { pollNow(); pollVolume(); loadView(true); connectWs(); });
   const shared = new URLSearchParams(location.search).get("send");    // ?send=<link>
   if (shared) {
     history.replaceState(null, "", location.pathname + "#send");
@@ -1738,7 +2374,7 @@ function init() {
     askPower();
     checkChat();
     connectWs();
-    if (shell.dataset.tab !== "send" || wide.matches) loadRows(true);
+    if (shell.dataset.tab !== "send" || wide.matches) loadView(true);
   });
 }
 init();
