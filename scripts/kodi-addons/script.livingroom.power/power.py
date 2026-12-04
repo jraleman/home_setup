@@ -3,13 +3,17 @@
 tv_state()  the TV's power state, asked over CEC
 go_home()   what turning the TV off leaves behind: nothing playing, no
             dialogs, Kodi's Home on its first side-menu item, as a fresh start
+Cover       the "Good night" screen that hides go_home() while the TV turns off:
+            one of SCENES, picked at random (never the same twice in a row)
 """
 import json
+import random
 import re
 import subprocess
 import time
 
 import xbmc
+import xbmcaddon
 import xbmcgui
 
 PROP = "LivingRoom.TVPower"
@@ -19,6 +23,9 @@ STATE = re.compile(r"pwr-state:\s*([a-z-]+)")
 OFF = ("standby", "to-standby")
 ON = ("on", "to-on")
 HOME_MENU = 300                               # Arctic Fuse 2's side menu on Home
+# the Good night scenes: resources/skins/default/1080i/script-livingroom-power-off-<name>.xml
+SCENES = ["tv", "moon", "lamp"]
+LAST = "LivingRoom.TVPower.Scene"
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -48,11 +55,40 @@ def remember(state):
     xbmcgui.Window(10000).setProperty(PROP, state)
 
 
-def go_home(why):
+class Cover(xbmcgui.WindowXMLDialog):
+    """Good night, over the whole screen: a sleepy TV in a nightcap, a moon
+    rising among the stars, or a lamp switching itself off (SCENES)."""
+
+    @classmethod
+    def up(cls, scene=None):
+        home = xbmcgui.Window(10000)
+        if scene not in SCENES:
+            scene = random.choice([s for s in SCENES if s != home.getProperty(LAST)] or SCENES)
+        home.setProperty(LAST, scene)
+        log("good night: " + scene)
+        cover = cls("script-livingroom-power-off-%s.xml" % scene,
+                    xbmcaddon.Addon("script.livingroom.power").getAddonInfo("path"), "default", "1080i")
+        cover.show()                  # not modal: Kodi carries on underneath
+        xbmc.sleep(250)               # its fade-in, before anything moves behind it
+        return cover
+
+    def down(self):
+        self.close()
+        xbmc.sleep(450)               # its fade-out
+
+    def onAction(self, action):
+        pass                          # keys don't close it: it goes by itself
+
+
+def go_home(why, cover=False):
     """Stop everything playing, close dialogs, and leave Kodi on Home with the
-    side menu on its first item."""
+    side menu on its first item. With cover, the Good night screen goes up
+    first and is returned, still up, to be taken down (down()) once the TV is
+    dark."""
     # first, so the service doesn't do it again when these stops reach it
     xbmcgui.Window(10000).setProperty(DONE, str(int(time.time())))
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    shown = Cover.up() if cover else None
     players = rpc("Player.GetActivePlayers") or []
     for p in players:
         rpc("Player.Stop", playerid=p["playerid"])
@@ -61,7 +97,6 @@ def go_home(why):
         if not rpc("Player.GetActivePlayers"):
             break
         xbmc.sleep(250)
-    xbmc.executebuiltin("Dialog.Close(all,true)")
     xbmc.executebuiltin("ActivateWindow(home)")
     for _ in range(20):
         if xbmc.getCondVisibility("Window.IsActive(home)"):
@@ -70,6 +105,7 @@ def go_home(why):
     xbmc.sleep(300)
     xbmc.executebuiltin("Control.SetFocus(%d,0,absolute)" % HOME_MENU)
     log("TV off (%s): stopped %d player(s), back to Home" % (why, len(players)))
+    return shown
 
 
 def went_home_lately(seconds=20):

@@ -733,6 +733,26 @@ How it works:
   started while the TV is already off keeps playing. A phone playing a
   station itself (*Play on: This phone*) is left alone. The side menu is
   control 300 of Arctic Fuse 2's Home (`Control.SetFocus(300,0,absolute)`).
+- **Good night:** from the web remote, the stop and the trip back to Home
+  happen behind a full-screen "Good night!" with *Turning off the TV* and
+  three dots, in one of three scenes, picked at random (never the same one
+  twice in a row):
+  - **TV:** a little rust TV in a nightcap looks up, yawns and falls asleep;
+    Z's float up.
+  - **Moon:** a sleepy crescent moon rises, the stars come out, clouds drift
+    by, a shooting star, and it nods off.
+  - **Lamp:** a little lamp pulls its own chain, the light goes out, the
+    stars show, and it dozes off.
+
+  It goes up before anything stops and comes down once the TV says it's in
+  standby (at most about 12 seconds; at once if someone turns the TV back on
+  meanwhile). Each scene is a modeless dialog
+  (`resources/skins/default/1080i/script-livingroom-power-off-<scene>.xml`,
+  pictures drawn by `resources/art.py` with Pillow), so Kodi goes Home
+  underneath it. To see one without turning anything off:
+  `Addons.ExecuteAddon {"addonid": "script.livingroom.power", "params": ["preview", "moon"]}`
+  (6 seconds; `tv`, `moon` or `lamp`, or none for a random one). From the
+  TV's own remote the screen is already dark, so there's no cover.
   Without the add-on the button says it's missing.
 - **Chat** (the speech bubble in the header) opens the
   [living room chat](#chat). It only shows when the chat page

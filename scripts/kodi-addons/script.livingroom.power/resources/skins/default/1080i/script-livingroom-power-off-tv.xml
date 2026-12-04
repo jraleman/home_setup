@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- "Good night": covers the TV while it turns off (default.py), so the stop and the
+     trip back to Home don't show. The little TV looks up, yawns, falls asleep, and Z's
+     float up. The pictures are drawn by resources/art.py; the TV's layers are all
+     560x500 and stacked at the same spot. Times are in ms from the screen opening.
+     Kodi hides a control until its WindowOpen animation's first effect starts, so
+     anything that shows first and fades later starts with an effect that does
+     nothing (fade 100 to 100, no delay). -->
+<window>
+  <animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="400">WindowClose</animation>
+  <controls>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>sky.png</texture>
+    </control>
+
+    <!-- stars, twinkling out of step -->
+    <control type="group">
+      <animation effect="fade" start="0" end="100" time="900" delay="300">WindowOpen</animation>
+      <control type="image">
+        <left>330</left><top>170</top><width>34</width><height>34</height>
+        <texture colordiffuse="CCA3B2CF">star.png</texture>
+        <animation effect="fade" start="25" end="100" time="1300" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>520</left><top>470</top><width>22</width><height>22</height>
+        <texture colordiffuse="99A3B2CF">star.png</texture>
+        <animation effect="fade" start="40" end="100" time="900" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1480</left><top>130</top><width>28</width><height>28</height>
+        <texture colordiffuse="CCA3B2CF">star.png</texture>
+        <animation effect="fade" start="30" end="100" time="1100" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1620</left><top>420</top><width>40</width><height>40</height>
+        <texture colordiffuse="DDA3B2CF">star.png</texture>
+        <animation effect="fade" start="30" end="100" time="1500" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>240</left><top>760</top><width>26</width><height>26</height>
+        <texture colordiffuse="88A3B2CF">star.png</texture>
+        <animation effect="fade" start="30" end="100" time="1200" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1700</left><top>800</top><width>20</width><height>20</height>
+        <texture colordiffuse="88A3B2CF">star.png</texture>
+        <animation effect="fade" start="30" end="100" time="1000" pulse="true" condition="true">Conditional</animation>
+      </control>
+    </control>
+
+    <!-- a warm glow behind the TV, going out as it falls asleep -->
+    <control type="image">
+      <left>480</left><top>-70</top><width>960</width><height>960</height>
+      <texture>glow.png</texture>
+      <animation type="WindowOpen" reversible="false"><effect type="fade" start="100" end="100" time="1"/><effect type="fade" start="100" end="0" time="1600" delay="1700"/></animation>
+    </control>
+
+    <!-- the sleepy TV: pops in, then breathes gently -->
+    <control type="group">
+      <left>680</left><top>150</top>
+      <animation effect="zoom" start="80" end="100" center="960,400" time="520" tween="back" easing="out">WindowOpen</animation>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="zoom" start="100" end="102" center="960,620" time="1600" delay="1600" tween="sine" easing="inout"/>
+        <effect type="zoom" start="100" end="98.04" center="960,620" time="1600" delay="3200" tween="sine" easing="inout"/>
+      </animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>tv.png</texture>
+      </control>
+      <!-- awake: looks up -->
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>eyes_open.png</texture>
+        <animation type="WindowOpen" reversible="false"><effect type="fade" start="100" end="100" time="1"/><effect type="fade" start="100" end="0" time="140" delay="1100"/></animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>mouth_smile.png</texture>
+        <animation type="WindowOpen" reversible="false"><effect type="fade" start="100" end="100" time="1"/><effect type="fade" start="100" end="0" time="140" delay="1100"/></animation>
+      </control>
+      <!-- yawns, eyes closing -->
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>eyes_closed.png</texture>
+        <animation effect="fade" start="0" end="100" time="140" delay="1100">WindowOpen</animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>mouth_yawn.png</texture>
+        <animation type="WindowOpen" reversible="false">
+          <effect type="fade" start="0" end="100" time="140" delay="1100"/>
+          <effect type="zoom" start="40" end="100" center="280,328" time="420" delay="1100" tween="back" easing="out"/>
+          <effect type="fade" start="100" end="0" time="220" delay="2050"/>
+        </animation>
+      </control>
+      <!-- asleep -->
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>mouth_sleep.png</texture>
+        <animation effect="fade" start="0" end="100" time="260" delay="2200">WindowOpen</animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>560</width><height>500</height>
+        <texture>cheeks.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="2100">WindowOpen</animation>
+      </control>
+    </control>
+
+    <!-- Z's, floating up from the nightcap, one after another (a 3 s cycle) -->
+    <control type="group">
+      <left>1150</left><top>200</top>
+      <animation effect="fade" start="0" end="100" time="10" delay="2300">WindowOpen</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="70,-150" time="1500" delay="0" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="130" center="auto" time="1500" delay="0"/>
+          <effect type="fade" start="0" end="100" time="250" delay="0"/>
+          <effect type="fade" start="100" end="0" time="500" delay="1000"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="110,-170" time="1500" delay="750" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="150" center="auto" time="1500" delay="750"/>
+          <effect type="fade" start="0" end="100" time="250" delay="750"/>
+          <effect type="fade" start="100" end="0" time="500" delay="1750"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="40,-130" time="1500" delay="1500" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="115" center="auto" time="1500" delay="1500"/>
+          <effect type="fade" start="0" end="100" time="250" delay="1500"/>
+          <effect type="fade" start="100" end="0" time="500" delay="2500"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+    </control>
+
+    <!-- words -->
+    <control type="label">
+      <left>0</left><top>690</top><width>1920</width><height>110</height>
+      <font>font_title_huge</font>
+      <textcolor>FFF3F5FB</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>Good night!</label>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="400" delay="350"/>
+        <effect type="slide" start="0,24" end="0,0" time="500" delay="350" tween="cubic" easing="out"/>
+      </animation>
+    </control>
+    <control type="group">
+      <left>0</left><top>810</top>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="400" delay="650"/>
+      </animation>
+      <control type="label">
+        <left>0</left><top>0</top><width>1920</width><height>60</height>
+        <font>font_head</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <align>center</align><aligny>center</aligny>
+        <label>Turning off the TV</label>
+      </control>
+      <!-- three dots, taking turns -->
+      <control type="group">
+        <left>918</left><top>84</top>
+        <control type="image">
+          <left>0</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="0"/>
+            <effect type="fade" start="100" end="25" time="300" delay="300"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+        <control type="image">
+          <left>33</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="300"/>
+            <effect type="fade" start="100" end="25" time="300" delay="600"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+        <control type="image">
+          <left>66</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="600"/>
+            <effect type="fade" start="100" end="25" time="300" delay="900"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- "Good night", the moon: a sleepy crescent moon rises, the stars come out, a shooting
+     star, clouds drifting by, and it nods off. One of the scenes default.py picks from.
+     Pictures by resources/art.py. Times are in ms from the screen opening. Kodi hides a
+     control until its WindowOpen animation's first effect starts, so anything that shows
+     first and fades later starts with an effect that does nothing (fade 100 to 100). -->
+<window>
+  <animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="400">WindowClose</animation>
+  <controls>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>sky.png</texture>
+    </control>
+
+    <!-- the stars come out -->
+    <control type="group">
+      <control type="image">
+        <left>300</left><top>150</top><width>34</width><height>34</height>
+        <texture colordiffuse="CCA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="200">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1300" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>520</left><top>470</top><width>22</width><height>22</height>
+        <texture colordiffuse="99A3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="340">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="900" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1480</left><top>120</top><width>28</width><height>28</height>
+        <texture colordiffuse="CCA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="480">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1100" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1650</left><top>400</top><width>40</width><height>40</height>
+        <texture colordiffuse="DDA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="620">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1500" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>240</left><top>760</top><width>26</width><height>26</height>
+        <texture colordiffuse="88A3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="760">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1200" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1720</left><top>800</top><width>20</width><height>20</height>
+        <texture colordiffuse="88A3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="900">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1000" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>420</left><top>300</top><width>18</width><height>18</height>
+        <texture colordiffuse="99A3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1040">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1000" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1300</left><top>300</top><width>20</width><height>20</height>
+        <texture colordiffuse="AAA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1180">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1250" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>160</left><top>520</top><width>30</width><height>30</height>
+        <texture colordiffuse="BBA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1320">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1400" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1560</left><top>620</top><width>24</width><height>24</height>
+        <texture colordiffuse="99A3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1460">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="950" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>700</left><top>90</top><width>18</width><height>18</height>
+        <texture colordiffuse="AAA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1600">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1150" pulse="true" condition="true">Conditional</animation>
+      </control>
+      <control type="image">
+        <left>1180</left><top>60</top><width>26</width><height>26</height>
+        <texture colordiffuse="BBA3B2CF">star.png</texture>
+        <animation effect="fade" start="0" end="100" time="500" delay="1740">WindowOpen</animation>
+        <animation effect="fade" start="30" end="100" time="1350" pulse="true" condition="true">Conditional</animation>
+      </control>
+    </control>
+
+    <!-- clouds drifting by, a far one first -->
+    <control type="image">
+      <left>1500</left><top>250</top><width>220</width><height>97</height>
+      <texture colordiffuse="66FFFFFF">cloud.png</texture>
+      <animation effect="slide" start="0,0" end="-900,0" time="12000">WindowOpen</animation>
+    </control>
+
+    <!-- a soft glow, then the moon rising into it and rocking gently -->
+    <control type="image">
+      <left>380</left><top>-130</top><width>1000</width><height>1000</height>
+      <texture>moon_glow.png</texture>
+      <animation effect="fade" start="0" end="100" time="1400" delay="300">WindowOpen</animation>
+    </control>
+    <control type="group">
+      <left>700</left><top>110</top>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="slide" start="0,320" end="0,0" time="1700" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="500"/>
+      </animation>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="rotate" start="0" end="4" center="260,260" time="1800" delay="1700" tween="sine" easing="inout"/>
+        <effect type="rotate" start="0" end="-4" center="260,260" time="1800" delay="3500" tween="sine" easing="inout"/>
+      </animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>520</width><height>520</height>
+        <texture>moon.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>520</width><height>520</height>
+        <texture>moon_eye_open.png</texture>
+        <animation type="WindowOpen" reversible="false"><effect type="fade" start="100" end="100" time="1"/><effect type="fade" start="100" end="0" time="160" delay="1500"/></animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>520</width><height>520</height>
+        <texture>moon_eye_closed.png</texture>
+        <animation effect="fade" start="0" end="100" time="160" delay="1500">WindowOpen</animation>
+      </control>
+    </control>
+
+    <!-- a near cloud, passing in front -->
+    <control type="image">
+      <left>-380</left><top>440</top><width>340</width><height>150</height>
+      <texture colordiffuse="E6FFFFFF">cloud.png</texture>
+      <animation effect="slide" start="0,0" end="2700,0" time="11000">WindowOpen</animation>
+    </control>
+
+    <!-- a shooting star -->
+    <control type="image">
+      <left>1300</left><top>70</top><width>320</width><height>170</height>
+      <texture>shooting.png</texture>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="slide" start="220,-120" end="-300,160" time="850" delay="2000" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="150" delay="2000"/>
+        <effect type="fade" start="100" end="0" time="300" delay="2550"/>
+      </animation>
+    </control>
+
+    <!-- Z's, floating up from the nightcap, one after another (a 3 s cycle) -->
+    <control type="group">
+      <left>690</left><top>310</top>
+      <animation effect="fade" start="0" end="100" time="10" delay="2100">WindowOpen</animation>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="-70,-150" time="1500" delay="0" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="130" center="auto" time="1500" delay="0"/>
+          <effect type="fade" start="0" end="100" time="250" delay="0"/>
+          <effect type="fade" start="100" end="0" time="500" delay="1000"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="-110,-170" time="1500" delay="750" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="150" center="auto" time="1500" delay="750"/>
+          <effect type="fade" start="0" end="100" time="250" delay="750"/>
+          <effect type="fade" start="100" end="0" time="500" delay="1750"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>0</left><top>0</top><width>46</width><height>46</height>
+        <texture>z.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="slide" start="0,0" end="-40,-130" time="1500" delay="1500" tween="sine" easing="out"/>
+          <effect type="zoom" start="65" end="115" center="auto" time="1500" delay="1500"/>
+          <effect type="fade" start="0" end="100" time="250" delay="1500"/>
+          <effect type="fade" start="100" end="0" time="500" delay="2500"/>
+          <effect type="slide" start="0,0" end="0,0" time="3000"/>
+        </animation>
+      </control>
+    </control>
+
+
+    <!-- words -->
+    <control type="label">
+      <left>0</left><top>690</top><width>1920</width><height>110</height>
+      <font>font_title_huge</font>
+      <textcolor>FFF3F5FB</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>Good night!</label>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="400" delay="350"/>
+        <effect type="slide" start="0,24" end="0,0" time="500" delay="350" tween="cubic" easing="out"/>
+      </animation>
+    </control>
+    <control type="group">
+      <left>0</left><top>810</top>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="400" delay="650"/>
+      </animation>
+      <control type="label">
+        <left>0</left><top>0</top><width>1920</width><height>60</height>
+        <font>font_head</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <align>center</align><aligny>center</aligny>
+        <label>Turning off the TV</label>
+      </control>
+      <!-- three dots, taking turns -->
+      <control type="group">
+        <left>918</left><top>84</top>
+        <control type="image">
+          <left>0</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="0"/>
+            <effect type="fade" start="100" end="25" time="300" delay="300"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+        <control type="image">
+          <left>33</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="300"/>
+            <effect type="fade" start="100" end="25" time="300" delay="600"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+        <control type="image">
+          <left>66</left><top>0</top><width>18</width><height>18</height>
+          <texture colordiffuse="FFE0642E">dot.png</texture>
+          <animation type="Conditional" condition="true" loop="true" reversible="false">
+            <effect type="fade" start="25" end="100" time="300" delay="600"/>
+            <effect type="fade" start="100" end="25" time="300" delay="900"/>
+            <effect type="slide" start="0,0" end="0,0" time="1200"/>
+          </animation>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>
