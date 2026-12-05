@@ -379,7 +379,7 @@ async function pollNow() {
   const players = await safe(() => rpc("Player.GetActivePlayers"), true);
   if (!players || seq !== pollSeq) return;
   const p = players.find((x) => x.type === "video") || players[0];
-  if (!p) { renderIdle(); return; }
+  if (!p) { renderIdle(); renderBreaks(); return; }
   const audio = p.type === "audio";        // radio: the song comes from the music player's labels
   const res = await safe(() => Promise.all([
     rpc("Player.GetItem", { playerid: p.playerid,
@@ -387,12 +387,46 @@ async function pollNow() {
     rpc("Player.GetProperties", { playerid: p.playerid,
       properties: ["time", "totaltime", "speed", "live", "canseek", "playlistid", "position",
                    "subtitleenabled", "currentsubtitle", "subtitles", "currentaudiostream", "audiostreams"] }),
-    rpc("XBMC.GetInfoLabels", { labels: audio ? [AD_INFO, "MusicPlayer.Title", "MusicPlayer.Artist"] : [AD_INFO] }).catch(() => null),
+    rpc("XBMC.GetInfoLabels", { labels: audio ? [AD_INFO, BREAKS_PROP, "MusicPlayer.Title", "MusicPlayer.Artist"] : [AD_INFO, BREAKS_PROP] }).catch(() => null),
   ]), true);
   if (!res || seq !== pollSeq) return;
   renderNow(p, res[0].item, res[1], res[2] || {});
-  if (res[2]) setAd(parseAd(res[2][AD_INFO]));
+  if (res[2]) { setAd(parseAd(res[2][AD_INFO])); setBreaks(parseAd(res[2][BREAKS_PROP])); }
+  else renderBreaks();
 }
+
+// Break Time (service.livingroom.breaks) covers ad breaks on the TV with
+// trivia, memes and "on this day". Its on/off is one setting for the whole
+// house: the service keeps it in BREAKS_PROP ({"on": true|false}, empty when
+// it isn't on the TV), takes a change as NotifyAll livingroom.breaks "set",
+// and answers with "state" (see the WebSocket handler).
+const BREAKS_PROP = "Window(Home).Property(LivingRoom.Breaks)";
+const breaks = { on: null, until: 0 };   // until: a change sent from here, not confirmed yet
+function setBreaks(state, confirmed) {
+  if (confirmed) breaks.until = 0;
+  else if (Date.now() < breaks.until) return;      // a poll from before the change
+  breaks.on = state && typeof state.on === "boolean" ? state.on : null;
+  renderBreaks();
+}
+function renderBreaks() {
+  const row = $("#breaks-row");
+  const show = breaks.on !== null && !!np.player && !np.radio;
+  if (row.hidden === !show && $("#breaks-switch").getAttribute("aria-checked") === String(!!breaks.on)) return;
+  row.hidden = !show;
+  $("#breaks-switch").setAttribute("aria-checked", String(!!breaks.on));
+  setText("#breaks-hint", breaks.on ? "Ads on the TV: muted, with trivia and memes" : "Off: ads play on the TV as usual");
+  moreEmpty();
+}
+$("#breaks-switch").addEventListener("click", async () => {
+  if (breaks.on === null) return;
+  buzz();
+  const on = !breaks.on;
+  if (await safe(() => rpc("JSONRPC.NotifyAll", { sender: "livingroom.breaks", message: "set", data: { on } })) == null) return;
+  breaks.on = on;
+  breaks.until = Date.now() + 4000;
+  renderBreaks();
+  toast(on ? "The TV covers ad breaks again" : "Ad breaks play as usual on the TV");
+});
 
 // Ad breaks: the TV's Ad Break Badge service (service.livingroom.ads) keeps
 // this up to date and announces every change (Other.ad, see onNotify).
@@ -629,7 +663,7 @@ function renderMore() {
 }
 // the details card is left out when it would be empty
 function moreEmpty() {
-  $(".now-more").hidden = ["#pickers", "#now-next", "#now-queue", "#now-plot-wrap"].every((s) => $(s).hidden);
+  $(".now-more").hidden = ["#pickers", "#breaks-row", "#now-next", "#now-queue", "#now-plot-wrap"].every((s) => $(s).hidden);
 }
 // "More" only when the description is cut short
 function checkPlot() {
@@ -2246,6 +2280,8 @@ function connectWs() {
       if (m.method === "Other.said" || m.method === "Other.cleared") soon(checkChat, 300);
     } else if (m.params && m.params.sender === "livingroom.ads") {
       if (m.method === "Other.ad") setAd(m.params.data);
+    } else if (m.params && m.params.sender === "livingroom.breaks") {
+      if (m.method === "Other.state") setBreaks(m.params.data, true);
     } else onNotify(m.method, (m.params && m.params.data) || {});
   };
   ws.onclose = () => {

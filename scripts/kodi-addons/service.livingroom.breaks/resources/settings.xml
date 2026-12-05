@@ -2,9 +2,11 @@
 <!-- Break Time: when to cover the ads, and with what. -->
 <settings>
   <category label="Breaks">
+    <setting id="on" type="bool" label="Cover ad breaks (also a switch in the web remote)" default="true"/>
     <setting id="live" type="bool" label="Cover breaks on Live TV channels" default="true"/>
     <setting id="movies" type="bool" label="Cover breaks in Pluto TV movies" default="true"/>
     <setting id="mute" type="bool" label="Mute the ads" default="true"/>
+    <setting id="early" type="slider" label="Come up this early on Live TV (seconds before the AD badge)" default="3" range="0,1,10" option="int"/>
     <setting id="min_break" type="slider" label="Leave breaks shorter than this alone (seconds)" default="15" range="5,5,60" option="int"/>
   </category>
   <category label="Cards">

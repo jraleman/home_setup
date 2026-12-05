@@ -222,9 +222,28 @@ the answer first), **Back** back to the show for the rest of that break,
 **Up/Down**, channel and number keys, **Stop**, **Pause** and **Info**
 close it and do their usual job.
 
-Settings (*Services → Break Time → Configure*): Live TV and/or movies, mute
-or not, leave breaks shorter than 15 s alone, and each kind of card on or
-off.
+**On or off for the house** from any phone: the web remote's full player
+has a **Cover ads with cards** switch while a video plays (yellow: on). It's
+the add-on's *Cover ad breaks* setting, so it stays as it was left, for
+everyone. Off during a break: the cover goes and the sound comes back at
+once; on during a break: the rest of it is covered. The service keeps
+`Window(Home).Property(LivingRoom.Breaks)` = `{"on": true|false}` (empty when
+Break Time isn't running), changes it on `JSONRPC.NotifyAll` from sender
+`livingroom.breaks`, message `set`, data `{"on": …}`, and announces message
+`state` with the same JSON.
+
+**Live TV: 3 s early.** The badge's live estimate runs a few seconds late,
+but it reads the stream ahead of the picture, so it often knows a break is
+coming (`next` in `LivingRoom.Ad.Info`). Break Time comes up that many
+seconds before the badge would (*Come up this early on Live TV*, 0–10,
+default 3), and still leaves when the badge says the break is over, so the
+end isn't cut short. A predicted break that doesn't come is uncovered again
+within 5 s. This is better than a negative `live_delay` on the badge, which
+moves the end earlier too.
+
+Settings (*Services → Break Time → Configure*): covering on or off, how
+early on Live TV, Live TV and/or movies, mute or not, leave breaks shorter
+than 15 s alone, and each kind of card on or off.
 
 To try it without waiting for an ad (sound is never muted in a preview):
 
@@ -750,6 +769,9 @@ How it works:
   played again the plain way. With *Reduce motion* on, the bars stay still.
 - **Visualizer** (full player, while a station plays on the TV): the TV's
   visualizers and *Shuffle*, through [Visualizer Shuffle](#visualizer-shuffle).
+- **Cover ads with cards** (full player, while a video plays): turns
+  [Break Time](#break-time) on or off for the whole house. Hidden when
+  Break Time isn't on the TV.
 - **Radio on the TV:** a channel in the audio player is a radio station.
   `MusicPlayer.Title` and `MusicPlayer.Artist` (`XBMC.GetInfoLabels`) give the
   song, and back/forward open the previous/next station of its genre

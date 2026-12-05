@@ -348,11 +348,10 @@
           <texture background="true">$INFO[Window.Property(img)]</texture>
         </control>
         <control type="label">
-          <left>110</left><top>916</top><width>780</width><height>34</height>
+          <left>960</left><top>900</top><width>860</width><height>34</height>
           <font>font_tiny</font>
           <textcolor>FFA7B3D1</textcolor>
-          <align>center</align>
-          <label>$INFO[Window.Property(ititle)]</label>
+          <label>$INFO[Window.Property(ititle),Picture: ]</label>
         </control>
         <control type="label">
           <left>960</left><top>200</top><width>860</width><height>40</height>
@@ -367,14 +366,14 @@
           <label>$INFO[Window.Property(year)]</label>
         </control>
         <control type="textbox">
-          <left>960</left><top>370</top><width>860</width><height>560</height>
+          <left>960</left><top>370</top><width>860</width><height>510</height>
           <visible>String.IsEqual(Window.Property(tbig),true)</visible>
           <font>font_huge_bold</font>
           <textcolor>FFF3F5FB</textcolor>
           <label>$INFO[Window.Property(text)]</label>
         </control>
         <control type="textbox">
-          <left>960</left><top>370</top><width>860</width><height>560</height>
+          <left>960</left><top>370</top><width>860</width><height>510</height>
           <visible>!String.IsEqual(Window.Property(tbig),true)</visible>
           <font>font_midi</font>
           <textcolor>FFF3F5FB</textcolor>

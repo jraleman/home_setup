@@ -142,6 +142,11 @@
             <button type="button" class="pick" id="pick-audio" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg><span class="pick-val"></span></button>
             <button type="button" class="pick" id="pick-viz" aria-haspopup="dialog" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-viz"/></svg><span class="pick-val"></span></button>
           </div>
+          <!-- Break Time on the TV (service.livingroom.breaks): one switch for the whole house -->
+          <div class="now-switch" id="breaks-row" hidden>
+            <span class="sw-text"><span class="sw-title" id="breaks-title">Cover ads with cards</span><span class="sw-hint" id="breaks-hint"></span></span>
+            <button type="button" class="switch" id="breaks-switch" role="switch" aria-checked="false" aria-labelledby="breaks-title" aria-describedby="breaks-hint"></button>
+          </div>
           <p class="now-next" id="now-next" hidden></p>
           <p class="now-queue" id="now-queue" hidden></p>
           <div class="now-plot" id="now-plot-wrap" hidden>
