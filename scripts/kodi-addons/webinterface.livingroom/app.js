@@ -1071,8 +1071,9 @@ menu.addEventListener("keydown", (e) => {
 document.addEventListener("scroll", () => soon(placeMenu, 0), { capture: true, passive: true });
 popover.addEventListener("change", () => { if (menu.open) menu.close(); });
 
-// TV power, over HDMI-CEC: the power button opens a dialog (#power-dlg) whose
-// first choice turns the TV off, or on if it's off; restarts come below it.
+// TV power, over HDMI-CEC: when the TV is off, the power button just turns it
+// on. Otherwise (on, or not saying) it opens a dialog (#power-dlg) whose first
+// choice turns the TV off (or presses its power button); restarts come below it.
 // Kodi's JSON-RPC can't do CEC, so the small script.livingroom.power add-on
 // does it (Addons.ExecuteAddon). It also asks the TV whether it's on and leaves
 // the answer in a Home window property, which the button shows. Kodi itself
@@ -1080,14 +1081,17 @@ popover.addEventListener("change", () => { if (menu.open) menu.close(); });
 const POWER_ADDON = "script.livingroom.power";
 const POWER_PROP = "Window(Home).Property(LivingRoom.TVPower)";
 let tvPower = "", powerTimers = [];
+const tvOff = () => tvPower === "standby" || tvPower === "to-standby";
 function setPower(state) {
   tvPower = state || "";
   const b = $("#power"), on = tvPower === "on" || tvPower === "to-on";
   b.dataset.state = tvPower || "unknown";
-  b.setAttribute("aria-label", "TV power and restart" + (!tvPower ? "" : tvPower.startsWith("to-")
-    ? (on ? ". The TV is turning on" : ". The TV is turning off")
-    : (on ? ". The TV is on" : ". The TV is off")));
+  b.setAttribute("aria-label", tvOff()
+    ? (tvPower === "standby" ? "Turn on the TV. The TV is off" : "Turn on the TV. The TV is turning off")
+    : "TV power and restart" + (!tvPower ? "" : on && tvPower.startsWith("to-") ? ". The TV is turning on" : ". The TV is on"));
   b.title = b.getAttribute("aria-label");
+  // off: the button turns it on there and then, no dialog
+  if (tvOff()) b.removeAttribute("aria-haspopup"); else b.setAttribute("aria-haspopup", "dialog");
   powerChoice();
 }
 // the dialog's first choice, for the TV as it is now
@@ -1109,10 +1113,12 @@ async function askPower() {
   const ok = await safe(() => rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: ["status"] }), true);
   if (ok !== null) setTimeout(readPower, 1500);
 }
-async function togglePower() {
-  const was = tvPower;
+// "toggle" from the dialog; "on" from the button when the TV is off, so a
+// stale state here can never switch it off instead
+async function togglePower(how = "toggle") {
+  const was = how === "on" ? "standby" : tvPower;
   try {
-    await rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: ["toggle"] });
+    await rpc("Addons.ExecuteAddon", { addonid: POWER_ADDON, params: [how] });
   } catch (e) {
     if (!(e instanceof TypeError)) {              // offline: the banner already says so
       toast(/invalid params/i.test(e.message) ? "The TV Power add-on isn't installed on the TV" : e.message);
@@ -1120,7 +1126,7 @@ async function togglePower() {
     return;
   }
   if (was === "on") { setPower("to-standby"); toast("Turning the TV off…"); }
-  else if (was === "standby") { setPower("to-on"); toast("Turning the TV on…"); }
+  else if (was === "standby" || was === "to-standby") { setPower("to-on"); toast("Turning the TV on…"); }
   else toast("Pressing the TV's power button…");
   // the add-on records where the TV ends up once it has switched
   powerTimers.forEach(clearTimeout);
@@ -1132,7 +1138,12 @@ async function togglePower() {
 // While it's down, the offline banner says it's restarting, and the page
 // reconnects by itself (WebSocket, polling).
 const powerDlg = $("#power-dlg");
-$("#power").addEventListener("click", () => { buzz(); powerChoice(); powerDlg.showModal(); });
+$("#power").addEventListener("click", () => {
+  buzz();
+  if (tvOff()) { togglePower("on"); return; }
+  powerChoice();
+  powerDlg.showModal();
+});
 powerDlg.addEventListener("click", (e) => { if (e.target === powerDlg) powerDlg.close(); });   // outside it
 $("[data-power]", powerDlg).addEventListener("click", () => { buzz(); powerDlg.close(); togglePower(); });
 for (const b of $$("[data-restart]", powerDlg)) {
