@@ -2,15 +2,15 @@
 
 Small add-ons written for this setup; they aren't in any Kodi repository.
 Two make the first rows of the Home tab
-([02 · The Home tab](../../docs/02-pi5-libreelec.md#the-home-tab)); the third (the
+([02 · The Home tab](../../docs/setup-guide/02-pi5-libreelec.md#the-home-tab)); the third (the
 older Weather Tile) is the weather alone, the fourth is the web remote for
 phones and computers
-([02 · Phones and computers](../../docs/02-pi5-libreelec.md#phones-and-computers)),
+([02 · Phones and computers](../../docs/setup-guide/02-pi5-libreelec.md#phones-and-computers)),
 the fifth gives that remote its TV power button, the sixth plays the
 Pluto TV movies in the Movies library
 ([`scripts/free-movies/`](../free-movies/README.md)), and the seventh makes
 the **Browse** row on Live TV, Games and Movies
-([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)).
+([02 · OK moves into the rows](../../docs/setup-guide/02-pi5-libreelec.md#ok-moves-into-the-rows)).
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
 and nothing else, the ninth shows the web remote's *Full screen* messages,
 and the tenth plays its links from Instagram, TikTok, Twitch and the like.
@@ -304,7 +304,7 @@ curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
 ```
 
 The visualizers move more smoothly with Kodi's screen at 60 Hz
-([02 · Step 5](../../docs/02-pi5-libreelec.md#step-5-picture-settings)):
+([02 · Step 5](../../docs/setup-guide/02-pi5-libreelec.md#step-5-picture-settings)):
 Shadertoy and Spectrum then run at 60 fps (projectM keeps to 30).
 
 How it works:
@@ -459,7 +459,7 @@ kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"'
 ```
 
 (Add `,no_reload` after `force` while something's playing; it then shows
-from the next restart, as for the [side menu](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows).)
+from the next restart, as for the [side menu](../../docs/setup-guide/02-pi5-libreelec.md#ok-moves-into-the-rows).)
 
 **Empty the chat:** **Clear chat** in the TV panel. Without the TV at hand,
 switch the Chat add-on off, delete its `chat.json`, and switch it on again
@@ -544,7 +544,7 @@ as for the power add-on.
 
 The last row (**Browse**) of Live TV, Games, Movies and Music. OK on those menu
 items moves into their rows
-([02 · OK moves into the rows](../../docs/02-pi5-libreelec.md#ok-moves-into-the-rows)),
+([02 · OK moves into the rows](../../docs/setup-guide/02-pi5-libreelec.md#ok-moves-into-the-rows)),
 so the screens they used to open get one wide tile each, drawn with Pillow
 in the theme's navy and rust, with the item's menu icon:
 
@@ -691,7 +691,7 @@ at the newest item instead of staying scrolled where it was.
 
 A web interface add-on: Kodi serves its files at `http://<TV>:8080` when it's
 chosen in *Settings → Services → Control → Web interface*. Install it as in
-[02 · The Living Room TV web remote](../../docs/02-pi5-libreelec.md#the-living-room-tv-web-remote).
+[02 · The Living Room TV web remote](../../docs/setup-guide/02-pi5-libreelec.md#the-living-room-tv-web-remote).
 
 | File | What it is |
 |---|---|

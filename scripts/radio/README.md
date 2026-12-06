@@ -2,7 +2,7 @@
 
 Free internet radio by genre, as Kodi **radio channels**, plus Panamanian
 plena mixes from YouTube. Together they make the **Music** item of the side
-menu ([02 · Set up the home menu](../../docs/02-pi5-libreelec.md#set-up-the-home-menu)):
+menu ([02 · Set up the home menu](../../docs/setup-guide/02-pi5-libreelec.md#set-up-the-home-menu)):
 
 | Row | What | Stations |
 |---|---|---|

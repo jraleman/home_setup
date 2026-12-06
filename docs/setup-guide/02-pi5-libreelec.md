@@ -261,15 +261,15 @@ the TV by name adapt anyway.
 Kodi's web address shows whichever *web interface* add-on is selected. Kodi's
 own, Chorus 2, is a general music-and-library manager; this setup replaces it
 with a small phone-first remote made for this TV, in the same navy and rust
-theme: [`scripts/kodi-addons/webinterface.livingroom`](../scripts/kodi-addons/webinterface.livingroom/).
+theme: [`scripts/kodi-addons/webinterface.livingroom`](../../scripts/kodi-addons/webinterface.livingroom/).
 
 | Part | What it does |
 |---|---|
-| **Now playing** (on a phone, on the Home tab; on a computer or tablet, always on screen) | Channel or video with artwork, play/pause, stop, and the TV's own volume (−, mute, +, over HDMI, like the TV's remote; the TV can't say its level, so it shows its own volume bar on screen, and Kodi's volume stays at full). Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. A radio station shows the song and artist it's playing under its logo, and the two buttons go to the **previous/next station** in its genre; the full player has a **Visualizer** menu for what the TV shows meanwhile (projectM, Shadertoy, Spectrum, Waveform, or *Shuffle*, projectM or Shadertoy on a different look per station; [Visualizer Shuffle](../scripts/kodi-addons/README.md#visualizer-shuffle)). During an ad break (Pluto TV movies and channels, and other free channels that mark their ads), a yellow **AD** badge sits on the picture, as on the TV's Now playing tile ([Ad Break Badge](../scripts/kodi-addons/README.md#ad-break-badge)). On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
-| **TV power and restart** (⏻, top right) | The button shows whether the TV is on: orange with a green dot when it is, dim when it's off. When the TV is off, tapping it turns the TV on (and over to Kodi) straight away. When it's on, tapping it opens a dialog (its × close button is focused, so nothing happens by accident). The first choice is **Turn off the TV** (stopping what's playing and going back to Kodi's Home, top item, as the TV's own power button now does too); over HDMI-CEC, with the small [TV Power add-on](../scripts/kodi-addons/README.md#install). Kodi stays on, so the page keeps working while the TV is off. Below it, **Restart the TV box**: **Kodi** (back in about 20 seconds) or the whole **Raspberry Pi** (about a minute), for when Kodi is stuck or slow, or after changing add-ons or the skin. Whatever is playing stops; the page says it's restarting and reconnects by itself. |
-| **Home** | A switch on top, like the TV's menu: **Live TV**, **Movies** or **Music**; the page remembers the last one. **Live TV**: Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. **Movies**: In progress, Recently added, then a row of posters per genre (Comedy, Drama, Horror, Anime…; 30 each, shuffled daily, and a *See all* tile for the rest). Tap a poster for its details: year, length, rating, genres, the description and whether it has ads (*Pluto TV · with ads* or *Internet Archive · no ads*), then **Play** (or **Resume from…** and *Play from the start*), or **Add to queue** while a video is on. **Music**: the radio genres and Plena mixes ([`scripts/radio/`](../scripts/radio/README.md)). Tap ☆ on a station to put it in **Favourites** at the top (kept on that phone). **Play on: TV / This phone**: on *This phone* a station plays on the phone itself, with a bar at the bottom (previous/next station, pause, stop, and small bars that move with the music) and the lock screen's controls; Plena mixes still play on the TV. Switching moves what's playing: the station goes from the TV to the phone or back (if the TV is showing something else, it asks first). The **search** box finds channels, movies and stations at once, by name or genre (*jazz*, *horror*; accents optional: *panama* finds *Panamá*), in a group each. Tap a tile and it plays on the TV; what's on is marked *On now*. |
+| **Now playing** (on a phone, on the Home tab; on a computer or tablet, always on screen) | Channel or video with artwork, play/pause, stop, and the TV's own volume (−, mute, +, over HDMI, like the TV's remote; the TV can't say its level, so it shows its own volume bar on screen, and Kodi's volume stays at full). Videos show a progress bar, *Ends at…* and back 10 s / forward 30 s. Live TV shows a **Live** badge and the programme's times, and those two buttons become **CH−/CH+**; YouTube live streams show as live too. A radio station shows the song and artist it's playing under its logo, and the two buttons go to the **previous/next station** in its genre; the full player has a **Visualizer** menu for what the TV shows meanwhile (projectM, Shadertoy, Spectrum, Waveform, or *Shuffle*, projectM or Shadertoy on a different look per station; [Visualizer Shuffle](../../scripts/kodi-addons/README.md#visualizer-shuffle)). During an ad break (Pluto TV movies and channels, and other free channels that mark their ads), a yellow **AD** badge sits on the picture, as on the TV's Now playing tile ([Ad Break Badge](../../scripts/kodi-addons/README.md#ad-break-badge)). On a phone, tap it for the full player: drag to seek, a volume slider, subtitles and audio track, what's on next, the queue and the description. When what's playing has subtitles, a **CC** button on the now-playing bar (every tab; orange while they're on) opens the **subtitles** menu straight away; it's in the full player too. It picks the track and sets their **size** (four steps) and **style** (*Classic*, *Yellow*, *Boxed*, *Shadow*, each shown as it'll look), which change on the TV straight away, for everything you watch. |
+| **TV power and restart** (⏻, top right) | The button shows whether the TV is on: orange with a green dot when it is, dim when it's off. When the TV is off, tapping it turns the TV on (and over to Kodi) straight away. When it's on, tapping it opens a dialog (its × close button is focused, so nothing happens by accident). The first choice is **Turn off the TV** (stopping what's playing and going back to Kodi's Home, top item, as the TV's own power button now does too); over HDMI-CEC, with the small [TV Power add-on](../../scripts/kodi-addons/README.md#install). Kodi stays on, so the page keeps working while the TV is off. Below it, **Restart the TV box**: **Kodi** (back in about 20 seconds) or the whole **Raspberry Pi** (about a minute), for when Kodi is stuck or slow, or after changing add-ons or the skin. Whatever is playing stops; the page says it's restarting and reconnects by itself. |
+| **Home** | A switch on top, like the TV's menu: **Live TV**, **Movies** or **Music**; the page remembers the last one. **Live TV**: Continue watching and the same channel rows as the TV (Entertainment, Cartoons, Sports, Panamá…), with what's on now. **Movies**: In progress, Recently added, then a row of posters per genre (Comedy, Drama, Horror, Anime…; 30 each, shuffled daily, and a *See all* tile for the rest). Tap a poster for its details: year, length, rating, genres, the description and whether it has ads (*Pluto TV · with ads* or *Internet Archive · no ads*), then **Play** (or **Resume from…** and *Play from the start*), or **Add to queue** while a video is on. **Music**: the radio genres and Plena mixes ([`scripts/radio/`](../../scripts/radio/README.md)). Tap ☆ on a station to put it in **Favourites** at the top (kept on that phone). **Play on: TV / This phone**: on *This phone* a station plays on the phone itself, with a bar at the bottom (previous/next station, pause, stop, and small bars that move with the music) and the lock screen's controls; Plena mixes still play on the TV. Switching moves what's playing: the station goes from the TV to the phone or back (if the TV is showing something else, it asks first). The **search** box finds channels, movies and stations at once, by name or genre (*jazz*, *horror*; accents optional: *panama* finds *Panamá*), in a group each. Tap a tile and it plays on the TV; what's on is marked *On now*. |
 | **Remote** | **Back**, **Home** and **Options** on top; under them the arrows (hold one to keep going) and OK, or a **swipe pad** instead: swipe to move, tap for OK, hold for Options; then **Info**, **TV guide** and **Channels**; on a phone, the TV's volume under them (−, Mute, +; the rest of the player is on Home). **Type on the TV**: what you type shows up on the TV as you go. When the TV opens its own keyboard (a search box, a sign-in), the phone's keyboard **pops up by itself**. On a computer, the keyboard works too: arrows, Enter, Backspace, Space to pause, + and − for volume, M to mute. |
-| **Send** | **Show a message on the TV**, on top, in one of four styles (the picker next to *Show*): *Info* (corner, 10 s), *Heads-up* (corner, 15 s, warning sign), *Urgent* (corner, 30 s, red) or *Full screen* (middle of the TV until someone presses OK). Your last 5 messages are chips under the box: tap one to use it again, its × to remove it, or *Clear* to remove them all. Under it, **Play a link on the TV**: paste a link and it plays, or **Add to queue** while a video is on: YouTube, Twitch, Kick, Instagram, TikTok, X, Facebook, Vimeo, Dailymotion, SoundCloud, or a direct video link. A strip of logos under the box shows which platforms work and lights up the one you pasted ([Play Link](../scripts/kodi-addons/README.md#play-link)); Spotify plays from the Spotify app instead ([Spotify Connect](../scripts/kodi-addons/README.md#soundcloud-and-spotify-connect)). Keeps your last 12 links, with their titles or logos, for *Play again*. |
+| **Send** | **Show a message on the TV**, on top, in one of four styles (the picker next to *Show*): *Info* (corner, 10 s), *Heads-up* (corner, 15 s, warning sign), *Urgent* (corner, 30 s, red) or *Full screen* (middle of the TV until someone presses OK). Your last 5 messages are chips under the box: tap one to use it again, its × to remove it, or *Clear* to remove them all. Under it, **Play a link on the TV**: paste a link and it plays, or **Add to queue** while a video is on: YouTube, Twitch, Kick, Instagram, TikTok, X, Facebook, Vimeo, Dailymotion, SoundCloud, or a direct video link. A strip of logos under the box shows which platforms work and lights up the one you pasted ([Play Link](../../scripts/kodi-addons/README.md#play-link)); Spotify plays from the Spotify app instead ([Spotify Connect](../../scripts/kodi-addons/README.md#soundcloud-and-spotify-connect)). Keeps your last 12 links, with their titles or logos, for *Play again*. |
 
 It fits the screen it's on. On a phone the tabs are at the bottom (a rail
 down the side when you turn the phone), **Remote**, **Home** and **Send**; the
@@ -322,7 +322,7 @@ Chat** shows it in a panel on the right, with **Join** (QR codes for guests: the
 Wi-Fi, if it's set in the add-on's settings, and the chat) and **Clear chat**
 to empty it;
 new messages never pop up on the TV by themselves. Install and details:
-[Chat](../scripts/kodi-addons/README.md#chat).
+[Chat](../../scripts/kodi-addons/README.md#chat).
 
 
 **4. Send things to the TV:**
@@ -487,7 +487,7 @@ item's first row. Home has no screen of its own (out of the box it opened
 Kodi's Favourites screen, with its *All items* list). The others used to open
 the TV guide, the Games screen and the movie library; those now sit in a
 last row called **Browse**, one wide tile each, drawn by the
-[Browse Tile add-on](../scripts/kodi-addons/README.md#browse-tile) in the
+[Browse Tile add-on](../../scripts/kodi-addons/README.md#browse-tile) in the
 theme's navy and rust:
 
 | Item | Browse tile | Opens |
@@ -495,11 +495,11 @@ theme's navy and rust:
 | Live TV | **TV guide** · what's on now and next on 1,815 channels | The TV guide |
 | Games | **All games** · every game in your sources | Kodi's Games screen |
 | Movies | **All movies** · 428 movies, A to Z | The movie library, by title |
-| Music | **All stations** · 40 radio stations, by genre | Kodi's Radio screen (Music is added by [`scripts/radio/`](../scripts/radio/README.md), not by the snippet below) |
+| Music | **All stations** · 40 radio stations, by genre | Kodi's Radio screen (Music is added by [`scripts/radio/`](../../scripts/radio/README.md), not by the snippet below) |
 
 The editor only offers windows and add-ons as actions, so set them in the
 skin's menu file. After installing the Browse Tile add-on
-([`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#install)):
+([`scripts/kodi-addons/`](../../scripts/kodi-addons/README.md#install)):
 
 ```bash
 ssh root@192.168.1.3 'python3 - <<EOF
@@ -614,13 +614,13 @@ Then enable them in *Settings → Add-ons → My add-ons* (Program add-ons →
 rows in the editor with the styles above. (Only want the weather? The older
 **Weather Tile** add-on, `plugin.program.weathertile`, is still there: the
 same weather as a Banner tile, OK opens the forecast.) Details:
-[`scripts/kodi-addons/`](../scripts/kodi-addons/README.md).
+[`scripts/kodi-addons/`](../../scripts/kodi-addons/README.md).
 
 > **The YouTube rows need a small fix.** The official YouTube add-on (7.4.4)
 > crashes when its folders are used as home-screen rows ("'bool' object has
 > no attribute 'startswith'" in the log), so *YouTube* and *Subscriptions*
 > stay empty. A two-line guard fixes it; see
-> [`scripts/kodi-addons/`](../scripts/kodi-addons/README.md#fix-the-youtube-add-ons-home-rows).
+> [`scripts/kodi-addons/`](../../scripts/kodi-addons/README.md#fix-the-youtube-add-ons-home-rows).
 > A YouTube add-on update undoes it: run the command again.
 
 ### Look and feel
@@ -650,7 +650,7 @@ On a TV, use a brighter, more saturated version than the photo shows
 gradient's second colour.
 
 **The background image:**
-[`scripts/skin/make-aurora-background.py`](../scripts/skin/make-aurora-background.py)
+[`scripts/skin/make-aurora-background.py`](../../scripts/skin/make-aurora-background.py)
 draws it (1920×1080, needs Python with Pillow). It's kept dim so white text
 stays readable; `--seed N` gives a different sky. Copy it to the Pi's profile
 folder, not the skin's, so a skin update can't remove it:
@@ -674,7 +674,7 @@ Then pick it under *Skin settings → Customise window background → Custom*
 #### Your own logo instead of Kodi's
 
 The house crest (`files/logo.jpg`, navy and orange on cream) replaces the Kodi
-logo in three places. [`scripts/skin/make-logo.py`](../scripts/skin/make-logo.py)
+logo in three places. [`scripts/skin/make-logo.py`](../../scripts/skin/make-logo.py)
 cuts it out of its cream background and adds an outline, so its navy edge
 doesn't disappear into the navy theme (needs Python with Pillow):
 
@@ -845,7 +845,7 @@ Out of the box, Kaster puts a Kodi logo bottom left, and the clock, weather
 icon and temperature in a row bottom right, above the photo's caption. With
 Arctic Fuse 2 the clock is also small: Kaster only has font settings for
 Estuary and a few other skins, and falls back to the 30 px body font.
-[`scripts/kaster/screensaver-kaster.xml`](../scripts/kaster/screensaver-kaster.xml)
+[`scripts/kaster/screensaver-kaster.xml`](../../scripts/kaster/screensaver-kaster.xml)
 rearranges it:
 
 ```

@@ -251,7 +251,7 @@ scripts/grayjay/pair-grayjay.sh 192.168.1.3
 The script turns on the add-on's sync and shows a **QR code on the TV**. In
 the app, open *Settings → Sync*, turn sync on, add a device, and scan it. It
 needs SSH key access to the Pi and `qrencode` on your computer; details in
-[`scripts/grayjay/`](../scripts/grayjay/README.md#pair-with-the-grayjay-app).
+[`scripts/grayjay/`](../../scripts/grayjay/README.md#pair-with-the-grayjay-app).
 
 > The add-on implements only part of Grayjay's sync (subscriptions and
 > groups, home network only). If pairing works but nothing arrives,
@@ -446,7 +446,7 @@ the playlist's `tvg-id`s. Providers usually give you a guide URL. Add it under
 The iptv-org lists have **no guide**, and their channel IDs don't match any
 free guide, so the TV guide stays empty. This repository includes a small
 script that fixes this:
-[`scripts/iptv-guide/`](../scripts/iptv-guide/README.md).
+[`scripts/iptv-guide/`](../../scripts/iptv-guide/README.md).
 
 - It downloads the iptv-org playlist and four free guides (Pluto TV, Samsung
   TV Plus, Roku, EPGTalk). It matches Pluto TV channels exactly, by the
@@ -459,12 +459,12 @@ script that fixes this:
 - It also adds **all of Pluto TV** (about 280 more channels, each with its
   guide, grouped by Pluto's categories such as *Reality* or *True Crime*),
   and repairs iptv-org's outdated Pluto links: see
-  [All of Pluto TV](../scripts/iptv-guide/README.md#all-of-pluto-tv---pluto-all).
+  [All of Pluto TV](../../scripts/iptv-guide/README.md#all-of-pluto-tv---pluto-all).
 
 **Set it up:**
 
 1. Copy the script and timer to the Pi and run it once. The commands are in
-   [the script's README](../scripts/iptv-guide/README.md#install-on-the-pi)
+   [the script's README](../../scripts/iptv-guide/README.md#install-on-the-pi)
    (about one minute).
 2. Point IPTV Simple Client at the two local files: *Configure*:
    - **General → Location:** *Local path (include local network)*
@@ -498,7 +498,7 @@ With hundreds of channels, a short list of the ones you watch helps:
   in groups like **★ Sports** and **★ Entertainment**, as channels 1, 2, 3…
   in your order, and they become rows on the **Home** tab
   ([02 · Step 10](02-pi5-libreelec.md#the-home-tab)). Details:
-  [`scripts/iptv-guide/`](../scripts/iptv-guide/README.md#favourite-channel-groups-optional).
+  [`scripts/iptv-guide/`](../../scripts/iptv-guide/README.md#favourite-channel-groups-optional).
   Take out channels that stop working, so the rows stay clean.
 - **Favourites group by hand:** *TV → Channels*, press **Left** to open the
   side menu → **Group manager** → **Add group** (e.g. `Favourites`) → add
@@ -521,7 +521,7 @@ group next to the others:
   resume points and watch history.
 - It updates every 15 minutes.
 
-[`scripts/grayjay/`](../scripts/grayjay/README.md#youtube-channels-in-live-tv)
+[`scripts/grayjay/`](../../scripts/grayjay/README.md#youtube-channels-in-live-tv)
 does this. A script on the Pi reads Grayjay's subscriptions and gets each
 channel's newest upload from YouTube's public RSS feeds (no API key). A second
 IPTV Simple Client configuration reads the result.
@@ -531,7 +531,7 @@ IPTV Simple Client configuration reads the result.
 1. Install grayjay-kodi **with the play-latest patch** (all four patches in
    C4).
 2. Copy the script and its timer (every 15 minutes) to the Pi and run it once:
-   [install commands](../scripts/grayjay/README.md#install-on-the-pi).
+   [install commands](../../scripts/grayjay/README.md#install-on-the-pi).
 3. Add a second IPTV Simple Client configuration: *My add-ons → PVR clients →
    PVR IPTV Simple Client → Configure → **Add add-on configuration***:
    - **General → Instance name:** `YouTube (Grayjay)`
@@ -611,7 +611,7 @@ with `"match": "Gravity Falls"`, and Bluey TV uses `@disneyjr` with
 YouTube, see which marathons are running, and match a word from the title.
 A show with its own channel (Adventure Time, Regular Show, Dexter's
 Laboratory…) needs no `match`: the channel's own live stream is the marathon. Details:
-[`scripts/grayjay/`](../scripts/grayjay/README.md#broadcasters-live-streams-eg-panamá).
+[`scripts/grayjay/`](../../scripts/grayjay/README.md#broadcasters-live-streams-eg-panamá).
 
 > **Good to know**
 > - A channel is only "live" while its YouTube stream runs. Newscasts and
@@ -649,7 +649,7 @@ They look like any library movie, with posters, plots and cast, tagged
   because Pluto's links expire. It isn't an official Pluto add-on (Pluto has
   none for Kodi): it talks to Pluto the way Pluto's web app does, so it can
   break if Pluto changes that. During Pluto's ad breaks the
-  [Ad Break Badge](../scripts/kodi-addons/README.md#ad-break-badge) puts a
+  [Ad Break Badge](../../scripts/kodi-addons/README.md#ad-break-badge) puts a
   yellow **AD** on what's playing.
 - **Daily refresh** (05:15): Pluto's catalogue changes monthly, so a few
   Pluto movies come and go each week. Movies stay while they're available,
@@ -659,7 +659,7 @@ Setup: copy the script, its timer and the add-on to the Pi, then add
 `/storage/movies/` as a **Movies** source (*Videos → Files → Add videos…*,
 content **Movies**, The Movie Database Python, **Scan recursively** on).
 Steps, settings (genres, how many from each source, titles to leave out) and
-commands are in [`scripts/free-movies/`](../scripts/free-movies/README.md).
+commands are in [`scripts/free-movies/`](../../scripts/free-movies/README.md).
 
 ---
 
@@ -687,4 +687,4 @@ playlist, so they're also under Kodi's *Radio*, one group per genre, and
 the song playing shows on screen and on the web remote. A small script on
 the Pi checks every station daily and drops the ones that stop playing.
 Setup, the full list and how to change it:
-[`scripts/radio/`](../scripts/radio/README.md).
+[`scripts/radio/`](../../scripts/radio/README.md).

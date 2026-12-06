@@ -45,13 +45,17 @@ Work through the parts in order. Each one assumes the previous one is done.
 
 | # | Part | What you'll do |
 |---|---|---|
-| 00 | [Overview and shopping list](docs/00-overview.md) | Hardware to buy, network layout, IP address plan |
-| 01 | [Pi-hole on the Pi Zero](docs/01-pi-zero-pihole.md) | Headless Raspberry Pi OS Lite, Pi-hole install, point the router at it |
-| 02 | [LibreELEC on the Pi 5](docs/02-pi5-libreelec.md) | Install Kodi, picture and sound settings, TV and phone remotes, optional Arctic Fuse 2 skin, home menu and screensaver |
-| 03 | [Media sources](docs/03-media-sources.md) | NAS shares, Jellyfin client, streaming add-ons, YouTube with sign-in, Grayjay (with app sync), live TV with a TV guide, YouTube channels in live TV |
-| 04 | [RetroPlayer and controllers](docs/04-retroplay-controllers.md) | Emulators, game library, pairing and mapping all four gamepads |
-| 05 | [Docker on the Pi 5](docs/05-docker-pi5.md) | LibreELEC Docker add-on, NAS mounts, Jellyfin server |
-| 06 | [Maintenance and troubleshooting](docs/06-maintenance-troubleshooting.md) | Backups, monthly routine, common fixes |
+| 00 | [Overview and shopping list](docs/setup-guide/00-overview.md) | Hardware to buy, network layout, IP address plan |
+| 01 | [Pi-hole on the Pi Zero](docs/setup-guide/01-pi-zero-pihole.md) | Headless Raspberry Pi OS Lite, Pi-hole install, point the router at it |
+| 02 | [LibreELEC on the Pi 5](docs/setup-guide/02-pi5-libreelec.md) | Install Kodi, picture and sound settings, TV and phone remotes, optional Arctic Fuse 2 skin, home menu and screensaver |
+| 03 | [Media sources](docs/setup-guide/03-media-sources.md) | NAS shares, Jellyfin client, streaming add-ons, YouTube with sign-in, Grayjay (with app sync), live TV with a TV guide, YouTube channels in live TV |
+| 04 | [RetroPlayer and controllers](docs/setup-guide/04-retroplay-controllers.md) | Emulators, game library, pairing and mapping all four gamepads |
+| 05 | [Docker on the Pi 5](docs/setup-guide/05-docker-pi5.md) | LibreELEC Docker add-on, NAS mounts, Jellyfin server |
+| 06 | [Maintenance and troubleshooting](docs/setup-guide/06-maintenance-troubleshooting.md) | Backups, monthly routine, common fixes |
+
+The guide lives in [`docs/setup-guide/`](docs/setup-guide/). Brainstorms for
+later work, such as what to show during ad breaks, are in
+[`docs/ideas/`](docs/ideas/).
 
 ## Before you start
 
@@ -60,12 +64,12 @@ You'll need:
 - A computer with an SD card reader, plus
   [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or just `dd` on Linux.
   [`scripts/`](scripts/) has flashing scripts for both
-  ([part 02](docs/02-pi5-libreelec.md#step-2-flash-libreelec)).
+  ([part 02](docs/setup-guide/02-pi5-libreelec.md#step-2-flash-libreelec)).
 - Admin access to your router (to set DNS and reserve IP addresses)
 - About an afternoon for parts 00 to 02, and another for 03 to 05
 
 The guide uses these example addresses. Swap in your own, using the plan in
-[part 00](docs/00-overview.md#plan-your-addresses).
+[part 00](docs/setup-guide/00-overview.md#plan-your-addresses).
 
 | Device | Hostname | Example IP |
 |---|---|---|

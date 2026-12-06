@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <!--
   Kaster's screensaver window (1.3.6 and 1.4.0 are the same), rearranged for this setup
-  (docs/02-pi5-libreelec.md, Step 11):
+  (docs/setup-guide/02-pi5-libreelec.md, Step 11):
 
   - bottom left: the clock, and under it the weather (icon, temperature,
     conditions, place) as one block, like Google TV's ambient mode;

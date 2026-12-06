@@ -115,7 +115,7 @@ systemctl restart kodi               # or wait for the daily 05:00 refresh
 ```
 
 Each group can be a row in Arctic Fuse 2, as on the **Home** tab
-([02 · Step 10](../../docs/02-pi5-libreelec.md#the-home-tab)). Its
+([02 · Step 10](../../docs/setup-guide/02-pi5-libreelec.md#the-home-tab)). Its
 widget path is `pvr://channels/tv/%E2%98%85%20Sports@1/` (the group name
 URL-encoded, `@1` for the first IPTV Simple configuration).
 

@@ -1,7 +1,7 @@
 # Grayjay: app sync and YouTube in Live TV
 
 Two helpers for the grayjay-kodi add-on
-([03 · C4](../../docs/03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
+([03 · C4](../../docs/setup-guide/03-media-sources.md#c4-grayjay-youtube-and-more-without-api-keys-experimental)):
 
 | File | Runs on | What |
 |---|---|---|
@@ -16,7 +16,7 @@ Stories". Subscriptions are what make it yours.
 ## Pair with the Grayjay app
 
 Needs: the Grayjay app on a phone or computer on the same network as the TV,
-SSH key access to the Pi ([02 · Step 4](../../docs/02-pi5-libreelec.md)), and
+SSH key access to the Pi ([02 · Step 4](../../docs/setup-guide/02-pi5-libreelec.md)), and
 `qrencode` on your computer for the QR code (`sudo pacman -S qrencode`,
 `sudo apt install qrencode`, or `brew install qrencode`).
 
@@ -100,7 +100,7 @@ marathons among them, don't open through Grayjay. Grayjay is still used for
 everything else, and for live streams when the YouTube add-on isn't there.
 
 Needs: grayjay-kodi installed with all four patches, and IPTV Simple Client
-([03 · D1](../../docs/03-media-sources.md#d1-install-and-add-a-playlist)).
+([03 · D1](../../docs/setup-guide/03-media-sources.md#d1-install-and-add-a-playlist)).
 
 ### Install on the Pi
 
