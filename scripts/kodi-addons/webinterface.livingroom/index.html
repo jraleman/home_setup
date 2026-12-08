@@ -157,14 +157,20 @@
       </section>
 
       <section id="tab-remote" class="remote" aria-label="Remote">
-        <div class="seg" role="group" aria-label="Remote style">
-          <button type="button" data-mode="buttons" aria-pressed="true">Buttons</button>
-          <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
+        <!-- phones: the player is on Home only, so the remote keeps the (TV's) volume, at the top -->
+        <div class="keys vol" id="remote-vol" role="group" aria-label="TV volume">
+          <button type="button" data-act="voldown" data-repeat aria-label="TV volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" data-act="mute" id="rv-mute" aria-label="Mute or unmute the TV"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg>Mute</button>
+          <button type="button" data-act="volup" data-repeat aria-label="TV volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
         <div class="keys nav" role="group" aria-label="Navigation">
           <button type="button" data-key="Input.Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
           <button type="button" data-key="Input.Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
           <button type="button" data-key="Input.ContextMenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Options</button>
+        </div>
+        <div class="seg" role="group" aria-label="Remote style">
+          <button type="button" data-mode="buttons" aria-pressed="true">Buttons</button>
+          <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
         </div>
         <div class="pad">
           <div class="dpad" id="dpad" role="group" aria-label="Arrows">
@@ -183,12 +189,6 @@
           <button type="button" data-key="Input.Info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Info</button>
           <button type="button" data-window="tvguide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>TV guide</button>
           <button type="button" data-window="tvchannels"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Channels</button>
-        </div>
-        <!-- phones: the player is on Home only, so the remote keeps the (TV's) volume -->
-        <div class="keys vol" id="remote-vol" role="group" aria-label="TV volume">
-          <button type="button" data-act="voldown" data-repeat aria-label="TV volume down"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
-          <button type="button" data-act="mute" id="rv-mute" aria-label="Mute or unmute the TV"><svg class="ic" aria-hidden="true"><use href="#i-vol-hi"/></svg>Mute</button>
-          <button type="button" data-act="volup" data-repeat aria-label="TV volume up"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
         <form id="type-form" class="type-box" autocomplete="off">
           <label for="type-text">Type on the TV</label>

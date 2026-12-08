@@ -497,12 +497,14 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
 .keys button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 4px 11px; border-radius: 18px; background: rgb(20 34 74 / .7); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; font-weight: 500; transition: transform .1s var(--ease), background-color .2s; }
 .keys .ic { color: var(--mist); }
 .keys button:active { transform: scale(.95); }
-/* Back, Home, Options above the arrows: pills, icon beside the word */
+/* Back, Home, Options under the volume, above the arrows: pills, icon beside the word */
 .keys.nav button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; }
 .keys.nav .ic { width: 20px; height: 20px; }
-/* volume, below the keys (phones; wide screens have it in the player) */
+/* volume, at the top (phones; wide screens have it in the player) */
 .keys.vol button { flex-direction: row; justify-content: center; gap: 7px; padding: 11px 4px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .keys.vol .ic { width: 20px; height: 20px; }
+/* volume and Back/Home/Options sit together as one bar */
+.keys.vol + .keys.nav { margin-top: -10px; }
 /* phones: the players (the TV's, and a station on the phone) are on Home only */
 @media (max-width: 1023px) {
   .shell:not([data-tab="home"]) .now:not(.is-sheet),
@@ -694,7 +696,7 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .tabs button { flex: none; }
   .now:not(.is-full) { top: 8px; margin-top: 8px; }
   .now.has-cc:not(.is-full) .ctl.stop { display: none; }   /* room for CC; Stop is in the full player */
-  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad seg" "pad nav" "pad more" "pad vol" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
+  .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad vol" "pad nav" "pad seg" "pad more" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
   .remote .keys.vol { grid-area: vol; }
   .remote .seg { grid-area: seg; }
   .remote .pad { grid-area: pad; }
@@ -722,6 +724,7 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .tabs button[aria-current="page"] { background: var(--velvet-hi); }
   .tabs button[data-tab="remote"] { display: none; }
   .keys.vol { display: none; }
+  .keys.vol + .keys.nav { margin-top: 0; }
   main { grid-area: main; min-width: 0; }
   .shell[data-tab="remote"] main { display: block; }
   .tv { grid-area: tv; position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--velvet-hi) transparent; border-radius: 26px; }
