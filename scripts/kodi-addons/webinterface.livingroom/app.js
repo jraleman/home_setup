@@ -2009,15 +2009,17 @@ document.addEventListener("keydown", (e) => {
 const { youtubeId, fullUrl, platformOf, PLATFORMS, LINK_ADDON, SC_ADDON } = Links;
 const SEND_HINT = "Paste a link from any of these, or a direct video link.";
 const CHAT_ADDON = "webinterface.livingroom.chat";
-const addons = { [LINK_ADDON]: false, [SC_ADDON]: false, [CHAT_ADDON]: false };
+const PAD_ADDON = "webinterface.livingroom.pad";
+const addons = { [LINK_ADDON]: false, [SC_ADDON]: false, [CHAT_ADDON]: false, [PAD_ADDON]: false };
 // Which helpers the TV has (asked once): without them, links go straight to
-// Kodi as before. The chat button in the header shows only with the chat page.
+// Kodi as before. The chat and gamepad buttons in the header show only with their pages.
 async function checkAddons() {
   await Promise.all(Object.keys(addons).map(async (addonid) => {
     const r = await safe(() => rpc("Addons.GetAddonDetails", { addonid, properties: ["enabled"] }), true);
     addons[addonid] = !!(r && r.addon && r.addon.enabled);
   }));
   $("#chat-link").hidden = !addons[CHAT_ADDON];
+  $("#pad-link").hidden = !addons[PAD_ADDON];
   checkChat();
 }
 

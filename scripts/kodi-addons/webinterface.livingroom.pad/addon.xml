@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="webinterface.livingroom.pad" version="1.0.0" name="Living room gamepad" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.json" version="6.0.0"/>
+  </requires>
+  <extension point="xbmc.webinterface"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Your phone as a game controller for the TV</summary>
+    <description lang="en_GB">A Super Nintendo-style gamepad on a phone, always held sideways: a D-pad or an analog stick, A B X Y, L and R, Select, Start, and Home for the game's menu. Up to 4 phones play at once, each a controller of its own. Needs the Phone Gamepad service (service.livingroom.gamepad) on the TV. Open http://&lt;TV address&gt;:8080/addons/webinterface.livingroom.pad/ on a phone, or the gamepad button in the web remote.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>

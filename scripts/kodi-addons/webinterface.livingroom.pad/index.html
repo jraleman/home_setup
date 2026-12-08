@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1530">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gamepad">
+  <title>Gamepad · Living Room TV</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .44.36.8.8.8H10v-6h4v6h3.7c.44 0 .8-.36.8-.8V9"/></symbol>
+      <symbol id="i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-exit-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+      <symbol id="i-tri" viewBox="0 0 24 24"><path d="M12 6.5 18 15H6Z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- The pad, laid out for landscape. A phone held upright gets it turned a
+       quarter turn (see app.css), so it's always held sideways. -->
+  <main class="stage" id="stage" aria-label="Gamepad">
+    <div class="shell" aria-hidden="true"></div>
+
+    <button type="button" class="shoulder l" data-bit="4" aria-label="L">L</button>
+    <button type="button" class="shoulder r" data-bit="5" aria-label="R">R</button>
+
+    <header class="bar">
+      <a class="icon-btn" href="/" aria-label="Back to the remote" title="Back to the remote"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></a>
+      <p class="status" id="status" role="status" data-state="connecting">
+        <span class="leds" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span id="status-text">Connecting…</span>
+      </p>
+      <button type="button" class="icon-btn" id="full" aria-label="Full screen" title="Full screen" hidden><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
+    </header>
+
+    <!-- left: the D-pad, or the analog stick in its place -->
+    <div class="dpad" id="dpad" data-zone="dpad" role="group" aria-label="D-pad">
+      <span class="arm up" data-dir="up"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
+      <span class="arm right" data-dir="right"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
+      <span class="arm down" data-dir="down"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
+      <span class="arm left" data-dir="left"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
+      <span class="hub"></span>
+    </div>
+    <div class="stick" id="stick" data-zone="stick" role="group" aria-label="Analog stick" hidden>
+      <span class="knob" id="knob"></span>
+    </div>
+
+    <div class="middle">
+      <div class="pills">
+        <button type="button" class="pill" data-bit="6">Select</button>
+        <button type="button" class="pill" data-bit="7">Start</button>
+      </div>
+      <button type="button" class="home" id="home" aria-label="Game menu" title="Game menu"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
+      <div class="seg" role="group" aria-label="Left side">
+        <button type="button" data-mode="dpad" aria-pressed="true">D-pad</button>
+        <button type="button" data-mode="stick" aria-pressed="false">Stick</button>
+      </div>
+    </div>
+
+    <!-- right: A B X Y, Nintendo style (A on the right, B at the bottom) -->
+    <div class="face" id="face" data-zone="face" role="group" aria-label="Buttons">
+      <span class="fb x" data-face="2">X</span>
+      <span class="fb y" data-face="3">Y</span>
+      <span class="fb a" data-face="0">A</span>
+      <span class="fb b" data-face="1">B</span>
+    </div>
+
+    <p class="toast" id="toast" role="alert" hidden></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

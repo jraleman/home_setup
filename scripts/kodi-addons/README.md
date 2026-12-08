@@ -35,6 +35,8 @@ picks what the TV shows while a radio station plays.
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
+| [`webinterface.livingroom.pad`](webinterface.livingroom.pad/) | *(web interface)* | A phone as a game controller, always held sideways, at `http://<TV>:8080/addons/webinterface.livingroom.pad/`: see [Gamepad](#gamepad) |
+| [`service.livingroom.gamepad`](service.livingroom.gamepad/) | *(none, runs in the background)* | Makes each phone on the Gamepad page a controller of its own on the TV, for up to 4 players: see [Gamepad](#gamepad) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
 | [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with trivia, kid-safe memes and "on this day": see [Break Time](#break-time) |
 | [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
@@ -484,6 +486,53 @@ the text (both SIL Open Font License, served from the TV).
 > No password, like the remote: anyone on your Wi-Fi can read and write the
 > chat, and clear it (only the TV panel has the button, but the announcement
 > isn't checked). Never forward port 8080 on the router.
+
+## Gamepad
+
+A phone as a game controller for the TV's games (see
+[04 · RetroPlayer and controllers](../../docs/setup-guide/04-retroplay-controllers.md)),
+laid out like the 8BitDo SNES-style pad: a D-pad, A B X Y (Nintendo style: A
+on the right, B at the bottom), L and R, Select and Start, and Home. The
+D-pad can be swapped for an analog stick (*D-pad · Stick*, in the middle),
+for N64 and PlayStation games. Two add-ons:
+
+- **`webinterface.livingroom.pad`**, the page, at
+  `http://<TV>:8080/addons/webinterface.livingroom.pad/`. The remote's header
+  has a button for it (a gamepad). *Add to Home Screen* makes it an app of its
+  own (*Gamepad*), which opens full screen and sideways on Android.
+- **`service.livingroom.gamepad`**, on the TV: turns each phone into a gamepad
+  Kodi sees as a real one (Linux `uinput`), *Phone Pad 1* to *4*.
+
+It only works sideways: a phone held upright shows the pad turned a quarter
+turn, so turn the phone to its left. On Android the button at the top right
+goes full screen and holds it sideways.
+
+| | |
+|---|---|
+| Players | Each phone that opens the page gets a pad of its own, 1 to 4, shown at the top (the lit dot). A fifth hears *All 4 pads are in use* until one is free. Which player each pad is in a game is set in the game's menu (*Players*), as with real controllers |
+| Coming back | A phone that locks or drops off the Wi-Fi lets go of every button at once, and gets its own pad back if it returns within 2 minutes; after that another phone can have it, and the pad is unplugged |
+| Touch | Each finger belongs to what it first touched. The D-pad follows a sliding thumb, diagonals too; a thumb between two of A B X Y presses both. Android phones buzz on each press |
+| Home | In a game: the game's menu (save, load, settings, quit); Home again closes it. Anywhere else: Kodi's Home screen |
+| Menus | The pad also moves around Kodi: the D-pad, A to choose, B to go back |
+| Button maps | Written for Kodi Default and Super Nintendo when the service starts (`userdata/addon_data/peripheral.joystick/resources/buttonmaps/xml/linux/Phone_Pad_*`), so Kodi doesn't ask to map a new controller. A map changed in Kodi's controller settings is kept |
+| Speed | Kodi's own WebSocket hands messages to add-ons in batches about every 100 ms, too slow for games, so the service listens on a WebSocket of its own, port **9095**, and only takes pages served by the TV |
+| Keyboard | On a computer: arrows, X = A, Z = B, S = X, A = Y, Q = L, W = R, Enter = Start, Shift = Select |
+
+The protocol is described at the top of
+[`service.py`](service.livingroom.gamepad/service.py), the buttons' order in
+[`uinput.py`](service.livingroom.gamepad/uinput.py) and the page's `app.js`;
+change them together.
+
+**Install** (from this folder):
+
+```bash
+scp -r service.livingroom.gamepad webinterface.livingroom.pad root@192.168.1.3:/storage/.kodi/addons/
+ssh root@192.168.1.3 'kodi-send --action=UpdateLocalAddons'
+for id in service.livingroom.gamepad webinterface.livingroom.pad; do
+  curl -s -H 'Content-Type: application/json' http://192.168.1.3:8080/jsonrpc \
+    -d '{"jsonrpc":"2.0","id":1,"method":"Addons.SetAddonEnabled","params":{"addonid":"'$id'","enabled":true}}'
+done
+```
 
 ## Play Link
 
