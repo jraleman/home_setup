@@ -5,13 +5,15 @@
    WebSocket of its own, port 9095: this page says who it is ("hello", with an
    id this phone keeps), gets its pad (1-4), then sends its whole state each
    time it changes, and once a second anyway:
-       {"t":"s","b":<bits>,"x":-1000..1000,"y":-1000..1000}
-   bits: A B X Y L R Select Start Up Down Left Right (BIT below).
+       {"t":"s","b":<bits>,"x":..,"y":..,"rx":..,"ry":..}
+   bits: A B X Y L R Select Start Up Down Left Right (BIT below); x y the
+   left stick and rx ry the right one, each -1000..1000 (y down).
 
    Touch: every finger belongs to what it first touched. A finger on the
-   D-pad or on A B X Y can slide: the D-pad follows it (diagonals too), and a
-   thumb between two face buttons presses both. A phone held upright shows
-   the pad turned a quarter turn (app.css), so directions are turned back. */
+   D-pad, on A B X Y or on a stick can slide: the D-pad follows it (diagonals
+   too), a thumb between two face buttons presses both, and a stick follows
+   its thumb anywhere. A phone held upright shows the pad turned a quarter
+   turn (app.css), so directions are turned back. */
 
 const PORT = 9095;
 const BIT = { a: 0, b: 1, x: 2, y: 3, l: 4, r: 5, select: 6, start: 7, up: 8, down: 9, left: 10, right: 11 };
@@ -35,7 +37,8 @@ const turned = matchMedia("(orientation: portrait)");   // same test as app.css
 // ---- what's pressed --------------------------------------------------------------
 const fingers = new Map();   // pointerId → { zone, x, y }
 let keyBits = 0;             // a keyboard, for computers
-let bits = 0, sx = 0, sy = 0;
+let bits = 0;
+const sent = { l: [0, 0], r: [0, 0] };   // the sticks as last sent, -1000..1000
 
 function centre(el) {
   const r = el.getBoundingClientRect();
@@ -82,31 +85,41 @@ function stickAt(f) {
 }
 
 function update() {
-  let b = keyBits, x = 0, y = 0, held = false;
+  let b = keyBits;
+  const at = { l: null, r: null };   // where each stick is held, or null
   for (const f of fingers.values()) {
     const z = f.zone;
     if (z.dataset.bit) b |= 1 << +z.dataset.bit;
     else if (z.dataset.zone === "dpad") b |= dpadBits(f);
     else if (z.dataset.zone === "face") b |= faceBits(f);
-    else if (z.dataset.zone === "stick") { [x, y] = stickAt(f); held = true; }
+    else if (z.dataset.zone === "stick") at[z.dataset.side] = stickAt(f);
   }
-  show(b, x, y, held);
+  show(b, at);
   if (b & ~bits && navigator.vibrate) navigator.vibrate(12);
-  const nx = Math.round(x * 1000), ny = Math.round(y * 1000);
-  const buttonsChanged = b !== bits, stickChanged = nx !== sx || ny !== sy;
-  bits = b; sx = nx; sy = ny;
+  let stickChanged = false;
+  for (const side of ["l", "r"]) {
+    const [x, y] = at[side] || [0, 0];
+    const n = [Math.round(x * 1000), Math.round(y * 1000)];
+    if (n[0] !== sent[side][0] || n[1] !== sent[side][1]) { sent[side] = n; stickChanged = true; }
+  }
+  const buttonsChanged = b !== bits;
+  bits = b;
   if (buttonsChanged) send();
   else if (stickChanged) sendSoon();
 }
 
-const bitEls = $$("[data-bit]"), arms = $$(".arm"), knob = $("#knob"), stick = $("#stick");
-function show(b, x, y, held) {
+const bitEls = $$("[data-bit]"), arms = $$(".arm"), sticks = $$(".stick");
+function show(b, at) {
   for (const el of bitEls) el.classList.toggle("is-down", !!(b & (1 << +el.dataset.bit)));
   for (const el of arms) el.classList.toggle("is-down", !!(b & (1 << BIT[el.dataset.dir])));
   for (const el of faceButtons) el.classList.toggle("is-down", !!(b & (1 << +el.dataset.face)));
-  knob.style.setProperty("--kx", x.toFixed(3));
-  knob.style.setProperty("--ky", y.toFixed(3));
-  stick.classList.toggle("is-held", held);
+  for (const el of sticks) {
+    const [x, y] = at[el.dataset.side] || [0, 0];
+    const knob = el.firstElementChild;
+    knob.style.setProperty("--kx", x.toFixed(3));
+    knob.style.setProperty("--ky", y.toFixed(3));
+    el.classList.toggle("is-held", !!at[el.dataset.side]);
+  }
 }
 
 stage.addEventListener("pointerdown", (e) => {
@@ -160,18 +173,6 @@ addEventListener("keyup", (e) => {
   update();
 });
 
-// ---- D-pad or stick ------------------------------------------------------------------
-function setMode(mode) {
-  $("#dpad").hidden = mode !== "dpad";
-  $("#stick").hidden = mode !== "stick";
-  for (const b of $$(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
-  store("pad.mode", mode);
-  for (const [id, f] of fingers) if (f.zone.dataset.zone === "dpad" || f.zone.dataset.zone === "stick") fingers.delete(id);
-  update();
-}
-for (const b of $$(".seg button")) b.addEventListener("click", () => setMode(b.dataset.mode));
-setMode(stored("pad.mode", "dpad") === "stick" ? "stick" : "dpad");
-
 // ---- the TV ------------------------------------------------------------------------
 let ws = null, pad = 0, tries = 0, retryTimer = 0, fullTimer = 0;
 
@@ -208,10 +209,11 @@ function hello() {
 }
 function send() {
   if (!ws || ws.readyState !== 1 || !pad) return;
-  ws.send(`{"t":"s","b":${bits},"x":${sx},"y":${sy}}`);
+  const [x, y] = sent.l, [rx, ry] = sent.r;
+  ws.send(`{"t":"s","b":${bits},"x":${x},"y":${y},"rx":${rx},"ry":${ry}}`);
 }
 let queued = false;
-function sendSoon() {   // the stick: at most once a frame
+function sendSoon() {   // the sticks: at most once a frame
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; send(); });

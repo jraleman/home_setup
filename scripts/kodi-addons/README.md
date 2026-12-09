@@ -491,10 +491,11 @@ the text (both SIL Open Font License, served from the TV).
 
 A phone as a game controller for the TV's games (see
 [04 · RetroPlayer and controllers](../../docs/setup-guide/04-retroplay-controllers.md)),
-laid out like the 8BitDo SNES-style pad: a D-pad, A B X Y (Nintendo style: A
-on the right, B at the bottom), L and R, Select and Start, and Home. The
-D-pad can be swapped for an analog stick (*D-pad · Stick*, in the middle),
-for N64 and PlayStation games. Two add-ons:
+shaped and coloured like the 8BitDo SNES-style pad (light grey, with blue,
+green, red and yellow X Y A B): a D-pad, A B X Y (Nintendo style: A on the
+right, B at the bottom), two analog sticks under them for N64 and PlayStation
+games, L and R, Select and Start, and Home. The D-pad and both sticks are
+there all the time. Two add-ons:
 
 - **`webinterface.livingroom.pad`**, the page, at
   `http://<TV>:8080/addons/webinterface.livingroom.pad/`. The remote's header
@@ -511,10 +512,10 @@ goes full screen and holds it sideways.
 |---|---|
 | Players | Each phone that opens the page gets a pad of its own, 1 to 4, shown at the top (the lit dot). A fifth hears *All 4 pads are in use* until one is free. Which player each pad is in a game is set in the game's menu (*Players*), as with real controllers |
 | Coming back | A phone that locks or drops off the Wi-Fi lets go of every button at once, and gets its own pad back if it returns within 2 minutes; after that another phone can have it, and the pad is unplugged |
-| Touch | Each finger belongs to what it first touched. The D-pad follows a sliding thumb, diagonals too; a thumb between two of A B X Y presses both. Android phones buzz on each press |
+| Touch | Each finger belongs to what it first touched. The D-pad follows a sliding thumb, diagonals too; a thumb between two of A B X Y presses both; a stick follows its thumb anywhere until it lets go. Android phones buzz on each press |
 | Home | In a game: the game's menu (save, load, settings, quit); Home again closes it. Anywhere else: Kodi's Home screen |
 | Menus | The pad also moves around Kodi: the D-pad, A to choose, B to go back |
-| Button maps | Written for Kodi Default and Super Nintendo when the service starts (`userdata/addon_data/peripheral.joystick/resources/buttonmaps/xml/linux/Phone_Pad_*`), so Kodi doesn't ask to map a new controller. A map changed in Kodi's controller settings is kept |
+| Button maps | Written for Kodi Default (both sticks too) and Super Nintendo when the service starts (`userdata/addon_data/peripheral.joystick/resources/buttonmaps/xml/linux/Phone_Pad_*`), so Kodi doesn't ask to map a new controller. A map changed in Kodi's controller settings is kept; the one-stick maps of version 1.0 (`Phone_Pad_*_12b_2a.xml`) are removed |
 | Speed | Kodi's own WebSocket hands messages to add-ons in batches about every 100 ms, too slow for games, so the service listens on a WebSocket of its own, port **9095**, and only takes pages served by the TV |
 | Keyboard | On a computer: arrows, X = A, Z = B, S = X, A = Y, Q = L, W = R, Enter = Start, Shift = Select |
 

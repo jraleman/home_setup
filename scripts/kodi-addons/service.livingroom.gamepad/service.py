@@ -4,7 +4,8 @@ Each phone opens a WebSocket to port 9095 and says who it is:
     {"t": "hello", "id": "<random id the phone keeps>"}
 and gets its pad, 1-4 ({"t": "hi", "pad": 2}), or {"t": "full"}. Then it
 sends its whole state whenever it changes, and once a second anyway:
-    {"t": "s", "b": <bits, see uinput.BITS>, "x": -1000..1000, "y": -1000..1000}
+    {"t": "s", "b": <bits, see uinput.BITS>, "x": .., "y": .., "rx": .., "ry": ..}
+x y the left stick and rx ry the right one, each -1000..1000 (y down).
 
 Every pad is a Linux uinput device ("Phone Pad 1" ...), which Kodi uses like
 a real controller, in games and in its menus. A phone that goes quiet lets go
@@ -13,9 +14,12 @@ of every button at once; its pad waits LINGER seconds for it to come back
 unplugged after that.
 
 So Kodi doesn't ask to map a new controller, the pads' button maps for Kodi
-Default and Super Nintendo are written for peripheral.joystick on start
-(never over a map someone has changed in Kodi's controller settings).
+Default (both sticks too) and Super Nintendo are written for
+peripheral.joystick on start (never over a map someone has changed in Kodi's
+controller settings). Kodi tells pads apart by their button and axis counts,
+so maps we wrote for other counts (version 1.0 had one stick) are removed.
 """
+import glob
 import os
 import threading
 import time
@@ -53,10 +57,15 @@ FEATURES = {
         ("up", "up"), ("down", "down"), ("left", "left"), ("right", "right"),
     ],
 }
-STICK = ('            <feature name="leftstick">\n'
-         '                <up axis="-1" />\n                <down axis="+1" />\n'
-         '                <right axis="+0" />\n                <left axis="-0" />\n'
-         '            </feature>\n')
+# the sticks' axes (uinput.AXES): left 0 and 1, right 2 and 3; down and right are +
+STICKS = [("leftstick", 0, 1), ("rightstick", 2, 3)]
+
+
+def stick(feature, across, down):
+    return ('            <feature name="%s">\n'
+            '                <up axis="-%d" />\n                <down axis="+%d" />\n'
+            '                <right axis="+%d" />\n                <left axis="-%d" />\n'
+            '            </feature>' % (feature, down, down, across, across))
 
 
 def buttonmap(name):
@@ -70,10 +79,18 @@ def buttonmap(name):
         for feature, bit in sorted(feats):
             out.append('            <feature name="%s" button="%d" />' % (feature, BUTTON_INDEX[bit]))
         if cid == "game.controller.default":
-            out.append(STICK.rstrip("\n"))
+            out += [stick(*s) for s in STICKS]
         out.append("        </controller>")
     out += ["    </device>", "</buttonmap>", ""]
     return "\n".join(out)
+
+
+def ours(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return MARK in f.read()
+    except OSError:
+        return False
 
 
 def write_buttonmaps():
@@ -81,7 +98,12 @@ def write_buttonmaps():
     os.makedirs(folder, exist_ok=True)
     for n in range(1, SLOTS + 1):
         name = NAME % n
-        path = os.path.join(folder, "%s_%db_%da.xml" % (name.replace(" ", "_"), BUTTON_COUNT, AXIS_COUNT))
+        stem = name.replace(" ", "_")
+        path = os.path.join(folder, "%s_%db_%da.xml" % (stem, BUTTON_COUNT, AXIS_COUNT))
+        for old in glob.glob(os.path.join(folder, glob.escape(stem) + "_*b_*a.xml")):
+            if old != path and ours(old):
+                os.remove(old)
+                log("removed " + old)
         want = buttonmap(name)
         try:
             with open(path, encoding="utf-8") as f:
@@ -116,7 +138,7 @@ class Hub:
             s = self._slot_of(conn)
             if s:
                 try:
-                    s.pad.set(int(msg.get("b", 0)), int(msg.get("x", 0)), int(msg.get("y", 0)))
+                    s.pad.set(*(int(msg.get(k, 0)) for k in ("b", "x", "y", "rx", "ry")))
                 except (TypeError, ValueError, OSError):
                     pass
         elif t == "hello":

@@ -3,7 +3,8 @@
 Kodi (peripheral.joystick) finds it like any USB pad. It numbers a pad's
 buttons by their key codes, lowest first, and its axes the same way, so the
 twelve buttons here are joystick buttons 0-11 in the order of BUTTON_INDEX,
-and the stick is axes 0 (left/right) and 1 (up/down).
+the left stick is axes 0 (left/right) and 1 (up/down), and the right stick
+axes 2 and 3 (AXES).
 """
 import fcntl
 import os
@@ -12,7 +13,7 @@ import threading
 
 EV_SYN, EV_KEY, EV_ABS = 0x00, 0x01, 0x03
 SYN_REPORT = 0
-ABS_X, ABS_Y = 0x00, 0x01
+ABS_X, ABS_Y, ABS_RX, ABS_RY = 0x00, 0x01, 0x03, 0x04
 AXIS_MAX = 32767
 
 UI_SET_EVBIT = 0x40045564
@@ -41,7 +42,9 @@ BITS = [
 # the joystick button number Kodi gives each one
 BUTTON_INDEX = {name: sorted(code for _, code in BITS).index(code) for name, code in BITS}
 BUTTON_COUNT = len(BITS)
-AXIS_COUNT = 2
+# the sticks, in the order of set()'s arguments: Kodi numbers them 0-3 this way
+AXES = [ABS_X, ABS_Y, ABS_RX, ABS_RY]
+AXIS_COUNT = len(AXES)
 
 _EVENT = struct.Struct("llHHi")   # struct input_event: timeval, type, code, value
 
@@ -57,17 +60,17 @@ class Pad:
         self.name = name
         self._lock = threading.Lock()
         self._bits = 0
-        self._x = self._y = 0
+        self._axes = [0] * AXIS_COUNT
         self._fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
         try:
             fcntl.ioctl(self._fd, UI_SET_EVBIT, EV_KEY)
             fcntl.ioctl(self._fd, UI_SET_EVBIT, EV_ABS)
             for _, code in BITS:
                 fcntl.ioctl(self._fd, UI_SET_KEYBIT, code)
-            for axis in (ABS_X, ABS_Y):
+            for axis in AXES:
                 fcntl.ioctl(self._fd, UI_SET_ABSBIT, axis)
             absmax, absmin = [0] * 64, [0] * 64
-            for axis in (ABS_X, ABS_Y):
+            for axis in AXES:
                 absmax[axis], absmin[axis] = AXIS_MAX, -AXIS_MAX
             # struct uinput_user_dev: name, input_id, ff_effects_max, absmax/min/fuzz/flat
             dev = struct.pack("80sHHHHI", name.encode()[:79], BUS_VIRTUAL, 0, 0, 1, 0)
@@ -79,11 +82,11 @@ class Pad:
             os.close(self._fd)
             raise
 
-    def set(self, bits, x, y):
-        """bits: the BITS that are down; x, y: the stick, -1000..1000 (y down)."""
+    def set(self, bits, x, y, rx=0, ry=0):
+        """bits: the BITS that are down; x, y: the left stick and rx, ry the
+        right one, -1000..1000 (y down)."""
         bits &= (1 << BUTTON_COUNT) - 1
-        x = max(-1000, min(1000, int(x))) * AXIS_MAX // 1000
-        y = max(-1000, min(1000, int(y))) * AXIS_MAX // 1000
+        axes = [max(-1000, min(1000, int(v))) * AXIS_MAX // 1000 for v in (x, y, rx, ry)]
         with self._lock:
             if self._fd is None:
                 return
@@ -92,18 +95,17 @@ class Pad:
             for i, (_, code) in enumerate(BITS):
                 if changed & (1 << i):
                     out.append(_event(EV_KEY, code, (bits >> i) & 1))
-            if x != self._x:
-                out.append(_event(EV_ABS, ABS_X, x))
-            if y != self._y:
-                out.append(_event(EV_ABS, ABS_Y, y))
+            for code, value, was in zip(AXES, axes, self._axes):
+                if value != was:
+                    out.append(_event(EV_ABS, code, value))
             if not out:
                 return
             out.append(_event(EV_SYN, SYN_REPORT, 0))
             os.write(self._fd, b"".join(out))
-            self._bits, self._x, self._y = bits, x, y
+            self._bits, self._axes = bits, axes
 
     def release(self):
-        self.set(0, 0, 0)
+        self.set(0, 0, 0, 0, 0)
 
     def close(self):
         try:

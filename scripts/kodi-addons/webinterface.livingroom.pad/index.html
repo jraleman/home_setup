@@ -23,18 +23,12 @@
       <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .44.36.8.8.8H10v-6h4v6h3.7c.44 0 .8-.36.8-.8V9"/></symbol>
       <symbol id="i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
       <symbol id="i-exit-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
-      <symbol id="i-tri" viewBox="0 0 24 24"><path d="M12 6.5 18 15H6Z" fill="currentColor"/></symbol>
     </defs>
   </svg>
 
   <!-- The pad, laid out for landscape. A phone held upright gets it turned a
        quarter turn (see app.css), so it's always held sideways. -->
   <main class="stage" id="stage" aria-label="Gamepad">
-    <div class="shell" aria-hidden="true"></div>
-
-    <button type="button" class="shoulder l" data-bit="4" aria-label="L">L</button>
-    <button type="button" class="shoulder r" data-bit="5" aria-label="R">R</button>
-
     <header class="bar">
       <a class="icon-btn" href="/" aria-label="Back to the remote" title="Back to the remote"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></a>
       <p class="status" id="status" role="status" data-state="connecting">
@@ -44,36 +38,119 @@
       <button type="button" class="icon-btn" id="full" aria-label="Full screen" title="Full screen" hidden><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
     </header>
 
-    <!-- left: the D-pad, or the analog stick in its place -->
-    <div class="dpad" id="dpad" data-zone="dpad" role="group" aria-label="D-pad">
-      <span class="arm up" data-dir="up"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
-      <span class="arm right" data-dir="right"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
-      <span class="arm down" data-dir="down"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
-      <span class="arm left" data-dir="left"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></span>
-      <span class="hub"></span>
-    </div>
-    <div class="stick" id="stick" data-zone="stick" role="group" aria-label="Analog stick" hidden>
-      <span class="knob" id="knob"></span>
-    </div>
+    <!-- Everything on the pad is placed in the shell's own units: it is 237
+         wide and 100 high (the viewBox below), and app.css uses the same
+         numbers, so the drawing and the buttons over it line up. -->
+    <div class="pad">
+      <button type="button" class="shoulder l" data-bit="4" aria-label="L">L</button>
+      <button type="button" class="shoulder r" data-bit="5" aria-label="R">R</button>
 
-    <div class="middle">
-      <div class="pills">
-        <button type="button" class="pill" data-bit="6">Select</button>
-        <button type="button" class="pill" data-bit="7">Start</button>
+      <!-- what doesn't move: the shell, the D-pad's cross, the dishes, the labels -->
+      <svg class="shell" viewBox="0 0 237 100" aria-hidden="true">
+        <defs>
+          <!-- round ends (r 50 at x 50 and 187), the stick housings bulging out below -->
+          <path id="outline" d="M50 0H187A50 50 0 1 1 165.08 94.94A5 5 0 0 0 160.97 94.81A22 22 0 0 1 137.52 90.61A6 6 0 0 0 133.43 89H103.57A6 6 0 0 0 99.48 90.61A22 22 0 0 1 76.03 94.81A5 5 0 0 0 71.92 94.94A50 50 0 1 1 50 0Z"/>
+          <path id="cross" d="M-5.3 -21H5.3A2.2 2.2 0 0 1 7.5 -18.8V-9A1.5 1.5 0 0 0 9 -7.5H18.8A2.2 2.2 0 0 1 21 -5.3V5.3A2.2 2.2 0 0 1 18.8 7.5H9A1.5 1.5 0 0 0 7.5 9V18.8A2.2 2.2 0 0 1 5.3 21H-5.3A2.2 2.2 0 0 1 -7.5 18.8V9A1.5 1.5 0 0 0 -9 7.5H-18.8A2.2 2.2 0 0 1 -21 5.3V-5.3A2.2 2.2 0 0 1 -18.8 -7.5H-9A1.5 1.5 0 0 0 -7.5 -9V-18.8A2.2 2.2 0 0 1 -5.3 -21Z"/>
+          <path id="arrow" d="M0 -18.2 5 -10H-5Z"/>
+          <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f1f1f3"/><stop offset=".55" stop-color="#dddde1"/><stop offset="1" stop-color="#c9c9ce"/>
+          </linearGradient>
+          <linearGradient id="g-rim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="g-dip" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c4c4c9"/><stop offset="1" stop-color="#e8e8eb"/>
+          </linearGradient>
+          <linearGradient id="g-dome" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f8f8f9"/><stop offset=".6" stop-color="#dcdce0"/><stop offset="1" stop-color="#bdbdc2"/>
+          </linearGradient>
+          <radialGradient id="g-well" cx=".5" cy=".42" r=".6">
+            <stop offset="0" stop-color="#1d1d21"/><stop offset="1" stop-color="#44444a"/>
+          </radialGradient>
+          <radialGradient id="g-face" cx=".4" cy=".28" r=".85">
+            <stop offset="0" stop-color="#9d9ca4"/><stop offset="1" stop-color="#7d7c84"/>
+          </radialGradient>
+          <linearGradient id="g-cross" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#626268"/><stop offset="1" stop-color="#3b3b40"/>
+          </linearGradient>
+          <linearGradient id="g-dimple" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#333338"/><stop offset="1" stop-color="#606066"/>
+          </linearGradient>
+        </defs>
+
+        <!-- the shell: its side, its face, the light on its top edge -->
+        <use href="#outline" y="2.4" fill="#a3a3aa"/>
+        <use href="#outline" fill="url(#g-body)"/>
+        <use href="#outline" fill="none" stroke="url(#g-rim)" stroke-width=".7"/>
+
+        <!-- right end: the grey dish, A B X Y's two grooves, their letters, Home's ring -->
+        <circle cx="186" cy="50" r="44" fill="url(#g-face)" stroke="#6f6e75" stroke-width=".5"/>
+        <rect x="-24.85" y="-10.8" width="49.7" height="21.6" rx="10.8" transform="translate(177 30.25) rotate(-38.5)" fill="url(#g-dip)"/>
+        <rect x="-24.85" y="-10.8" width="49.7" height="21.6" rx="10.8" transform="translate(199 47.75) rotate(-38.5)" fill="url(#g-dip)"/>
+        <g class="letters" fill="#d7d7dc" font-size="6.5" text-anchor="middle" dominant-baseline="central">
+          <text x="175.75" y="11.75">X</text><text x="154.1" y="29.85">Y</text>
+          <text x="221.65" y="48.7">A</text><text x="201.25" y="67.1">B</text>
+        </g>
+        <circle cx="188" cy="81" r="7.2" fill="#727179" stroke="#5f5e65" stroke-width=".4"/>
+
+        <!-- left end: the D-pad in its dish -->
+        <circle cx="49" cy="39" r="27" fill="url(#g-dip)" stroke="#a6a6ad" stroke-width=".45"/>
+        <g transform="translate(49 39)">
+          <use href="#cross" y="1.6" fill="#2a2a2e"/>
+          <use href="#cross" fill="url(#g-cross)"/>
+          <use href="#cross" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".4"/>
+          <g fill="#5b5b61" stroke="#77777d" stroke-width=".3" stroke-linejoin="round">
+            <use href="#arrow"/><use href="#arrow" transform="rotate(90)"/>
+            <use href="#arrow" transform="rotate(180)"/><use href="#arrow" transform="rotate(270)"/>
+          </g>
+          <circle r="4.3" fill="url(#g-dimple)"/>
+        </g>
+
+        <!-- middle: the name, Select and Start's slots and labels -->
+        <g class="logo" transform="translate(122.2 0) skewX(-12)" fill="#a7a7ae" text-anchor="middle">
+          <text y="17.4" font-size="12.4" font-weight="800" textLength="54" lengthAdjust="spacingAndGlyphs">GAMEPAD</text>
+          <rect x="-27" y="19.4" width="54" height="4.4" rx=".5"/>
+          <text y="22.85" font-size="3.4" font-weight="700" textLength="46" lengthAdjust="spacing" fill="#e4e4e7">LIVING ROOM TV</text>
+        </g>
+        <rect x="-10.75" y="-4.75" width="21.5" height="9.5" rx="4.75" transform="translate(106 38.5) rotate(-38.5)" fill="url(#g-dip)"/>
+        <rect x="-10.75" y="-4.75" width="21.5" height="9.5" rx="4.75" transform="translate(131 38.5) rotate(-38.5)" fill="url(#g-dip)"/>
+        <g class="labels" fill="#9e9ea5" font-size="4.4" font-weight="700" font-style="italic" text-anchor="middle">
+          <text x="104.5" y="52">−SELECT</text><text x="131.5" y="52">+START</text>
+        </g>
+
+        <!-- the sticks' housings, raised, each with a well for its cap -->
+        <circle cx="84.5" cy="75.3" r="22.4" fill="#000" fill-opacity=".1"/>
+        <circle cx="152.5" cy="75.3" r="22.4" fill="#000" fill-opacity=".1"/>
+        <circle cx="84.5" cy="74.5" r="22" fill="url(#g-dome)" stroke="#b3b3b9" stroke-width=".35"/>
+        <circle cx="152.5" cy="74.5" r="22" fill="url(#g-dome)" stroke="#b3b3b9" stroke-width=".35"/>
+        <circle cx="84.5" cy="74.5" r="16" fill="url(#g-well)"/>
+        <circle cx="152.5" cy="74.5" r="16" fill="url(#g-well)"/>
+      </svg>
+
+      <!-- left: the D-pad (the whole dish takes a thumb) -->
+      <div class="dpad" id="dpad" data-zone="dpad" role="group" aria-label="D-pad">
+        <span class="arm up" data-dir="up"></span>
+        <span class="arm right" data-dir="right"></span>
+        <span class="arm down" data-dir="down"></span>
+        <span class="arm left" data-dir="left"></span>
       </div>
+
+      <!-- the two sticks, under the D-pad and A B X Y -->
+      <div class="stick l" data-zone="stick" data-side="l" role="group" aria-label="Left stick"><span class="knob"></span></div>
+      <div class="stick r" data-zone="stick" data-side="r" role="group" aria-label="Right stick"><span class="knob"></span></div>
+
+      <button type="button" class="pill select" data-bit="6" aria-label="Select"></button>
+      <button type="button" class="pill start" data-bit="7" aria-label="Start"></button>
+
+      <!-- right: A B X Y, Nintendo style (A on the right, B at the bottom) -->
+      <div class="face" id="face" data-zone="face" role="group" aria-label="Buttons">
+        <span class="fb x" data-face="2"><span class="vh">X</span></span>
+        <span class="fb y" data-face="3"><span class="vh">Y</span></span>
+        <span class="fb a" data-face="0"><span class="vh">A</span></span>
+        <span class="fb b" data-face="1"><span class="vh">B</span></span>
+      </div>
+
       <button type="button" class="home" id="home" aria-label="Game menu" title="Game menu"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
-      <div class="seg" role="group" aria-label="Left side">
-        <button type="button" data-mode="dpad" aria-pressed="true">D-pad</button>
-        <button type="button" data-mode="stick" aria-pressed="false">Stick</button>
-      </div>
-    </div>
-
-    <!-- right: A B X Y, Nintendo style (A on the right, B at the bottom) -->
-    <div class="face" id="face" data-zone="face" role="group" aria-label="Buttons">
-      <span class="fb x" data-face="2">X</span>
-      <span class="fb y" data-face="3">Y</span>
-      <span class="fb a" data-face="0">A</span>
-      <span class="fb b" data-face="1">B</span>
     </div>
 
     <p class="toast" id="toast" role="alert" hidden></p>
