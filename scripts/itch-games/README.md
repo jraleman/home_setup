@@ -8,11 +8,10 @@ why it's built this way, is in
 | Row on Games | What | Plays in |
 |---|---|---|
 | **Homebrew** | New games for the Game Boy, Game Boy Color, GBA, NES, SNES, Mega Drive, Master System and Game Gear. The systems take turns | Kodi's RetroPlayer, with that system's emulator |
-| **Play in browser** | Browser games that work with a gamepad, PICO-8 and TIC-80 games | Chromium, full screen, while Kodi steps aside |
 | **Games** | Your game sources; the itch.io folder, where downloaded games go, is one | RetroPlayer |
-| **Browse** | **All games** and **itch.io** tiles. itch.io opens the whole shelf: *Ready to play*, by system, *Play in browser*, *My library*, *Two players or more*, by genre, *Search* | |
+| **Browse** | **All games** and **itch.io** tiles. itch.io opens the whole shelf: *Ready to play*, by system, *My library*, *Two players or more*, by genre, *Search* | |
 
-Games on this TV come first in their row (last played first), marked
+Games on this TV come first in Homebrew (last played first), marked
 **On this TV** in their details, then games you own on itch.io (**In your
 library**), then the rest. So there are no *Ready to play* or *My library*
 rows: they'd be empty until the API key is there and something is
@@ -31,7 +30,7 @@ many can play and which controllers work, with **Play**, **Remove** and
 **Nothing is bought on the TV.** Buy shows a QR code for the game's itch.io
 page; scan it with a phone and buy it there. Paid games are on the shelf
 (OK opens their page with the QR code), and once bought they move to the
-front of their row, marked **In your library**, after the next daily run.
+front of Homebrew, marked **In your library**, after the next daily run.
 
 Three parts:
 
@@ -79,16 +78,9 @@ game's real file list and looks inside zips up to 32 MB (each zip is fetched
 once). Without it, only games whose page shows a ROM's file name are on the
 shelf, and nothing can be downloaded.
 
-**Play in browser** comes from the feeds for browser games with gamepad
-support, PICO-8 games and TIC-80 games. A game counts when its page embeds a
-player and lists a gamepad among its inputs (PICO-8 and TIC-80 players always
-take one). A browser game that also offers a ROM goes to Homebrew instead: it
-plays better in RetroPlayer.
-
 **Your library** (with the API key) is every game you own
-(`/profile/owned-keys`, all pages) that offers a ROM, or an HTML game with a
-gamepad among its inputs. Those download with their download key; HTML games
-are unpacked into `/storage/itch-games/web/` and served from the Pi.
+(`/profile/owned-keys`, all pages) that offers a ROM. Those download with
+their download key. Asset packs and games for computers are left out.
 
 ## Install on the Pi
 
@@ -144,68 +136,24 @@ ssh root@192.168.1.3 '
 Optional: `script.module.qrcode` (Kodi's repository; TMDb Helper already
 installs it) for Buy's QR code. Without it the page shows the address.
 
-## Browser games
+## Browser games (dropped)
 
-Kodi on LibreELEC draws straight to the screen, and nothing else can while it
-runs, so a browser game takes the screen from Kodi and gives it back:
+Browser games (itch.io's HTML games that work with a gamepad, PICO-8 and
+TIC-80 games) were built and tried on 2026-12-09, and taken out the same
+evening: too many moving parts for the TV. Kodi on LibreELEC owns the
+screen, so each game meant stopping Kodi, running Chromium in a Docker
+container on its own screen, taking over the TV's CEC link, keeping the
+phone pads alive outside Kodi, and standing in for the web remote, which
+goes away with Kodi. It worked, but the house would rather have only games
+that download and run in Kodi. PICO-8 and TIC-80 games can't take that
+route: Kodi's emulators (72 libretro cores in its repositories) include
+neither.
 
-1. OK on a browser game asks first (*Kodi steps aside until it ends*), then
-   the add-on starts its launcher ([`webplay.py`](../kodi-addons/plugin.program.itchio/resources/lib/webplay.py))
-   with `systemd-run`, as the unit `livingroom-play`, which outlives Kodi.
-2. The launcher stops Kodi and starts the **web player** container: cage (a
-   screen for one app) and Chromium in kiosk mode at 1920x1080, with the GPU,
-   the sound (the HDMI port the TV is on), every input device and udev. The
-   game's itch.io player opens framed at the size it's made for, scaled to
-   fill the TV.
-3. **To come back:** **End the game** on the web remote (its usual address,
-   see below), Home on a phone pad, **Select + Start** held 2 seconds on any
-   controller, or **Back** on the TV remote. The TV turning off ends the
-   game too, and so does a new emergency alert (the launcher runs Emergency
-   Alerts' check every 5 minutes, since Kodi isn't there to).
-4. Kodi always starts again, also when the browser crashes (the unit starts
-   Kodi when it stops, whatever happened to the launcher). If the TV was
-   turned off, Kodi's CEC *Devices to power on during startup* is set to none
-   first so it doesn't wake the TV; the next browser game puts it back.
-
-While Kodi is stopped the web remote, chat, Break Time and the TV's own
-volume buttons (CEC through Kodi) aren't there. So the launcher answers on
-the remote's address (port 8080, Kodi's web server) with a **stand-in page**
-([`standin.py`](../kodi-addons/plugin.program.itchio/resources/lib/standin.py)):
-the game that's on, with its cover, a big **End the game** button (tap it
-twice, so a stray tap doesn't end someone's game) and a link to the
-Gamepad. The remote's home-screen app opens it too; the remote's Gamepad
-link goes to port 9095, and apps like Kore get an error saying a browser
-game is on. When the game ends, the launcher lets go of the port before
-Kodi starts, and the page waits for Kodi and opens the real remote.
-
-The **phone pads** keep working: since version 1.2 they run in a service of
-their own (`livingroom-pad`), which also serves the Gamepad page on port
-9095 so phones can join during a game (`http://<TV>:9095/`).
-
-**Set up once:** the Docker add-on
-([part 05](../../docs/setup-guide/05-docker-pi5.md)), then the web player
-image (Debian 13, Chromium, about 600 MB). The first browser game offers to
-build it (10 to 20 minutes, in the background), or by hand, the same way
-(as the unit `livingroom-web-build`, so it keeps going when the terminal
-closes, and a browser game started meanwhile says it's still being set up):
-
-```bash
-ssh root@192.168.1.3 'systemd-run --unit=livingroom-web-build --collect --nice=10 \
-  /storage/.kodi/addons/service.system.docker/bin/docker build --pull -t livingroom-web-player \
-  /storage/.kodi/addons/plugin.program.itchio/resources/web-player'
-ssh root@192.168.1.3 'journalctl -fu livingroom-web-build -o cat'     # follow it; done when it stops
-```
-
-After an add-on update that changes `resources/web-player/`, build it again
-the same way.
-
-Chromium's profile is kept in `/storage/itch-games/web-player/profile/`, so
-games that save in the browser keep their saves.
-
-**Controllers in the browser:** browsers give the standard layout only to
-pads they know (Xbox-style X-input, the DualShock 4, the Switch Pro). The
-web player has a tester: start it with `webplay.py play --url
-http://127.0.0.1:8763/tester` and press buttons on each pad.
+Removed from the TV with it: the Docker add-on and the web player image,
+the *Play in browser* row, and gamepad 1.2 (the pads are back inside Kodi,
+version 1.1). The launcher, the web player, the stand-in page and gamepad
+1.2 are in git history (commit `79d82e3`, the last with browser games) if
+they come back one day.
 
 ## Settings
 
@@ -217,10 +165,7 @@ to keep its default.
 |---|---|---|
 | `feeds` | 10 feeds: Game Boy, Game Boy Color, GB Studio, GBA, NES, SNES, Genesis, Mega Drive, Master System, Game Gear | Browse feeds for homebrew: the part of `https://itch.io/games/…` before `.xml` |
 | `pages` | `2` | Pages (about 36 games each) of every feed |
-| `browser_feeds` | `input-gamepad/platform-web`, `made-with-pico-8`, `made-with-tic-80` | Feeds for browser games |
-| `browser_pages` | `2` | Pages of those |
 | `max_per_system` | `40` | Most homebrew games per system |
-| `max_browser` | `60` | Most browser games |
 | `paid` | `true` | Show paid games too (OK opens their page with Buy's QR code) |
 | `library` | `true` | Read My library when there's an API key |
 | `hide_adult` | `false` | Leave out games whose makers mark them adult (itch.io's 18+ warning). Off, they show marked **18+** |
@@ -234,7 +179,7 @@ After editing: `systemctl start itch-games.service`.
 
 - One request per game: its page has everything the TV shows (title,
   author, cover, screenshots, description, genre, tags, inputs, players,
-  price, its files and its browser player). Pages are cached in
+  price and its files). Pages are cached in
   `/storage/itch-games/cache/` and read again only when the feed says the
   game changed, or after 30 days. A daily run is a few dozen requests.
 - Requests to itch.io are 2.5 seconds apart (images 0.3 s, the API 1 s).
@@ -263,9 +208,6 @@ After editing: `systemctl start itch-games.service`.
 ```bash
 journalctl -u itch-games.service -n 30 -o cat      # last run's output
 systemctl start itch-games.service                 # rebuild now
-journalctl -u livingroom-play -n 50 -o cat         # the last browser game: how it started and ended
-python3 /storage/.kodi/addons/plugin.program.itchio/resources/lib/webplay.py stop       # end a browser game
-python3 /storage/.kodi/addons/plugin.program.itchio/resources/lib/webplay.py restore    # Kodi's CEC wake setting back (Kodi stopped)
 grep itchio /storage/.kodi/temp/kodi.log            # the add-on's messages
 ```
 
@@ -277,29 +219,16 @@ a small catalog (3 games a feed) into `./test`.
 Written on 2026-12-09 while the Pi was off the network; the builder and the
 pieces that don't need the TV were tested on a computer (against itch.io,
 and against a stand-in for its API). Installed on the Pi the same evening
-(the builder, its timer, the add-on, the rows and the Games source), then the
-API key, the Docker add-on (12.2.0.4), the web player image (882 MB) and
-gamepad 1.2. Checked there: the builder runs (a first quick run: 44 games in
-4 minutes), the rows and the Browse tiles show on Games with their artwork,
-and a Homebrew game downloads and plays. Still to check:
+(the builder, its timer, the add-on, the row and the Games source) with the
+API key. Checked there: the builder runs (332 games with the key, 74 of
+them ROMs inside zips), the row and the Browse tiles show on Games with
+their artwork, and a Homebrew game downloads and starts with its emulator.
+Still to check:
 
 - [x] Downloads with the real key (2026-12-09): the API takes the key as
       it is (`Authorization: <key>`, no `Bearer`), and a free game's ROM
       downloads with the key alone (*Tobu Tobu Girl Deluxe*, 256 kB, a valid
       Game Boy header).
 - [ ] A bought game downloads with its download key.
-- [ ] `setGameClient` starts the right emulator without Kodi asking; the
-      Games screen shows the `.tbn` covers.
-- [ ] The web player image builds on the Pi; cage takes the screen after
-      Kodi stops, picture and sound come out of the TV, the GPU is used.
-- [ ] CEC: does the LG switch inputs when Kodi stops; does Back reach the
-      launcher; does the TV turning off end the game; is Kodi's
-      `wake_devices` setting where the launcher expects it.
-- [ ] Each controller and a phone pad in the gamepad tester (standard
-      layout or not); which 4 pads Chromium picks when more are on.
-- [ ] The stand-in page on port 8080: End the game works, and Kodi's web
-      server gets the port back afterwards (the stand-in's closed
-      connections linger a minute; Kodi's server library normally reuses the
-      port anyway).
-- [ ] Performance: PICO-8, TIC-80, GB Studio, Phaser/Construct, Godot and
-      Unity games; mark the ones that don't play well with `exclude`.
+- [ ] The Games screen shows the downloaded games' `.tbn` covers.
+- [ ] A game whose ROM is inside a zip downloads and plays.

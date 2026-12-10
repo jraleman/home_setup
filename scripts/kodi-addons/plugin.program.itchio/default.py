@@ -5,20 +5,19 @@ The catalog is built on the Pi by scripts/itch-games/build-itch-games.py
 never waits on itch.io to show the shelf. This add-on reads it:
 
     ?row=homebrew    Homebrew: console games, the systems taking turns
-    ?row=browser     Play in browser: browser games that work with a gamepad
     ?view=browse     the whole shelf: Ready to play, by system, My library, by genre,
                      two players or more, search
 
-Both rows start with the games on this TV (last played first), then the ones
-you own on itch.io, then the rest, so neither is ever empty (Arctic Fuse 2
-shows a "No Results" card in an empty row). ?row=ready and ?row=library, the
-two alone, still work.
+The row starts with the games on this TV (last played first), then the ones
+you own on itch.io, then the rest, so it's never empty (Arctic Fuse 2 shows a
+"No Results" card in an empty row). ?row=ready and ?row=library, the two
+alone, still work. Browser games were tried and dropped (2026-12-09); a
+catalog's leftover browser games are skipped, and ?row=browser is empty.
 
 OK on a game plays it: a ROM is downloaded first (once) into
 /storage/emulators/itch.io/<system>/ with its cover, then RetroPlayer plays it
 with that system's emulator (installed when missing), so Kodi never asks
-which. A browser game hands over to webplay.py, which stops Kodi, runs the
-game full screen in Chromium and always starts Kodi again. A paid game opens
+which. A paid game opens
 its page, where Buy shows a QR code for its itch.io page: nothing is bought
 on the TV. The context menu (long OK) has the page, Remove and Buy.
 """
@@ -26,7 +25,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 import zipfile
@@ -52,15 +50,8 @@ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 
 DATA = "/storage/itch-games"                  # the builder's folder
 CATALOG = os.path.join(DATA, "catalog.json")
-WEB_GAMES = os.path.join(DATA, "web")         # browser games we own, downloaded
 ROMS = "/storage/emulators/itch.io"           # also a Games source: All games shows them
 STATE = os.path.join(PROFILE, "downloads.json")
-WEBPLAY = os.path.join(PATH, "resources", "lib", "webplay.py")
-PLAYER_DIR = os.path.join(PATH, "resources", "web-player")
-IMAGE = "livingroom-web-player"
-PLAY_UNIT = "livingroom-play"
-BUILD_UNIT = "livingroom-web-build"
-DOCKERS = ["/storage/.kodi/addons/service.system.docker/bin/docker", "/usr/bin/docker"]
 RELOAD = "ItchIO.Reload"                      # Home's property: rows read again when it changes
 ROW_MAX = 50
 PAGE_XML = "script-itchio-game.xml"
@@ -110,6 +101,7 @@ def catalog():
     global _catalog
     if _catalog is None:
         _catalog = load_json(CATALOG, {"games": [], "systems": {}})
+        _catalog["games"] = [g for g in _catalog.get("games", []) if g.get("kind") == "rom"]
     return _catalog
 
 
@@ -156,8 +148,6 @@ def art(g):
 
 
 def system_name(g):
-    if g.get("kind") == "web":
-        return "Browser"
     return systems().get(g.get("system"), {}).get("name", "")
 
 
@@ -180,14 +170,8 @@ def players_text(g):
 
 
 def pads_text(g):
-    """Which controllers work: every pad in the house and the phones, for
-    ROMs (RetroPlayer); for a browser game, what its page lists."""
-    if g.get("kind") != "web":
-        return "Any controller, and phones as gamepads"
-    pads = [x for x in g.get("inputs", []) if re.search(r"gamepad|controller|joy", x, re.I)]
-    if not pads and re.search(r"pico-?8|tic-?80", " ".join(g.get("made_with", []) + g.get("feeds", [])), re.I):
-        pads = ["Gamepad (any)"]
-    return ", ".join(pads) or "Keyboard only"
+    """Which controllers work: in RetroPlayer, every pad in the house and the phones."""
+    return "Any controller, and phones as gamepads"
 
 
 def price_text(g):
@@ -275,10 +259,6 @@ def homebrew_games(system=None):
     return out
 
 
-def browser_games():
-    return [g for g in catalog().get("games", []) if g["kind"] == "web" and not g.get("owned")]
-
-
 def library_games():
     return [g for g in catalog().get("games", []) if g.get("owned")]
 
@@ -298,13 +278,9 @@ def homebrew_row(system=None):
     return mine_first("rom", homebrew_games(system), system)
 
 
-def browser_row():
-    return mine_first("web", browser_games())
-
-
 def row(name):
-    games = {"ready": ready_games, "homebrew": homebrew_row, "browser": browser_row,
-             "library": library_games}[name]()
+    games = {"ready": ready_games, "homebrew": homebrew_row,
+             "library": library_games}.get(name, list)()
     add_games(games[:ROW_MAX])
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
@@ -324,9 +300,6 @@ def browse():
     for sid, info in systems().items():
         if counts.get(sid):
             add_folder(info["name"], games_text(counts[sid]), view="system", system=sid)
-    web = browser_row()
-    if web:
-        add_folder("Play in browser", "%d games that work with a gamepad" % len(web), view="list", list="browser")
     lib = library_games()
     if lib:
         add_folder("My library", "%d of your games run here" % len(lib), view="list", list="library")
@@ -363,7 +336,7 @@ def listing(view):
     if view == "system":
         found = homebrew_row(ARGS.get("system"))
     elif view == "list":
-        found = {"ready": ready_games, "browser": browser_row, "library": library_games}[ARGS["list"]]()
+        found = {"ready": ready_games, "library": library_games}.get(ARGS.get("list"), list)()
     elif view == "together":
         found = sorted((g for g in games if max_players(g) > 1), key=lambda g: g["rank"])
     elif view == "genre":
@@ -480,49 +453,6 @@ def download_rom(g):
 
 
 
-def download_web(g):
-    """A browser game we own, unpacked under WEB_GAMES: the path of its page
-    relative to WEB_GAMES, or None."""
-    d = downloads().get(str(g["id"]))
-    if d and d.get("kind") == "web" and os.path.exists(os.path.join(WEB_GAMES, d["page"])):
-        return d["page"]
-    if not itchapi.read_key():
-        need_key()
-        return None
-    folder = os.path.join(WEB_GAMES, str(g["file"]["upload_id"]))
-    os.makedirs(WEB_GAMES, exist_ok=True)
-    tmp = folder + ".zip"
-    if not fetch(g, tmp):
-        return None
-    try:
-        shutil.rmtree(folder, ignore_errors=True)
-        with zipfile.ZipFile(tmp) as z:
-            for name in z.namelist():            # nothing may land outside the folder
-                if name.startswith("/") or ".." in name.split("/"):
-                    raise ValueError("unsafe path in the zip: %s" % name)
-            z.extractall(folder)
-        os.remove(tmp)
-        pages = []
-        for root, _dirs, files in os.walk(folder):
-            if "index.html" in files:
-                pages.append(os.path.join(root, "index.html"))
-        if not pages:
-            raise ValueError("no index.html in the game")
-        page = os.path.relpath(min(pages, key=lambda p: p.count(os.sep)), WEB_GAMES)
-    except (OSError, ValueError, zipfile.BadZipFile) as e:
-        shutil.rmtree(folder, ignore_errors=True)
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        xbmcgui.Dialog().ok("itch.io", "Couldn't set up %s.[CR]%s" % (g["title"], e))
-        return None
-    cover = art(g).get("cover", "")
-    have = downloads()
-    have[str(g["id"])] = {"kind": "web", "page": page, "dir": folder, "title": g["title"],
-                          "cover": cover, "at": time.time(), "game": g}
-    save_downloads(have)
-    return page
-
-
 def remove(gid, ask=True):
     have = downloads()
     d = have.get(str(gid))
@@ -535,8 +465,6 @@ def remove(gid, ask=True):
     for p in (d.get("path"), os.path.splitext(d.get("path") or "")[0] + ".tbn" if d.get("path") else None):
         if p and os.path.exists(p):
             os.remove(p)
-    if d.get("dir"):
-        shutil.rmtree(d["dir"], ignore_errors=True)
     del have[str(gid)]
     save_downloads(have)
     xbmc.executebuiltin("Container.Refresh")
@@ -593,89 +521,6 @@ def start_rom(g, d):
     xbmc.Player().play(d["path"], li)
 
 
-def docker():
-    return next((p for p in DOCKERS if os.path.exists(p)), shutil.which("docker"))
-
-
-def web_ready():
-    """(True, "") when browser games can start, else (False, why)."""
-    exe = docker()
-    if not exe:
-        return False, "nodocker"
-    try:
-        if subprocess.run(["systemctl", "is-active", "--quiet", BUILD_UNIT], timeout=10).returncode == 0:
-            return False, "building"
-        r = subprocess.run([exe, "image", "inspect", IMAGE], capture_output=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return False, "nodaemon"
-    if r.returncode != 0:
-        return False, "noimage" if b"No such image" in r.stderr or b"no such image" in r.stderr.lower() else "nodaemon"
-    return True, ""
-
-
-def setup_web():
-    exe = docker()
-    if not exe:
-        xbmcgui.Dialog().ok("Play in browser", "Browser games need the Docker add-on (Add-ons -> "
-                            "Install from repository -> LibreELEC Add-ons -> Services -> Docker).")
-        return
-    if not xbmcgui.Dialog().yesno("Play in browser", "Browser games need a player set up first: "
-                                  "Chromium in a container, about 600 MB. It takes 10 to 20 minutes, "
-                                  "and the TV works as usual meanwhile. Set it up now?",
-                                  nolabel="Not now", yeslabel="Set it up"):
-        return
-    subprocess.run(["systemd-run", "--unit=" + BUILD_UNIT, "--collect", "--quiet", "--nice=10",
-                    exe, "build", "--pull", "-t", IMAGE, PLAYER_DIR], timeout=30)
-    notify("Setting up browser games. Try again in about 15 minutes.", ms=8000)
-
-
-def play_web(g):
-    ok, why = web_ready()
-    if not ok:
-        if why == "building":
-            notify("Browser games are still being set up. Try again in a few minutes.")
-        elif why == "nodaemon":
-            xbmcgui.Dialog().ok("Play in browser", "Docker isn't running. Enable the Docker add-on "
-                                "(Add-ons -> My add-ons -> Services -> Docker).")
-        else:
-            setup_web()
-        return
-    if subprocess.run(["systemctl", "is-active", "--quiet", PLAY_UNIT]).returncode == 0:
-        notify("A browser game is already starting")
-        return
-    cmd = ["/usr/bin/python3", "-I", WEBPLAY, "play", "--title", g["title"]]
-    if g.get("owned") and (g.get("file") or {}).get("html"):
-        page = download_web(g)
-        if not page:
-            return
-        cmd += ["--local", page]
-    elif g.get("player"):
-        cmd += ["--url", g["player"]]
-    else:
-        notify("%s can't play on the TV" % g["title"])
-        return
-    size = g.get("player_size")
-    if size and all(size):
-        cmd += ["--size", "%dx%d" % tuple(size)]
-    if art(g).get("cover"):
-        cmd += ["--cover", art(g)["cover"]]
-    if not xbmcgui.Dialog().yesno(
-            g["title"], "The game opens full screen, and Kodi steps aside until it ends.[CR][CR]"
-            "To come back: [B]Home[/B] on a phone pad, hold [B]Select + Start[/B] on a controller, "
-            "[B]Back[/B] on the TV remote, or [B]End the game[/B] on the web remote.",
-            nolabel="Cancel", yeslabel="Play"):
-        return
-    have = downloads()
-    if str(g["id"]) in have:
-        have[str(g["id"])]["played"] = time.time()
-        save_downloads(have)
-    log("browser game: %s" % g["title"])
-    # systemd-run, so the launcher outlives Kodi; if it dies, Kodi starts anyway
-    subprocess.run(["systemd-run", "--unit=" + PLAY_UNIT, "--collect", "--quiet",
-                    "--property=ExecStopPost=/usr/bin/systemctl --no-block start kodi.service"] + cmd,
-                   timeout=30)
-
-
 def play(gid):
     g = find(gid)
     if not g:
@@ -683,9 +528,6 @@ def play(gid):
         return
     if not g.get("free") and not g.get("owned"):
         page(gid, buy=True)
-        return
-    if g["kind"] == "web":
-        play_web(g)
         return
     d = downloads().get(str(gid))
     if not (d and os.path.exists(d.get("path", ""))):
@@ -724,8 +566,6 @@ class GamePage(xbmcgui.WindowXMLDialog):
             self.setProperty(k, v or "")
         if not g.get("free") and not g.get("owned"):
             label = "Buy"
-        elif g["kind"] == "web":
-            label = "Play in browser"
         else:
             label = "Play" if have else "Download and play"
         self.getControl(PLAY).setLabel(label)
@@ -805,11 +645,9 @@ def main():
         page(ARGS["id"], buy=True)
     elif action == "remove":
         remove(ARGS["id"])
-    elif action == "setup":
-        setup_web()
     elif action == "nokey":
         need_key()
-    elif ARGS.get("row") in ("ready", "homebrew", "browser", "library"):
+    elif ARGS.get("row"):
         row(ARGS["row"])
     elif view == "genres":
         genres()

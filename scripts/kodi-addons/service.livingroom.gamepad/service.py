@@ -1,39 +1,41 @@
 """Phones as gamepads: the TV half of the web remote's Gamepad page.
 
-The pads themselves (hub.py: a Linux uinput gamepad per phone, up to 4, on
-WebSocket port 9095) run outside Kodi, in the livingroom-pad systemd service
-(padd.py), so they keep working while Kodi steps aside for a browser game
-(the itch.io add-on). This add-on, inside Kodi:
+Each phone opens a WebSocket to port 9095 and says who it is:
+    {"t": "hello", "id": "<random id the phone keeps>"}
+and gets its pad, 1-4 ({"t": "hi", "pad": 2}), or {"t": "full"}. Then it
+sends its whole state whenever it changes, and once a second anyway:
+    {"t": "s", "b": <bits, see uinput.BITS>, "x": .., "y": .., "rx": .., "ry": ..}
+x y the left stick and rx ry the right one, each -1000..1000 (y down).
 
-- writes the unit file and keeps the service running, restarting it when
-  this add-on is updated (the unit names the version). Kodi stopping leaves
-  it running: that's the point. Where there's no systemd, the pads run here
-  in Kodi instead, as before version 1.2;
-- writes the pads' button maps for Kodi Default (both sticks too) and Super
-  Nintendo for peripheral.joystick on start (never over a map someone has
-  changed in Kodi's controller settings), so Kodi doesn't ask to map a new
-  controller. Kodi tells pads apart by their button and axis counts, so maps
-  we wrote for other counts (version 1.0 had one stick) are removed.
+Every pad is a Linux uinput device ("Phone Pad 1" ...), which Kodi uses like
+a real controller, in games and in its menus. A phone that goes quiet lets go
+of every button at once; its pad waits LINGER seconds for it to come back
+(a locked screen, a Wi-Fi blip) before another phone can have it, and is
+unplugged after that.
+
+So Kodi doesn't ask to map a new controller, the pads' button maps for Kodi
+Default (both sticks too) and Super Nintendo are written for
+peripheral.joystick on start (never over a map someone has changed in Kodi's
+controller settings). Kodi tells pads apart by their button and axis counts,
+so maps we wrote for other counts (version 1.0 had one stick) are removed.
 """
 import glob
 import os
-import shutil
-import subprocess
+import threading
+import time
 
 import xbmc
-import xbmcaddon
 import xbmcvfs
 
-from hub import PORT, SLOTS, NAME, Hub
-from uinput import AXIS_COUNT, BUTTON_COUNT, BUTTON_INDEX
+from uinput import AXIS_COUNT, BUTTON_COUNT, BUTTON_INDEX, Pad
 from wsserver import Server
 
-ADDON = xbmcaddon.Addon()
+PORT = 9095
+SLOTS = 4
+LINGER = 120
+NAME = "Phone Pad %d"
 MAPS = "special://profile/addon_data/peripheral.joystick/resources/buttonmaps/xml/linux/"
 MARK = "<!-- written by service.livingroom.gamepad -->"
-UNIT = "livingroom-pad.service"
-UNIT_DIR = "/storage/.config/system.d"
-PAGE = "special://home/addons/webinterface.livingroom.pad"
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -115,70 +117,95 @@ def write_buttonmaps():
         log("wrote " + path)
 
 
-# ---- the pads, outside Kodi ----------------------------------------------------------------------
-def unit_text():
-    here = xbmcvfs.translatePath(ADDON.getAddonInfo("path")).rstrip("/")
-    page = xbmcvfs.translatePath(PAGE).rstrip("/")
-    return ("# Written by service.livingroom.gamepad %s: the phone pads, kept outside Kodi.\n"
-            "[Unit]\nDescription=Phone gamepads for the TV (port %d)\nAfter=network.target\n\n"
-            "[Service]\nExecStart=/usr/bin/python3 -I %s/padd.py --port %d --page %s\n"
-            "Restart=always\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target\n"
-            % (ADDON.getAddonInfo("version"), PORT, here, PORT, page))
+# ---- the pads ------------------------------------------------------------------
+class Slot:
+    def __init__(self, cid, conn, pad):
+        self.cid, self.conn, self.pad = cid, conn, pad
+        self.left = None   # when its phone went away
 
 
-def systemctl(*args):
-    try:
-        return subprocess.run(["systemctl"] + list(args), capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError) as e:
-        log("systemctl %s: %s" % (" ".join(args), e), xbmc.LOGWARNING)
+class Hub:
+    def __init__(self):
+        self.slots = [None] * SLOTS
+        self.lock = threading.Lock()
+
+    def opened(self, conn):
+        pass
+
+    def message(self, conn, msg):
+        t = msg.get("t")
+        if t == "s":
+            s = self._slot_of(conn)
+            if s:
+                try:
+                    s.pad.set(*(int(msg.get(k, 0)) for k in ("b", "x", "y", "rx", "ry")))
+                except (TypeError, ValueError, OSError):
+                    pass
+        elif t == "hello":
+            cid = str(msg.get("id", ""))[:64]
+            if cid:
+                self._hello(conn, cid)
+
+    def closed(self, conn):
+        with self.lock:
+            for s in self.slots:
+                if s and s.conn is conn:
+                    s.conn, s.left = None, time.monotonic()
+                    s.pad.release()
+                    log("%s went away" % s.pad.name)
+
+    def _slot_of(self, conn):
+        for s in self.slots:
+            if s and s.conn is conn:
+                return s
         return None
 
+    def _hello(self, conn, cid):
+        old = None
+        with self.lock:
+            n = next((i for i, s in enumerate(self.slots) if s and s.cid == cid), None)
+            if n is not None:                      # this phone again: its own pad
+                s = self.slots[n]
+                if s.conn is not conn:
+                    old, s.conn = s.conn, conn
+                s.left = None
+            elif None in self.slots:               # a free pad
+                n = self.slots.index(None)
+                try:
+                    self.slots[n] = Slot(cid, conn, Pad(NAME % (n + 1)))
+                except OSError as e:
+                    log("can't make a pad: %s" % e, xbmc.LOGERROR)
+                    conn.send({"t": "error"})
+                    return
+            else:                                  # all taken: the one whose phone left first
+                gone = [(s.left, i) for i, s in enumerate(self.slots) if s.conn is None]
+                if gone:
+                    n = min(gone)[1]
+                    s = self.slots[n]
+                    s.pad.release()
+                    s.cid, s.conn, s.left = cid, conn, None
+            if n is not None:
+                log("%s: %s" % (NAME % (n + 1), conn.addr))
+        if old:
+            old.close()
+        conn.send({"t": "hi", "pad": n + 1} if n is not None else {"t": "full"})
 
-def start_service():
-    """Install or update the unit and make sure it runs. False if it can't."""
-    if not shutil.which("systemctl") or not os.path.isdir(UNIT_DIR):
-        return False
-    path = os.path.join(UNIT_DIR, UNIT)
-    want = unit_text()
-    try:
-        with open(path, encoding="utf-8") as f:
-            have = f.read()
-    except OSError:
-        have = None
-    if have != want:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(want)
-        systemctl("daemon-reload")
-        systemctl("enable", UNIT)
-        systemctl("restart", UNIT)
-        log("installed %s (%s)" % (UNIT, ADDON.getAddonInfo("version")))
-    else:
-        systemctl("start", UNIT)
-    monitor = xbmc.Monitor()
-    for _ in range(10):
-        r = systemctl("is-active", UNIT)
-        if r and r.stdout.strip() == "active":
-            return True
-        if monitor.waitForAbort(1):
-            return False
-    log("%s didn't start" % UNIT, xbmc.LOGWARNING)
-    return False
+    def tidy(self):
+        """Unplug the pads whose phone hasn't come back."""
+        now = time.monotonic()
+        with self.lock:
+            for i, s in enumerate(self.slots):
+                if s and s.conn is None and now - s.left > LINGER:
+                    s.pad.close()
+                    self.slots[i] = None
+                    log("unplugged %s" % s.pad.name)
 
-
-def run_here(monitor):
-    """No systemd: the pads live in Kodi, and stop with it."""
-    hub = Hub(lambda m: log(m))
-    try:
-        server = Server(PORT, hub, lambda m: log(m))
-    except OSError as e:
-        log("can't listen on port %d: %s" % (PORT, e), xbmc.LOGERROR)
-        return
-    server.start()
-    log("listening on port %d (inside Kodi)" % PORT)
-    while not monitor.waitForAbort(10):
-        hub.tidy()
-    server.stop()
-    hub.close()
+    def close(self):
+        with self.lock:
+            for i, s in enumerate(self.slots):
+                if s:
+                    s.pad.close()
+                    self.slots[i] = None
 
 
 def main():
@@ -186,12 +213,19 @@ def main():
         write_buttonmaps()
     except OSError as e:
         log("can't write the button maps: %s" % e, xbmc.LOGWARNING)
+    hub = Hub()
+    try:
+        server = Server(PORT, hub, log)
+    except OSError as e:
+        log("can't listen on port %d: %s" % (PORT, e), xbmc.LOGERROR)
+        return
+    server.start()
+    log("listening on port %d" % PORT)
     monitor = xbmc.Monitor()
-    if start_service():
-        log("the pads run in %s" % UNIT)
-        monitor.waitForAbort()        # nothing else to do; Kodi stopping leaves the service on
-    else:
-        run_here(monitor)
+    while not monitor.waitForAbort(10):
+        hub.tidy()
+    server.stop()
+    hub.close()
 
 
 if __name__ == "__main__":

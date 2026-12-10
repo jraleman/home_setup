@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.itchio" name="itch.io" version="1.0.0" provider-name="home_setup">
+<addon id="plugin.program.itchio" name="itch.io" version="1.1.0" provider-name="home_setup">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
     <!-- Buy's QR code; without it the page shows the game's address as text -->
@@ -10,7 +10,7 @@
   </extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">Indie games from itch.io on the Games menu</summary>
-    <description lang="en_GB">Rows for the Games menu: Ready to play, Homebrew (new games for the Game Boy, GBA, NES, SNES, Mega Drive, Master System and Game Gear, played by RetroPlayer), Play in browser (browser games that work with a gamepad, in Chromium while Kodi steps aside) and My library (your itch.io games that run here). OK plays a game, downloading it first; long OK has its page, Remove and Buy (a QR code for its itch.io page: nothing is bought on the TV). The catalog is built daily on the Pi by scripts/itch-games/build-itch-games.py. Downloads need an itch.io API key in /storage/itch-games/api-key.</description>
+    <description lang="en_GB">A Homebrew row for the Games menu: new games for the Game Boy, GBA, NES, SNES, Mega Drive, Master System and Game Gear, downloaded to the TV and played by RetroPlayer, with the ones on this TV and the ones you own on itch.io first. The itch.io tile in Browse has the whole shelf: Ready to play, by system, My library, by genre, two players or more, search. OK plays a game, downloading it first; long OK has its page, Remove and Buy (a QR code for its itch.io page: nothing is bought on the TV). The catalog is built daily on the Pi by scripts/itch-games/build-itch-games.py. Downloads need an itch.io API key in /storage/itch-games/api-key.</description>
     <platform>linux</platform>
     <license>MIT</license>
     <assets>

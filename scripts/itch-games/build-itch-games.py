@@ -2,30 +2,26 @@
 """The itch.io shelf for the TV: the catalog the itch.io add-on
 (plugin.program.itchio) shows on the Games menu.
 
-Three kinds of game, all from itch.io:
+Console games only, downloaded to the TV and played by Kodi's RetroPlayer
+(browser games were tried and dropped on 2026-12-09: too many moving parts):
 
   Homebrew        New games for old consoles (Game Boy, GBA, NES, SNES, Mega
                   Drive, Master System, Game Gear), sold or given away as ROM
                   files. Found through itch.io's browse feeds (tag-nes.xml,
                   made-with-gb-studio.xml, ...); a game counts when its page
-                  lists a ROM file (by extension, or inside a zip). Kodi's
-                  RetroPlayer plays them.
-  Play in browser Browser games that support a gamepad, PICO-8 and TIC-80
-                  games: the feeds for those, keeping games whose page embeds
-                  a player. They play in Chromium while Kodi steps aside.
-  My library      Games you own on itch.io (bought, from bundles) that run
-                  here: ROMs, and HTML games that list gamepad support.
-                  Needs the API key.
+                  lists a ROM file (by extension, or inside a zip).
+  My library      Games you own on itch.io (bought, from bundles) that offer
+                  a ROM. Needs the API key.
 
 One request per game: its page has the title, author, cover, screenshots,
-description, genre, tags, inputs, players, price, the files it offers and
-its browser player. Pages are cached and read again only when the feed says
+description, genre, tags, inputs, players, price and the files it offers.
+Pages are cached and read again only when the feed says
 the game changed (or after PAGE_DAYS), so a daily run is a few dozen
 requests. Requests to itch.io are spaced out, and a "too many requests"
 answer (429) ends the run's fetching: what's cached is used for the rest.
 
-The API key (itch.io -> Settings -> API keys) is optional for Homebrew and
-Play in browser: without it, games whose ROM sits inside a zip can't be
+The API key (itch.io -> Settings -> API keys) is optional for Homebrew:
+without it, games whose ROM sits inside a zip can't be
 checked and are left out, and the TV can't download anything. With it, the
 builder also notes each file's upload ID, looks inside small zips, and reads
 My library. It's read from <data>/api-key and never written anywhere else.
@@ -89,19 +85,13 @@ EXT_SYSTEM = {ext: sid for sid, (_, exts, _) in SYSTEMS.items() for ext in exts}
 NOT_ROM_ZIP = re.compile(r"(^|[^a-z])(win(dows|32|64)?|mac(os)?|osx|linux|android|apk|"
                          r"html5?|web|source|src|soundtrack|ost|manual|wallpaper|art ?book|"
                          r"press ?kit)([^a-z]|$)", re.I)
-GAMEPAD_INPUTS = re.compile(r"gamepad|controller|joy-?con", re.I)
-WEB_ENGINES = re.compile(r"pico-?8|tic-?80", re.I)
-PLAYER = re.compile(r"(?:https?:)?//(?:html-classic\.itch\.zone|v6p9d9t4\.ssl\.hwcdn\.net)/html/[^\"'&\s<>]+")
 
 DEFAULTS = {
     "feeds": ["tag-gameboy", "tag-gameboy-color", "made-with-gb-studio", "tag-gameboy-advance",
               "tag-nes", "tag-snes", "tag-sega-genesis", "tag-mega-drive",
               "tag-master-system", "tag-game-gear"],
     "pages": 2,
-    "browser_feeds": ["input-gamepad/platform-web", "made-with-pico-8", "made-with-tic-80"],
-    "browser_pages": 2,
     "max_per_system": 40,
-    "max_browser": 60,
     "paid": True,
     "library": True,
     "hide_adult": False,
@@ -359,16 +349,6 @@ def parse_page(text, url):
                       "paid_only": "if you pay" in chunk,
                       "demo": bool(re.search(r'class="[^"]*demo', chunk))})
     g["files"] = files
-
-    # a browser game's player, and the size the page shows it at
-    m = PLAYER.search(text)
-    g["player"] = ("https:" + m.group(0) if m.group(0).startswith("//") else m.group(0)) if m else None
-    g["player_size"] = None
-    embed = re.search(r'id="html_embed_\d+"(.{0,4000})', text, re.S)
-    if embed:
-        s = re.search(r"width:\s*(\d+)px;\s*height:\s*(\d+)px", embed.group(1))
-        if s:
-            g["player_size"] = [int(s.group(1)), int(s.group(2))]
     return g
 
 
@@ -700,30 +680,26 @@ def entry(g, kind, rank, feeds, price):
 
 
 def collect_feed_games(fetch, cfg, pages, caches, cache_dir, limit):
-    """Homebrew and browser games from the feeds."""
-    seen = {}       # url -> {"rank", "feeds", "price", "updated", "browser"}
+    """Homebrew from the feeds."""
+    seen = {}       # url -> {"rank", "feeds", "price", "updated"}
     rank = 0
-    for kind, feeds, npages in (("rom", cfg["feeds"], cfg["pages"]),
-                                ("web", cfg["browser_feeds"], cfg["browser_pages"])):
-        lists = []
-        for name in feeds:
-            items = read_feed(fetch, name, npages, cache_dir)
-            log("feed %-28s %d games" % (name, len(items)))
-            lists.append((name, items[:limit] if limit else items))
-        # feeds take turns, so the top of every feed comes before the rest of any one
-        for i in range(max((len(x) for _, x in lists), default=0)):
-            for name, items in lists:
-                if i < len(items):
-                    link, _title, price, updated = items[i]
-                    s = seen.get(link)
-                    if not s:
-                        s = seen[link] = {"rank": rank, "feeds": set(), "price": price,
-                                          "updated": updated, "kinds": set()}
-                        rank += 1
-                    s["feeds"].add(name)
-                    s["kinds"].add(kind)
+    lists = []
+    for name in cfg["feeds"]:
+        items = read_feed(fetch, name, cfg["pages"], cache_dir)
+        log("feed %-28s %d games" % (name, len(items)))
+        lists.append((name, items[:limit] if limit else items))
+    # feeds take turns, so the top of every feed comes before the rest of any one
+    for i in range(max((len(x) for _, x in lists), default=0)):
+        for name, items in lists:
+            if i < len(items):
+                link, _title, price, updated = items[i]
+                s = seen.get(link)
+                if not s:
+                    s = seen[link] = {"rank": rank, "feeds": set(), "price": price, "updated": updated}
+                    rank += 1
+                s["feeds"].add(name)
 
-    games, per_system, n_web = [], {}, 0
+    games, per_system = [], {}
     for link, s in sorted(seen.items(), key=lambda kv: kv[1]["rank"]):
         g = get_page(fetch, pages, link, s["updated"])
         if not g or not g.get("id") or excluded(g, cfg):
@@ -731,37 +707,26 @@ def collect_feed_games(fetch, cfg, pages, caches, cache_dir, limit):
         free = is_free(g, s["price"])
         if not free and not cfg["paid"]:
             continue
-        added = False
-        if "rom" in s["kinds"] or any(rom_system(f["name"], s["feeds"]) for f in g["files"]):
-            sid, f = best_rom(g["files"], s["feeds"])
-            e = entry(g, "rom", s["rank"], s["feeds"], s["price"])
-            e["system"], e["file"] = sid, (dict(f) if f else None)
-            ok = sid is not None
-            if fetch.key and free and not fetch.stopped:
-                try:
-                    ok = attach_uploads(fetch, caches, e, s["feeds"]) or ok
-                except (RateLimited, Budget):
-                    pass
-                except (HTTPError, URLError, OSError, ValueError) as err:
-                    log("  uploads of %s: %s" % (g["title"], err))
-            if ok and e.get("system") and per_system.get(e["system"], 0) < cfg["max_per_system"]:
-                per_system[e["system"]] = per_system.get(e["system"], 0) + 1
-                games.append(e)
-                added = True
-        if not added and "web" in s["kinds"] and g.get("player") and free and n_web < cfg["max_browser"]:
-            web_ok = (any(GAMEPAD_INPUTS.search(x) for x in g["inputs"]) or
-                      any(WEB_ENGINES.search(x) for x in g["made_with"] + sorted(s["feeds"])))
-            if web_ok:
-                e = entry(g, "web", s["rank"], s["feeds"], s["price"])
-                e["player"], e["player_size"] = g["player"], g["player_size"]
-                games.append(e)
-                n_web += 1
+        sid, f = best_rom(g["files"], s["feeds"])
+        e = entry(g, "rom", s["rank"], s["feeds"], s["price"])
+        e["system"], e["file"] = sid, (dict(f) if f else None)
+        ok = sid is not None
+        if fetch.key and free and not fetch.stopped:
+            try:
+                ok = attach_uploads(fetch, caches, e, s["feeds"]) or ok
+            except (RateLimited, Budget):
+                pass
+            except (HTTPError, URLError, OSError, ValueError) as err:
+                log("  uploads of %s: %s" % (g["title"], err))
+        if ok and e.get("system") and per_system.get(e["system"], 0) < cfg["max_per_system"]:
+            per_system[e["system"]] = per_system.get(e["system"], 0) + 1
+            games.append(e)
     return games
 
 
 def collect_library(fetch, cfg, pages, caches):
-    """Games we own that run here (Stage 3): ROMs, and HTML games with gamepad
-    support, each with the download key that lets us fetch them."""
+    """Games we own that offer a ROM (Stage 3), each with the download key
+    that lets us fetch them."""
     keys, page = [], 1
     while page <= LIBRARY_PAGE_MAX:
         out = fetch.api("/profile/owned-keys", page=page)
@@ -797,10 +762,9 @@ def collect_library(fetch, cfg, pages, caches):
         feeds = []
         rom = next(((rom_system(u["filename"], feeds, u["size"] or None), u) for u in ups
                     if rom_system(u["filename"], feeds, u["size"] or None)), None)
-        web = next((u for u in ups if u["type"] == "html"), None)
         zips = [u for u in ups if u["filename"].lower().endswith(".zip") and u["type"] == "default"
                 and not NOT_ROM_ZIP.search(u["filename"])]
-        if not rom and not web and not zips:
+        if not rom and not zips:
             continue
         g = get_page(fetch, pages, url, "") if url else None
         if not g:
@@ -816,26 +780,13 @@ def collect_library(fetch, cfg, pages, caches):
         if rom:
             sid, u = rom
             e["system"], e["file"] = sid, {"name": u["filename"], "upload_id": u["id"], "size": u["size"]}
-        elif zips:
+        else:
             try:
                 if not attach_uploads(fetch, caches, e, feeds, kid):
-                    e = None
+                    continue
             except (RateLimited, Budget, HTTPError, URLError, OSError, ValueError):
-                e = None
-            if e is None and not web:
                 continue
-        if (e is None or not e.get("system")) and web:
-            if not (any(GAMEPAD_INPUTS.search(x) for x in g["inputs"]) or
-                    any(WEB_ENGINES.search(x) for x in g.get("made_with", []))):
-                continue
-            e = entry(g, "web", 0, feeds, "")
-            e["owned"], e["free"] = kid, True
-            embed = pick(game, "embed", default={}) or {}
-            e["file"] = {"name": web["filename"], "upload_id": web["id"], "size": web["size"], "html": True}
-            e["player"] = g.get("player")
-            e["player_size"] = ([pick(embed, "width"), pick(embed, "height")]
-                                if pick(embed, "width") else g.get("player_size"))
-        if e and (e.get("system") or e["kind"] == "web") and not excluded(e, cfg):
+        if e.get("system") and not excluded(e, cfg):
             found.append(e)
     return found
 

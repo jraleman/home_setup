@@ -15,7 +15,7 @@ Raspberry Pi: a **Kodi media center** that also plays retro games, and a tiny
 - **Retro gaming** with Kodi's built-in RetroPlayer: NES, SNES, Genesis, Game Boy,
   PS1 and N64, using the controllers you already own.
 - **Indie games from [itch.io](https://itch.io)** on the Games menu: new games for
-  old consoles, browser games, and the games you own there.
+  old consoles, downloaded to the TV, and the ones you own there.
 - **No ads or trackers** on any device in the house, thanks to
   [Pi-hole](https://pi-hole.net) on a Raspberry Pi Zero.
 - **Room to grow** with Docker containers on the Pi 5.

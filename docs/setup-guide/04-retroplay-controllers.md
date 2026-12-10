@@ -162,26 +162,20 @@ options, such as auto-save on exit.
 ## Step 6: itch.io games
 
 [itch.io](https://itch.io) has hundreds of new games made for these old
-consoles (most Game Boy ones with GB Studio), free or sold as ROM files, and
-browser games that work with a gamepad. The
+consoles (most Game Boy ones with GB Studio), free or sold as ROM files. The
 [itch.io add-on](../../scripts/itch-games/README.md) puts them on the
-**Games** menu item: **Homebrew** (one emulator per system, installed the
-first time it's needed) and **Play in browser** (Chromium, full screen, while
-Kodi steps aside), with the games on this TV and the ones you own on itch.io
-first, and an **itch.io** tile next to *All games* for the whole shelf. All four controllers
-and the [phone pads](../../scripts/kodi-addons/README.md#gamepad) work in
-them.
+**Games** menu item as a **Homebrew** row: each game downloads to the TV the
+first time and plays in RetroPlayer, with one emulator per system, installed
+the first time it's needed. The games on this TV and the ones you own on
+itch.io come first, and an **itch.io** tile next to *All games* has the
+whole shelf. All four controllers and the
+[phone pads](../../scripts/kodi-addons/README.md#gamepad) work in them.
 
 1. Install the builder, the add-on and the daily timer, and put an itch.io
    API key on the Pi
    ([`scripts/itch-games/`](../../scripts/itch-games/README.md#install-on-the-pi)).
-2. Run `games-menu.py --source`: it adds the rows to Games and
+2. Run `games-menu.py --source`: it adds the row to Games and
    `/storage/emulators/itch.io/` as a Games source, where downloaded games go.
-3. For browser games, the Docker add-on ([05](05-docker-pi5.md)) and the web
-   player image (the first browser game offers to build it).
-
-To leave a browser game: **Home** on a phone pad, hold **Select + Start** on
-a controller, or **Back** on the TV remote.
 
 ---
 

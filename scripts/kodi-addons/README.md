@@ -20,7 +20,7 @@ The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
 playing while it's an ad, [Break Time](#break-time) covers those ads with
 trivia, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
 picks what the TV shows while a radio station plays. [itch.io](#itchio) puts
-indie games on the Games menu: new games for old consoles, and browser games.
+indie games for old consoles on the Games menu.
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -37,8 +37,8 @@ indie games on the Games menu: new games for old consoles, and browser games.
 | [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
 | [`webinterface.livingroom.pad`](webinterface.livingroom.pad/) | *(web interface)* | A phone as a game controller, always held sideways, at `http://<TV>:8080/addons/webinterface.livingroom.pad/`: see [Gamepad](#gamepad) |
-| [`service.livingroom.gamepad`](service.livingroom.gamepad/) | *(none, runs in the background)* | Makes each phone on the Gamepad page a controller of its own on the TV, for up to 4 players, from a small service outside Kodi (`livingroom-pad`) that it installs: see [Gamepad](#gamepad) |
-| [`plugin.program.itchio`](plugin.program.itchio/) | **Homebrew** and **Play in browser** (style *Landscape*) on Games | itch.io games: console homebrew played by RetroPlayer, browser games while Kodi steps aside, and your own library: see [itch.io](#itchio) |
+| [`service.livingroom.gamepad`](service.livingroom.gamepad/) | *(none, runs in the background)* | Makes each phone on the Gamepad page a controller of its own on the TV, for up to 4 players: see [Gamepad](#gamepad) |
+| [`plugin.program.itchio`](plugin.program.itchio/) | **Homebrew** (style *Landscape*) on Games | itch.io games for old consoles, downloaded and played by RetroPlayer, with your own library: see [itch.io](#itchio) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
 | [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with trivia, kid-safe memes and "on this day": see [Break Time](#break-time) |
 | [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
@@ -77,7 +77,7 @@ or over SSH with these paths:
 | Summary | `plugin://plugin.program.summary/` | Banner |
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
 | Browse (Live TV, Games, Movies, Music) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games,itchio`, `?screen=movies`, `?screen=radio` | Banner |
-| itch.io rows on Games | `plugin://plugin.program.itchio/?row=homebrew` and `?row=browser`: [`scripts/itch-games/games-menu.py`](../itch-games/games-menu.py) adds them | Landscape |
+| itch.io row on Games | `plugin://plugin.program.itchio/?row=homebrew`: [`scripts/itch-games/games-menu.py`](../itch-games/games-menu.py) adds it | Landscape |
 
 To update an add-on, copy its folder again and restart Kodi.
 
@@ -505,12 +505,7 @@ there all the time. Two add-ons:
   has a button for it (a gamepad). *Add to Home Screen* makes it an app of its
   own (*Gamepad*), which opens full screen and sideways on Android.
 - **`service.livingroom.gamepad`**, on the TV: turns each phone into a gamepad
-  Kodi sees as a real one (Linux `uinput`), *Phone Pad 1* to *4*. Since
-  version 1.2 the pads run outside Kodi, in a systemd service the add-on
-  installs and keeps up to date (`livingroom-pad`, running
-  [`padd.py`](service.livingroom.gamepad/padd.py)), so they keep working while
-  Kodi steps aside for a [browser game](#itchio). That service also serves
-  the page on its own port, `http://<TV>:9095/`, for phones that join then.
+  Kodi sees as a real one (Linux `uinput`), *Phone Pad 1* to *4*.
 
 It only works sideways: a phone held upright shows the pad turned a quarter
 turn, so turn the phone to its left. On Android the button at the top right
@@ -521,14 +516,14 @@ goes full screen and holds it sideways.
 | Players | Each phone that opens the page gets a pad of its own, 1 to 4, shown at the top (the lit dot). A fifth hears *All 4 pads are in use* until one is free. Which player each pad is in a game is set in the game's menu (*Players*), as with real controllers |
 | Coming back | A phone that locks or drops off the Wi-Fi lets go of every button at once, and gets its own pad back if it returns within 2 minutes; after that another phone can have it, and the pad is unplugged |
 | Touch | Each finger belongs to what it first touched. The D-pad follows a sliding thumb, diagonals too; a thumb between two of A B X Y presses both; a stick follows its thumb anywhere until it lets go. Android phones buzz on each press |
-| Home | During a browser game: ends it, and Kodi comes back. In a Kodi game: the game's menu (save, load, settings, quit); Home again closes it. Anywhere else: Kodi's Home screen. It goes over the pad's own connection, so it works while Kodi is stopped |
+| Home | In a game: the game's menu (save, load, settings, quit); Home again closes it. Anywhere else: Kodi's Home screen |
 | Menus | The pad also moves around Kodi: the D-pad, A to choose, B to go back |
 | Button maps | Written for Kodi Default (both sticks too) and Super Nintendo when the service starts (`userdata/addon_data/peripheral.joystick/resources/buttonmaps/xml/linux/Phone_Pad_*`), so Kodi doesn't ask to map a new controller. A map changed in Kodi's controller settings is kept; the one-stick maps of version 1.0 (`Phone_Pad_*_12b_2a.xml`) are removed |
 | Speed | Kodi's own WebSocket hands messages to add-ons in batches about every 100 ms, too slow for games, so the service listens on a WebSocket of its own, port **9095**, and only takes pages served by the TV |
 | Keyboard | On a computer: arrows, X = A, Z = B, S = X, A = Y, Q = L, W = R, Enter = Start, Shift = Select |
 
 The protocol is described at the top of
-[`hub.py`](service.livingroom.gamepad/hub.py), the buttons' order in
+[`service.py`](service.livingroom.gamepad/service.py), the buttons' order in
 [`uinput.py`](service.livingroom.gamepad/uinput.py) and the page's `app.js`;
 change them together.
 
@@ -543,38 +538,27 @@ for id in service.livingroom.gamepad webinterface.livingroom.pad; do
 done
 ```
 
-The add-on writes `/storage/.config/system.d/livingroom-pad.service` and
-starts it; an update rewrites it (the unit names the version) and restarts
-it. A running service add-on keeps its old code after an update, so disable
-and enable it once (`Addons.SetAddonEnabled` false, then true). Kodi stopping
-leaves `livingroom-pad` running; to take it away:
-`systemctl disable --now livingroom-pad; rm /storage/.config/system.d/livingroom-pad.service`.
-Its messages: `journalctl -u livingroom-pad -n 20 -o cat`.
-
 ## itch.io
 
 `plugin.program.itchio` puts indie games from [itch.io](https://itch.io) on
-the Games menu: **Homebrew** (new games for the Game Boy, GBA, NES, SNES,
-Mega Drive, Master System and Game Gear, played by RetroPlayer) and **Play
-in browser** (browser games that work with a gamepad, in Chromium while Kodi
-steps aside). Games downloaded to this TV and games you own on itch.io come
-first in each, so neither row is ever empty (Arctic Fuse 2 shows a
-*No Results* card in an empty row). The **itch.io** tile in the Browse row
-has the whole shelf, with *Ready to play* and *My library* folders. OK plays; long OK has the game's page, *Remove* and *Buy*
+the Games menu: **Homebrew**, new games for the Game Boy, GBA, NES, SNES,
+Mega Drive, Master System and Game Gear, downloaded to the TV and played by
+RetroPlayer. Games downloaded to this TV and games you own on itch.io come
+first, so the row is never empty (Arctic Fuse 2 shows a *No Results* card in
+an empty row). The **itch.io** tile in the Browse row has the whole shelf,
+with *Ready to play* and *My library* folders. Browser games were tried and
+dropped on 2026-12-09 (too many moving parts). OK plays; long OK has the game's page, *Remove* and *Buy*
 (a QR code for its itch.io page: nothing is bought on the TV).
 
 The catalog is built on the Pi daily by
 [`scripts/itch-games/build-itch-games.py`](../itch-games/build-itch-games.py);
-everything about it, the install, the API key and browser games is in
+everything about it, the install and the API key is in
 [`scripts/itch-games/README.md`](../itch-games/README.md).
 
 | File | What |
 |---|---|
 | [`default.py`](plugin.program.itchio/default.py) | The rows, the Browse screen, downloads, playing, the game page |
 | [`resources/lib/itchapi.py`](plugin.program.itchio/resources/lib/itchapi.py) | itch.io's API, for downloads (the key in `/storage/itch-games/api-key`) |
-| [`resources/lib/webplay.py`](plugin.program.itchio/resources/lib/webplay.py) | The browser-game launcher: stops Kodi, runs the web player, ends on the stand-in page / Home / Select + Start / Back / TV off / an emergency, always starts Kodi again |
-| [`resources/lib/standin.py`](plugin.program.itchio/resources/lib/standin.py) | The web remote's stand-in on port 8080 while Kodi is stopped: the game that's on, **End the game**, the Gamepad (`python3 standin.py --port 8099` to try it on a computer) |
-| [`resources/web-player/`](plugin.program.itchio/resources/web-player/) | The web player container: Debian 13, cage and Chromium in kiosk mode, and a page server that frames the game and serves downloaded ones |
 | [`resources/skins/default/1080i/script-itchio-game.xml`](plugin.program.itchio/resources/skins/default/1080i/script-itchio-game.xml) | The game page |
 
 `python3 make-art.py` draws the icon again.
@@ -648,7 +632,7 @@ in the theme's navy and rust, with the item's menu icon:
 | `?screen=games` | **All games** · every game in your sources | Kodi's Games screen |
 | `?screen=movies` | **All movies** · *N* movies, A to Z | The movie library, by title |
 | `?screen=radio` | **All stations** · *N* radio stations, by genre | Kodi's Radio screen ([`scripts/radio/`](../radio/README.md)) |
-| `?screen=itchio` | **itch.io** · *N* indie games: homebrew, browser games, yours | The [itch.io](#itchio) add-on's whole shelf |
+| `?screen=itchio` | **itch.io** · *N* indie games for old consoles | The [itch.io](#itchio) add-on's whole shelf |
 
 Several screens, comma-separated, make several tiles in one row: Games'
 Browse row is `?screen=games,itchio`, *All games* then *itch.io*. The counts

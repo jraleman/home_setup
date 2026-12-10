@@ -3,19 +3,13 @@
 Kodi's own WebSocket (port 9090) hands messages to Python add-ons in batches
 about every 100 ms, which is too slow for games, so the gamepad has its own:
 each phone keeps one connection and the buttons reach the pad in a few ms.
-
-Given a folder (files=), plain HTTP GETs on the same port are answered from
-it: the pad page, so phones can open it while Kodi's web server is stopped.
 """
 import base64
 import hashlib
 import json
-import os
-import posixpath
 import socket
 import struct
 import threading
-from urllib.parse import unquote, urlsplit
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_HEADER = 8192
@@ -63,13 +57,7 @@ def _read_exact(sock, n):
     return buf
 
 
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-         ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml",
-         ".woff2": "font/woff2", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json"}
-
-
-def _head(sock):
-    """The request line and headers."""
+def _handshake(sock):
     data = b""
     while b"\r\n\r\n" not in data:
         chunk = sock.recv(1024)
@@ -83,31 +71,6 @@ def _head(sock):
     for line in lines[1:]:
         k, _, v = line.partition(":")
         headers[k.strip().lower()] = v.strip()
-    return lines[0], headers
-
-
-def _file(sock, files, request):
-    """Answer a plain GET from the folder, then close."""
-    method, _, rest = request.partition(" ")
-    target = rest.rsplit(" ", 1)[0]
-    path = unquote(urlsplit(target).path)
-    if path.endswith("/"):
-        path += "index.html"
-    root = os.path.realpath(files)
-    full = os.path.realpath(os.path.join(root, posixpath.normpath(path).lstrip("/")))
-    body, status, ctype = b"not found", "404 Not Found", "text/plain"
-    if method not in ("GET", "HEAD"):
-        body, status = b"", "405 Method Not Allowed"
-    elif full.startswith(root + os.sep) and os.path.isfile(full):
-        with open(full, "rb") as f:
-            body = f.read()
-        status, ctype = "200 OK", TYPES.get(os.path.splitext(full)[1].lower(), "application/octet-stream")
-    sock.sendall(("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n"
-                  "Cache-Control: no-cache\r\nConnection: close\r\n\r\n" % (status, ctype, len(body))).encode()
-                 + (body if method == "GET" else b""))
-
-
-def _handshake(sock, headers):
     key = headers.get("sec-websocket-key")
     if "websocket" not in headers.get("upgrade", "").lower() or not key:
         sock.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
@@ -142,12 +105,11 @@ def _frames(sock):
 class Server(threading.Thread):
     """Calls handler.opened(conn), handler.message(conn, obj), handler.closed(conn)."""
 
-    def __init__(self, port, handler, log, files=None):
+    def __init__(self, port, handler, log):
         super().__init__(name="gamepad-ws", daemon=True)
         self.port = port
         self.handler = handler
         self.log = log
-        self.files = files
         self._stop = threading.Event()
         self._conns = set()
         self._lock = threading.Lock()
@@ -178,11 +140,7 @@ class Server(threading.Thread):
         try:
             sock.settimeout(IDLE)
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            request, headers = _head(sock)
-            if self.files and "websocket" not in headers.get("upgrade", "").lower():
-                _file(sock, self.files, request)
-                return
-            _handshake(sock, headers)
+            _handshake(sock)
             with self._lock:
                 self._conns.add(conn)
             opened = True

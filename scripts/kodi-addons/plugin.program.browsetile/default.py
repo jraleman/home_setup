@@ -89,8 +89,8 @@ def subtitle(screen):
                 n = len(json.load(f).get("games", []))
         except (OSError, ValueError):
             n = 0
-        return ("{:,} indie games: homebrew, browser games, yours".format(n) if n
-                else "Indie games: homebrew and browser games")
+        return ("{:,} indie games for old consoles".format(n) if n
+                else "Indie games for old consoles")
     return "Every game in your sources"
 
 
