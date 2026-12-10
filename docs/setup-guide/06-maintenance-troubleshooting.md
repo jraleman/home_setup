@@ -152,6 +152,11 @@ In `get_throttled`, `0x50000` means "under-voltage happened" and
 | Docker app data | `/storage/docker/<app>/` |
 | Pi-hole config (v6) | `/etc/pihole/pihole.toml` |
 
+> **On the Pi, `paste` publishes.** LibreELEC's `paste` uploads its input to a
+> public pastebin (paste.libreelec.tv) instead of joining lines, so never pipe
+> anything into it, not even in an `ssh` one-liner. Join lines with
+> `tr '\n' ' '`. More in [02 · Step 3](02-pi5-libreelec.md#step-3-first-run-wizard).
+
 ---
 
 ← [05 · Docker](05-docker-pi5.md) · Back to [00 · Overview](00-overview.md)

@@ -51,7 +51,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, urlsplit
 from urllib.request import Request, urlopen
 
 # A browser's User-Agent, with nothing about this house in it.
@@ -647,11 +647,48 @@ def get_page(fetch, pages, url, updated):
     return game
 
 
+def _drawable(ch):
+    o = ord(ch)
+    return o < 0x0590 or 0x1D00 <= o < 0x2E80
+
+
+def tv_text(s, lines=False):
+    """The text without the characters the TV can't draw. Arctic Fuse 2's font
+    (Inter) has Latin, Greek, Cyrillic and the common symbols, but no Chinese,
+    Japanese, Korean, Thai, Hebrew, Arabic or emoji: those show as boxes."""
+    if not s or all(_drawable(c) or c == "\n" for c in s):
+        return s or ""
+    s = "".join(c if _drawable(c) or c == "\n" else " " for c in s)
+    s = re.sub(r"\(\s*\)|\[\s*\]", " ", s)
+    if lines:
+        s = "\n".join(re.sub(r"[ \t]+", " ", x).strip() for x in s.split("\n"))
+        return re.sub(r"\n{3,}", "\n\n", s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"(?:\s*[-|:/\u00b7]\s*){2,}", " - ", s)     # "A  -  - B" left by a removed word
+    return s.strip(" -|:/\u00b7,")
+
+
+def _from_url(url, part):
+    """A name from the game's address when its own can't be drawn:
+    https://maker.itch.io/castle-evil -> "Castle Evil" (part "path") or "maker" ("host")."""
+    u = urlsplit(url or "")
+    if part == "host":
+        return u.netloc.split(".")[0] if u.netloc.endswith(".itch.io") else ""
+    slug = u.path.rstrip("/").rsplit("/", 1)[-1]
+    return " ".join(w.capitalize() for w in re.split(r"[-_]+", slug) if w)
+
+
 def entry(g, kind, rank, feeds, price):
     """A game as catalog.json has it (without its art yet)."""
+    title = tv_text(g["title"])
+    if not re.search(r"\w", re.sub(r"\([^)]*\)|\[[^\]]*\]", "", title)):     # nothing, or only "(Game Boy)"
+        title = _from_url(g["url"], "path") or g["title"]
+    author = tv_text(g["author"])
+    if g["author"] and not re.search(r"\w", author):
+        author = _from_url(g["url"], "host") or g["author"]
     return {
-        "id": g["id"], "kind": kind, "title": g["title"], "url": g["url"], "author": g["author"],
-        "summary": g["summary"], "description": g["description"], "genre": g["genre"],
+        "id": g["id"], "kind": kind, "title": title, "url": g["url"], "author": author,
+        "summary": tv_text(g["summary"]), "description": tv_text(g["description"], lines=True), "genre": g["genre"],
         "genres": g.get("genres") or _list(g.get("genre", "")),
         "tags": g["tags"], "inputs": g["inputs"], "players": g["players"],
         "multiplayer": g["multiplayer"], "made_with": g["made_with"], "session": g.get("session", ""),

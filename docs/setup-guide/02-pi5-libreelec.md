@@ -110,6 +110,16 @@ ssh root@192.168.1.3
 > if you didn't set one during the wizard. Never leave SSH on with a default
 > password.
 
+> **Never run `paste` on the Pi.** LibreELEC's `/usr/bin/paste` isn't the
+> usual tool that joins lines: it uploads whatever it's given to
+> **paste.libreelec.tv, a public pastebin**, for sharing logs on the forum.
+> `journalctl … | paste` or `cat file | paste` publishes the output, and a
+> `| paste -sd' '` copied from another Linux machine does the same inside an
+> `ssh root@… '…'` one-liner. To join lines on the Pi, use `tr '\n' ' '`
+> (or awk). Read a command for `paste` before sending it to the Pi. If you do
+> want to share a log, look through it first: it can hold addresses, keys and
+> names.
+
 ## Step 4: Switch Kodi settings to "Expert"
 
 Kodi hides many of the options below until you raise the settings level:
@@ -452,7 +462,7 @@ This is the menu used in this setup, top to bottom:
 |---|---|---|
 | 1 | **Home** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | Channels, Recordings, **Browse** (a *TV guide* tile) |
-| 3 | **Games** | Ready to play, Homebrew, Play in browser and My library from [itch.io](../../scripts/itch-games/README.md) ([04 · Step 6](04-retroplay-controllers.md#step-6-itchio-games)), your game sources, **Browse** (*All games* and *itch.io* tiles) |
+| 3 | **Games** | Homebrew and Play in browser from [itch.io](../../scripts/itch-games/README.md) ([04 · Step 6](04-retroplay-controllers.md#step-6-itchio-games)), your game sources, **Browse** (*All games* and *itch.io* tiles) |
 | 4 | **Movies** | In progress, Top rated, Recently added, Random, **Browse** (an *All movies* tile). About 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) |
 | 5 | **Music** | Free radio by genre: Chill & Vibes, EDM, IDM, Jazz (Bebop), Prog Rock, Punk & Hardcore, Latino, Panamá Radio; then Plena mixes from YouTube and **Browse** (an *All stations* tile) ([03 · F](03-media-sources.md#f-music-free-radio-by-genre)) |
 

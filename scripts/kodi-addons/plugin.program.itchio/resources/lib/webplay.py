@@ -6,7 +6,7 @@ it runs. So the itch.io add-on starts this with systemd-run (unit
 livingroom-play), which keeps it running when Kodi stops, and starts Kodi
 when the unit ends, even if this script dies:
 
-    python3 -I webplay.py play --title T (--url URL | --local PATH) [--size WxH]
+    python3 -I webplay.py play --title T (--url URL | --local PATH) [--size WxH] [--cover IMG]
     python3 -I webplay.py stop        end the game now (the phone pad's Home does this)
     python3 -I webplay.py restore     put Kodi's CEC start-up setting back (Kodi stopped)
 
@@ -17,7 +17,10 @@ play:
     on the connected HDMI port, given the GPU, sound, the input devices and
     udev. It opens the game's itch.io player (--url) or a game we own,
     downloaded under /storage/itch-games/web (--local), scaled to fit.
+    Port 8080, the web remote's (Kodi's web server, stopped), answers with
+    a stand-in page (standin.py): what's on, End the game, the Gamepad.
  3. Any of these ends the game:
+      - End the game on that page,
       - Home on a phone pad (the pad service sends SIGUSR1, see PID),
       - Select + Start held 2 seconds on any controller,
       - Back on the TV remote (CEC), or the TV turning off,
@@ -42,11 +45,15 @@ import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # python3 -I leaves it out
+import standin  # noqa: E402
+
 PID = "/run/livingroom-play.pid"          # the pad service signals this process
 IMAGE = "livingroom-web-player"
 CONTAINER = "livingroom-web"
 DOCKERS = ["/storage/.kodi/addons/service.system.docker/bin/docker", "/usr/bin/docker"]
 DATA = "/storage/itch-games"
+ART = DATA + "/art"                       # covers the stand-in page may show
 PROFILE = DATA + "/web-player/profile"    # Chromium's profile: browser saves survive
 WEB_GAMES = DATA + "/web"
 WAKE_BACKUP = DATA + "/play/cec-wake.json"
@@ -387,13 +394,16 @@ def play(args):
     os.makedirs(PROFILE, exist_ok=True)
     os.makedirs(WEB_GAMES, exist_ok=True)
     stop = threading.Event()
-    cec, game = None, None
+    cec, game, remote = None, None, None
     log("starting %s on HDMI %d (%s)" % (args.title, port + 1, card))
     try:
         if not kodi_stop():
             log("Kodi didn't stop")
             return 1
         wake_restore()
+        remote = standin.StandIn(args.title, finish, end, cover=args.cover, log=log)
+        if not remote.start():
+            remote = None
         run([exe, "rm", "-f", CONTAINER], timeout=30)
         cec = Cec("/dev/cec%d" % port, finish)
         if cec.setup():
@@ -426,6 +436,8 @@ def play(args):
             cec.close()
         if any("turned off" in w for w in why):
             wake_off()
+        if remote:
+            remote.close()          # Kodi's web server needs the port
         kodi_start()
         try:
             os.remove(PID)
@@ -454,6 +466,7 @@ def main():
     src.add_argument("--url", help="the game's itch.io player (html-classic.itch.zone)")
     src.add_argument("--local", help="a downloaded game's page, relative to " + WEB_GAMES)
     p.add_argument("--size", help="the size the game is made for, e.g. 960x540")
+    p.add_argument("--cover", help="the game's cover, for the stand-in page (inside %s)" % ART)
     sub.add_parser("stop")
     sub.add_parser("restore")
     args = ap.parse_args()
@@ -462,6 +475,9 @@ def main():
             ap.error("--size is WIDTHxHEIGHT")
         if args.local and (args.local.startswith("/") or ".." in args.local.split("/")):
             ap.error("--local is a path inside " + WEB_GAMES)
+        if args.cover and not (os.path.realpath(args.cover).startswith(os.path.realpath(ART) + os.sep)
+                               and os.path.isfile(args.cover)):
+            args.cover = None       # only the catalog's own art; the page does without
         return play(args)
     if args.cmd == "stop":
         return stop_game()

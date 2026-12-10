@@ -165,10 +165,10 @@ options, such as auto-save on exit.
 consoles (most Game Boy ones with GB Studio), free or sold as ROM files, and
 browser games that work with a gamepad. The
 [itch.io add-on](../../scripts/itch-games/README.md) puts them on the
-**Games** menu item: **Ready to play**, **Homebrew** (one emulator per
-system, installed the first time it's needed), **Play in browser** (Chromium,
-full screen, while Kodi steps aside) and **My library** (games you own on
-itch.io), with an **itch.io** tile next to *All games*. All four controllers
+**Games** menu item: **Homebrew** (one emulator per system, installed the
+first time it's needed) and **Play in browser** (Chromium, full screen, while
+Kodi steps aside), with the games on this TV and the ones you own on itch.io
+first, and an **itch.io** tile next to *All games* for the whole shelf. All four controllers
 and the [phone pads](../../scripts/kodi-addons/README.md#gamepad) work in
 them.
 

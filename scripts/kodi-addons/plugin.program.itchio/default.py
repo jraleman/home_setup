@@ -4,11 +4,15 @@ The catalog is built on the Pi by scripts/itch-games/build-itch-games.py
 (daily) into /storage/itch-games/catalog.json, with its artwork, so the TV
 never waits on itch.io to show the shelf. This add-on reads it:
 
-    ?row=ready       Ready to play: games downloaded to this TV, last played first
-    ?row=homebrew    Homebrew: console games not downloaded yet, the systems taking turns
+    ?row=homebrew    Homebrew: console games, the systems taking turns
     ?row=browser     Play in browser: browser games that work with a gamepad
-    ?row=library     My library: games you own on itch.io that run here
-    ?view=browse     the whole shelf: by system, genre, two players or more, search
+    ?view=browse     the whole shelf: Ready to play, by system, My library, by genre,
+                     two players or more, search
+
+Both rows start with the games on this TV (last played first), then the ones
+you own on itch.io, then the rest, so neither is ever empty (Arctic Fuse 2
+shows a "No Results" card in an empty row). ?row=ready and ?row=library, the
+two alone, still work.
 
 OK on a game plays it: a ROM is downloaded first (once) into
 /storage/emulators/itch.io/<system>/ with its cover, then RetroPlayer plays it
@@ -195,7 +199,8 @@ def price_text(g):
 
 
 def plot(g):
-    bits = [system_name(g), players_text(g), g.get("genre"), price_text(g), "18+" if g.get("adult") else ""]
+    bits = ["On this TV" if str(g["id"]) in downloads() else "", system_name(g), players_text(g),
+            g.get("genre"), price_text(g), "18+" if g.get("adult") else ""]
     line = "  ·  ".join(b for b in bits if b)
     summary = g.get("summary") or ""
     by = ("by %s" % g["author"]) if g.get("author") else ""
@@ -278,11 +283,34 @@ def library_games():
     return [g for g in catalog().get("games", []) if g.get("owned")]
 
 
+def mine_first(kind, rest, system=None):
+    """Games of this kind on this TV first (last played first), then the ones
+    you own, then rest."""
+    here = [g for g in ready_games() if g["kind"] == kind]
+    ids = {g["id"] for g in here}
+    owned = [g for g in library_games() if g["kind"] == kind and g["id"] not in ids]
+    ids |= {g["id"] for g in owned}
+    out = here + owned + [g for g in rest if g["id"] not in ids]
+    return [g for g in out if g.get("system") == system] if system else out
+
+
+def homebrew_row(system=None):
+    return mine_first("rom", homebrew_games(system), system)
+
+
+def browser_row():
+    return mine_first("web", browser_games())
+
+
 def row(name):
-    games = {"ready": ready_games, "homebrew": homebrew_games, "browser": browser_games,
+    games = {"ready": ready_games, "homebrew": homebrew_row, "browser": browser_row,
              "library": library_games}[name]()
     add_games(games[:ROW_MAX])
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+
+
+def games_text(n):
+    return "1 game" if n == 1 else "%d games" % n
 
 
 def browse():
@@ -291,12 +319,12 @@ def browse():
     if ready:
         add_folder("Ready to play", "%d downloaded to this TV" % len(ready), view="list", list="ready")
     counts = {}
-    for g in homebrew_games():
+    for g in homebrew_row():
         counts[g["system"]] = counts.get(g["system"], 0) + 1
     for sid, info in systems().items():
         if counts.get(sid):
-            add_folder(info["name"], "%d games" % counts[sid], view="system", system=sid)
-    web = browser_games()
+            add_folder(info["name"], games_text(counts[sid]), view="system", system=sid)
+    web = browser_row()
     if web:
         add_folder("Play in browser", "%d games that work with a gamepad" % len(web), view="list", list="browser")
     lib = library_games()
@@ -326,17 +354,16 @@ def genres():
         for name in game_genres(g):
             found[name] = found.get(name, 0) + 1
     for name, n in sorted(found.items(), key=lambda kv: -kv[1]):
-        add_folder(name, "%d games" % n, view="genre", genre=name)
+        add_folder(name, games_text(n), view="genre", genre=name)
     xbmcplugin.endOfDirectory(HANDLE)
 
 
 def listing(view):
     games = catalog().get("games", [])
     if view == "system":
-        found = ([g for g in ready_games() if g.get("system") == ARGS.get("system")] +
-                 homebrew_games(ARGS.get("system")))
+        found = homebrew_row(ARGS.get("system"))
     elif view == "list":
-        found = {"ready": ready_games, "browser": browser_games, "library": library_games}[ARGS["list"]]()
+        found = {"ready": ready_games, "browser": browser_row, "library": library_games}[ARGS["list"]]()
     elif view == "together":
         found = sorted((g for g in games if max_players(g) > 1), key=lambda g: g["rank"])
     elif view == "genre":
@@ -630,10 +657,13 @@ def play_web(g):
     size = g.get("player_size")
     if size and all(size):
         cmd += ["--size", "%dx%d" % tuple(size)]
+    if art(g).get("cover"):
+        cmd += ["--cover", art(g)["cover"]]
     if not xbmcgui.Dialog().yesno(
             g["title"], "The game opens full screen, and Kodi steps aside until it ends.[CR][CR]"
             "To come back: [B]Home[/B] on a phone pad, hold [B]Select + Start[/B] on a controller, "
-            "or [B]Back[/B] on the TV remote.", nolabel="Cancel", yeslabel="Play"):
+            "[B]Back[/B] on the TV remote, or [B]End the game[/B] on the web remote.",
+            nolabel="Cancel", yeslabel="Play"):
         return
     have = downloads()
     if str(g["id"]) in have:

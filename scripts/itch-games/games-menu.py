@@ -4,15 +4,16 @@
 
 Games gets, top to bottom:
 
-    Ready to play      plugin://plugin.program.itchio/?row=ready
     Homebrew           plugin://plugin.program.itchio/?row=homebrew
     Play in browser    plugin://plugin.program.itchio/?row=browser
-    My library         plugin://plugin.program.itchio/?row=library
     (its other rows, e.g. your game sources, as they were)
     Browse             All games and itch.io tiles (plugin.program.browsetile)
 
-Rows with nothing in them don't show. The itch.io rows read again when the
-add-on downloads or removes a game (Home's ItchIO.Reload property). Running it
+Games on this TV and games you own come first in the two itch.io rows, so
+there are no Ready to play or My library rows (Arctic Fuse 2 shows a
+"No Results" card in an empty row; the itch.io tile has both as folders).
+Older itch.io rows are replaced. The rows read again when the add-on
+downloads or removes a game (Home's ItchIO.Reload property). Running it
 again changes nothing more. Apply the menu with:
 
     kodi-send --action="RunScript(script.skinvariables,action=buildtemplate,force)"
@@ -32,8 +33,7 @@ MENU = ("/storage/.kodi/userdata/addon_data/script.skinvariables/nodes/"
 SOURCES = "/storage/.kodi/userdata/sources.xml"
 FOLDER = "/storage/emulators/itch.io/"
 RELOAD = "&reload=$INFO[Window(Home).Property(ItchIO.Reload)]"
-ROWS = [("Ready to play", "ready"), ("Homebrew", "homebrew"),
-        ("Play in browser", "browser"), ("My library", "library")]
+ROWS = [("Homebrew", "homebrew"), ("Play in browser", "browser")]
 
 
 def is_games(item):
