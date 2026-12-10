@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the itch.io shelf on the TV (homebrew, browser games, your library)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I /storage/itch-games/build-itch-games.py --data /storage/itch-games

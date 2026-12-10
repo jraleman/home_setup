@@ -1,0 +1,14 @@
+[Unit]
+Description=Refresh the itch.io shelf daily
+
+[Timer]
+# Daily, plus 10 minutes after boot if a run was missed while the Pi was off.
+# The first run reads every game's page (about 30 minutes); later runs only
+# read games the feeds say have changed.
+OnCalendar=*-*-* 04:40
+Persistent=true
+OnBootSec=10min
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

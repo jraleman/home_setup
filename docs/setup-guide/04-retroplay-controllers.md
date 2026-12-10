@@ -159,6 +159,30 @@ options, such as auto-save on exit.
 - N64: if a game runs slowly, open its emulator add-on's settings and lower the
   internal resolution (`Mupen64Plus-Next` → *RDP plugin / resolution factor*).
 
+## Step 6: itch.io games
+
+[itch.io](https://itch.io) has hundreds of new games made for these old
+consoles (most Game Boy ones with GB Studio), free or sold as ROM files, and
+browser games that work with a gamepad. The
+[itch.io add-on](../../scripts/itch-games/README.md) puts them on the
+**Games** menu item: **Ready to play**, **Homebrew** (one emulator per
+system, installed the first time it's needed), **Play in browser** (Chromium,
+full screen, while Kodi steps aside) and **My library** (games you own on
+itch.io), with an **itch.io** tile next to *All games*. All four controllers
+and the [phone pads](../../scripts/kodi-addons/README.md#gamepad) work in
+them.
+
+1. Install the builder, the add-on and the daily timer, and put an itch.io
+   API key on the Pi
+   ([`scripts/itch-games/`](../../scripts/itch-games/README.md#install-on-the-pi)).
+2. Run `games-menu.py --source`: it adds the rows to Games and
+   `/storage/emulators/itch.io/` as a Games source, where downloaded games go.
+3. For browser games, the Docker add-on ([05](05-docker-pi5.md)) and the web
+   player image (the first browser game offers to build it).
+
+To leave a browser game: **Home** on a phone pad, hold **Select + Start** on
+a controller, or **Back** on the TV remote.
+
 ---
 
 ← [03 · Media sources](03-media-sources.md) · Next: [05 · Docker on the Pi 5 →](05-docker-pi5.md)

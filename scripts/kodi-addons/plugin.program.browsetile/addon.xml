@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.browsetile" name="Browse Tile" version="1.1.0" provider-name="home_setup">
+<addon id="plugin.program.browsetile" name="Browse Tile" version="1.2.0" provider-name="home_setup">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
@@ -8,7 +8,7 @@
   </extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">One home-screen tile that opens a full screen: all movies, the TV guide or all games</summary>
-    <description lang="en_GB">For side-menu items whose OK moves into their rows: a Browse row with one wide tile that opens the screen the item used to open. The row's path picks the screen: ?screen=movies, ?screen=tvguide or ?screen=games.</description>
+    <description lang="en_GB">For side-menu items whose OK moves into their rows: a Browse row with one wide tile that opens the screen the item used to open. The row's path picks the screen: ?screen=movies, tvguide, games, radio or itchio (the itch.io add-on), or several, comma-separated, for several tiles.</description>
     <platform>all</platform>
     <license>MIT</license>
   </extension>

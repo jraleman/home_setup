@@ -7,7 +7,13 @@
    time it changes, and once a second anyway:
        {"t":"s","b":<bits>,"x":..,"y":..,"rx":..,"ry":..}
    bits: A B X Y L R Select Start Up Down Left Right (BIT below); x y the
-   left stick and rx ry the right one, each -1000..1000 (y down).
+   left stick and rx ry the right one, each -1000..1000 (y down). Home is
+   {"t":"home"}: the service ends a browser game, or opens the game's menu
+   or Kodi's Home.
+
+   The service runs outside Kodi and serves this page on its own port too
+   (http://<TV>:9095/), so phones can join while Kodi steps aside for a
+   browser game and its web server (8080) is off.
 
    Touch: every finger belongs to what it first touched. A finger on the
    D-pad, on A B X Y or on a stick can slide: the D-pad follows it (diagonals
@@ -188,6 +194,7 @@ function connect() {
     try { m = JSON.parse(e.data); } catch { return; }
     clearTimeout(fullTimer);
     if (m.t === "hi") { pad = m.pad; setStatus("ready"); send(); }
+    else if (m.t === "home") { if (!m.ok) toast("Couldn't reach the TV"); }
     else if (m.t === "full") { pad = 0; setStatus("full"); fullTimer = setTimeout(hello, 5000); }
     else if (m.t === "error") { pad = 0; setStatus("error"); }
   };
@@ -245,6 +252,8 @@ function setStatus(state) {
 }
 
 // ---- the game menu: Home ------------------------------------------------------------
+// Over the pad's own connection: during a browser game Kodi isn't there to
+// ask. Through Kodi's JSON-RPC only if that connection is down.
 async function rpc(method, params = {}) {
   const res = await fetch("/jsonrpc", {
     method: "POST",
@@ -260,6 +269,7 @@ async function rpc(method, params = {}) {
 const OSD = "Window.IsActive(gameosd)", GAME = "Window.IsActive(fullscreengame)";
 $("#home").addEventListener("click", async () => {
   if (navigator.vibrate) navigator.vibrate(12);
+  if (ws && ws.readyState === 1) { ws.send('{"t":"home"}'); return; }
   try {
     const w = await rpc("XBMC.GetInfoBooleans", { booleans: [OSD, GAME] });
     if (w[OSD]) await rpc("Input.Back");
@@ -296,6 +306,12 @@ function toast(text) {
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+// served by the pad service itself (port 9095): the remote is on Kodi's port
+if (location.port === String(PORT)) {
+  const back = $(".bar a.icon-btn");
+  if (back) back.href = `http://${location.hostname}:8080/`;
 }
 
 // the pad may turn: fingers keep their zones, but directions change

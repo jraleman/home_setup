@@ -1,0 +1,17 @@
+{
+  "_comment": "Copy to /storage/itch-games/itch-games.json. Leave a setting out to use its default. feeds: itch.io browse feeds for console homebrew (the part of https://itch.io/games/... before .xml); a game counts when it offers a ROM. pages: how many pages (about 36 games each) of every feed. browser_feeds and browser_pages: the same for browser games; only games with a gamepad among their inputs, or made with PICO-8 or TIC-80, are kept. max_per_system: most homebrew games per system; max_browser: most browser games. paid: also show paid games (OK on one shows Buy, a QR code to its page). library: read My library (games you own) when there's an API key. hide_adult: leave out games whose makers mark them adult (itch.io's 18+ warning; they're shown, marked 18+, when this is false). exclude: game IDs or page addresses that never show. exclude_tags: leave out games with any of these tags (itch.io's tag names, e.g. Horror). max_requests: most requests to itch.io in one run.",
+  "feeds": ["tag-gameboy", "tag-gameboy-color", "made-with-gb-studio", "tag-gameboy-advance",
+            "tag-nes", "tag-snes", "tag-sega-genesis", "tag-mega-drive",
+            "tag-master-system", "tag-game-gear"],
+  "pages": 2,
+  "browser_feeds": ["input-gamepad/platform-web", "made-with-pico-8", "made-with-tic-80"],
+  "browser_pages": 2,
+  "max_per_system": 40,
+  "max_browser": 60,
+  "paid": true,
+  "library": true,
+  "hide_adult": false,
+  "exclude": [],
+  "exclude_tags": [],
+  "max_requests": 1200
+}

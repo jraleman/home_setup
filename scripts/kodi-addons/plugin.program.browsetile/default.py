@@ -8,6 +8,9 @@ last row called Browse:
     plugin://plugin.program.browsetile/?screen=tvguide   TV guide
     plugin://plugin.program.browsetile/?screen=games     All games (the Games screen)
     plugin://plugin.program.browsetile/?screen=radio     All stations (Kodi's Radio)
+    plugin://plugin.program.browsetile/?screen=itchio    itch.io (the itch.io add-on's shelf)
+
+Several screens make several tiles in one row: ?screen=games,itchio.
 
 The tile is drawn here for Arctic Fuse 2's Banner style (1760x310), in the
 theme's navy and rust like the Summary tile, with the item's own menu icon
@@ -49,7 +52,10 @@ SCREENS = {
     "tvguide": ("TV guide", "tvguide.png", "ActivateWindow(TVGuide)"),
     "games": ("All games", "gamepad.png", "ActivateWindow(games)"),
     "radio": ("All stations", "radio.png", "ActivateWindow(RadioChannels)"),
+    "itchio": ("itch.io", "gamepad.png",
+               "ActivateWindow(programs,plugin://plugin.program.itchio/?view=browse,return)"),
 }
+ITCH_CATALOG = "/storage/itch-games/catalog.json"     # scripts/itch-games/build-itch-games.py
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -77,6 +83,14 @@ def subtitle(screen):
     if screen == "radio":
         n = rpc_total("PVR.GetChannels", {"channelgroupid": "allradio"})
         return "{:,} radio stations, by genre".format(n) if n else "Radio stations, by genre"
+    if screen == "itchio":
+        try:
+            with open(ITCH_CATALOG, encoding="utf-8") as f:
+                n = len(json.load(f).get("games", []))
+        except (OSError, ValueError):
+            n = 0
+        return ("{:,} indie games: homebrew, browser games, yours".format(n) if n
+                else "Indie games: homebrew and browser games")
     return "Every game in your sources"
 
 
@@ -116,7 +130,7 @@ def draw_tile(path, title, icon_name, sub):
     img.save(path, "PNG")
 
 
-def listing(screen):
+def add_tile(screen):
     title, icon_name, _ = SCREENS[screen]
     sub = subtitle(screen)
     key = hashlib.md5(repr((screen, title, sub, W, H, LAYOUT)).encode()).hexdigest()[:12]
@@ -141,14 +155,16 @@ def listing(screen):
     tag.setPlot("%s. Press OK to open." % sub)
     li.setProperty("IsPlayable", "false")
     xbmcplugin.addDirectoryItem(HANDLE, "%s?action=open&screen=%s" % (BASE, screen), li, isFolder=False)
-    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
-screen = ARGS.get("screen", "movies")
-if screen not in SCREENS:
-    log("unknown screen %r" % screen, xbmc.LOGWARNING)
+screens = [s for s in ARGS.get("screen", "movies").split(",") if s]
+unknown = [s for s in screens if s not in SCREENS]
+if unknown or not screens:
+    log("unknown screen %r" % ARGS.get("screen"), xbmc.LOGWARNING)
     xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 elif ARGS.get("action") == "open":
-    xbmc.executebuiltin(SCREENS[screen][2])
+    xbmc.executebuiltin(SCREENS[screens[0]][2])
 else:
-    listing(screen)
+    for screen in screens:
+        add_tile(screen)
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)

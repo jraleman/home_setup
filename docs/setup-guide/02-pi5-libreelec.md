@@ -452,7 +452,7 @@ This is the menu used in this setup, top to bottom:
 |---|---|---|
 | 1 | **Home** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | Channels, Recordings, **Browse** (a *TV guide* tile) |
-| 3 | **Games** | Your game sources ([04](04-retroplay-controllers.md)), **Browse** (an *All games* tile) |
+| 3 | **Games** | Ready to play, Homebrew, Play in browser and My library from [itch.io](../../scripts/itch-games/README.md) ([04 · Step 6](04-retroplay-controllers.md#step-6-itchio-games)), your game sources, **Browse** (*All games* and *itch.io* tiles) |
 | 4 | **Movies** | In progress, Top rated, Recently added, Random, **Browse** (an *All movies* tile). About 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) |
 | 5 | **Music** | Free radio by genre: Chill & Vibes, EDM, IDM, Jazz (Bebop), Prog Rock, Punk & Hardcore, Latino, Panamá Radio; then Plena mixes from YouTube and **Browse** (an *All stations* tile) ([03 · F](03-media-sources.md#f-music-free-radio-by-genre)) |
 
@@ -493,7 +493,7 @@ theme's navy and rust:
 | Item | Browse tile | Opens |
 |---|---|---|
 | Live TV | **TV guide** · what's on now and next on 1,815 channels | The TV guide |
-| Games | **All games** · every game in your sources | Kodi's Games screen |
+| Games | **All games** · every game in your sources, then **itch.io** · the whole itch.io shelf | Kodi's Games screen; the itch.io add-on's Browse screen (added by [`scripts/itch-games/games-menu.py`](../../scripts/itch-games/games-menu.py)) |
 | Movies | **All movies** · 428 movies, A to Z | The movie library, by title |
 | Music | **All stations** · 40 radio stations, by genre | Kodi's Radio screen (Music is added by [`scripts/radio/`](../../scripts/radio/README.md), not by the snippet below) |
 

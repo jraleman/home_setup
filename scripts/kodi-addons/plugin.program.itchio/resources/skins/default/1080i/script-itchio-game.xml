@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A game's page (default.py, GamePage): the first screenshot behind, the cover on the
+     left, what it is on the right, and Play / Remove / Buy / Close along the bottom.
+     Buy (or Support, for a free game) swaps the description for a QR code of the game's
+     itch.io page. Fonts are Arctic Fuse 2's, colours the house navy and rust. -->
+<window>
+  <defaultcontrol always="true">10</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
+  <controls>
+    <!-- background: the screenshot, darkened -->
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="FF0B1530">white.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <aspectratio>scale</aspectratio>
+      <texture background="true">$INFO[Window.Property(fanart)]</texture>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="E00B1530">white.png</texture>
+    </control>
+
+    <!-- left: the cover and the facts under it -->
+    <control type="image">
+      <left>120</left><top>110</top><width>640</width><height>508</height>
+      <aspectratio aligny="top">keep</aspectratio>
+      <texture background="true">$INFO[Window.Property(cover)]</texture>
+    </control>
+    <control type="grouplist">
+      <left>120</left><top>650</top><width>640</width><height>300</height>
+      <orientation>vertical</orientation>
+      <itemgap>6</itemgap>
+      <control type="label">
+        <width>640</width><height>44</height>
+        <font>font_main_bold</font>
+        <textcolor>FFE0642E</textcolor>
+        <label>$INFO[Window.Property(system)]$INFO[Window.Property(players),  ·  ,]</label>
+      </control>
+      <control type="label">
+        <width>640</width><height>40</height>
+        <font>font_main</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <label>$INFO[Window.Property(price)]$INFO[Window.Property(rating),  ·  ,]$INFO[Window.Property(adult),  ·  [COLOR FFE0642E],[/COLOR]]</label>
+      </control>
+      <control type="textbox">
+        <width>640</width><height>80</height>
+        <font>font_tiny</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <label>Works with: $INFO[Window.Property(pads)]</label>
+      </control>
+      <control type="label">
+        <width>640</width><height>36</height>
+        <font>font_tiny</font>
+        <textcolor>FFA7B3D1</textcolor>
+        <label>$INFO[Window.Property(session),Average session: ,]</label>
+        <visible>!String.IsEmpty(Window.Property(session))</visible>
+      </control>
+    </control>
+
+    <!-- right: title, who made it, the description (or the QR code) -->
+    <control type="label">
+      <left>840</left><top>100</top><width>960</width><height>80</height>
+      <font>font_head_bold</font>
+      <textcolor>FFF3F5FB</textcolor>
+      <scroll>true</scroll>
+      <label>$INFO[Window.Property(title)]</label>
+    </control>
+    <control type="label">
+      <left>840</left><top>180</top><width>960</width><height>44</height>
+      <font>font_main</font>
+      <textcolor>FFA7B3D1</textcolor>
+      <label>$INFO[Window.Property(author),by ,]$INFO[Window.Property(genre),  ·  ,]</label>
+    </control>
+    <control type="image">
+      <left>840</left><top>244</top><width>120</width><height>6</height>
+      <texture colordiffuse="FFE0642E">white.png</texture>
+    </control>
+
+    <control type="group">
+      <visible>String.IsEmpty(Window.Property(qrview))</visible>
+      <control type="textbox">
+        <left>840</left><top>280</top><width>960</width><height>540</height>
+        <font>font_main</font>
+        <textcolor>FFDDE3F2</textcolor>
+        <autoscroll delay="8000" time="4000" repeat="12000">true</autoscroll>
+        <label>$INFO[Window.Property(description)]</label>
+      </control>
+    </control>
+
+    <control type="group">
+      <visible>!String.IsEmpty(Window.Property(qrview))</visible>
+      <control type="image">
+        <left>840</left><top>290</top><width>460</width><height>460</height>
+        <texture border="32" colordiffuse="FFFFFFFF">card.png</texture>
+        <visible>!String.IsEmpty(Window.Property(qr))</visible>
+      </control>
+      <control type="image">
+        <left>850</left><top>300</top><width>440</width><height>440</height>
+        <texture>$INFO[Window.Property(qr)]</texture>
+        <visible>!String.IsEmpty(Window.Property(qr))</visible>
+      </control>
+      <control type="textbox">
+        <left>1340</left><top>300</top><width>460</width><height>440</height>
+        <font>font_main</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <label>[B]Scan with a phone's camera[/B][CR][CR]It opens $INFO[Window.Property(title)] on itch.io, where you can buy it or give its maker a tip.[CR][CR]Bought games show up in [B]My library[/B] the next day.</label>
+        <visible>!String.IsEmpty(Window.Property(qr))</visible>
+      </control>
+      <control type="textbox">
+        <left>840</left><top>300</top><width>960</width><height>440</height>
+        <font>font_main</font>
+        <textcolor>FFF3F5FB</textcolor>
+        <label>[B]Open this on a phone or computer:[/B][CR][CR]$INFO[Window.Property(url)][CR][CR]There you can buy it or give its maker a tip. Bought games show up in [B]My library[/B] the next day.</label>
+        <visible>String.IsEmpty(Window.Property(qr))</visible>
+      </control>
+    </control>
+
+    <!-- the buttons: a grouplist, so hidden ones are skipped -->
+    <control type="grouplist" id="100">
+      <left>840</left><top>880</top><width>1000</width><height>80</height>
+      <orientation>horizontal</orientation>
+      <itemgap>20</itemgap>
+      <onup>100</onup>
+      <ondown>100</ondown>
+      <control type="button" id="10">
+        <width>380</width><height>80</height>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Play</label>
+      </control>
+      <control type="button" id="11">
+        <width>200</width><height>80</height>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFB3263D">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Remove</label>
+        <visible>!String.IsEmpty(Window.Property(downloaded))</visible>
+      </control>
+      <control type="button" id="12">
+        <width>200</width><height>80</height>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Buy</label>
+        <visible>!String.IsEmpty(Window.Property(canbuy)) + String.IsEmpty(Window.Property(qrview))</visible>
+      </control>
+      <control type="button" id="13">
+        <width>180</width><height>80</height>
+        <font>font_main_bold</font>
+        <textcolor>FFC9D2E8</textcolor>
+        <focusedcolor>FFFFFFFF</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <texturefocus border="32" colordiffuse="FFE0642E">card.png</texturefocus>
+        <texturenofocus border="32" colordiffuse="FF1D2A57">card.png</texturenofocus>
+        <label>Close</label>
+      </control>
+    </control>
+  </controls>
+</window>
