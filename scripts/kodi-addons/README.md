@@ -20,7 +20,8 @@ The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
 playing while it's an ad, [Break Time](#break-time) covers those ads with
 trivia, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
 picks what the TV shows while a radio station plays. [itch.io](#itchio) puts
-indie games for old consoles on the Games menu.
+indie games for old consoles on the Games menu, and [Seasonal](#seasonal)
+lists the season's row on Home (Christmas, Halloween…).
 
 | Add-on | Row | What it does |
 |---|---|---|
@@ -39,6 +40,7 @@ indie games for old consoles on the Games menu.
 | [`webinterface.livingroom.pad`](webinterface.livingroom.pad/) | *(web interface)* | A phone as a game controller, always held sideways, at `http://<TV>:8080/addons/webinterface.livingroom.pad/`: see [Gamepad](#gamepad) |
 | [`service.livingroom.gamepad`](service.livingroom.gamepad/) | *(none, runs in the background)* | Makes each phone on the Gamepad page a controller of its own on the TV, for up to 4 players: see [Gamepad](#gamepad) |
 | [`plugin.program.itchio`](plugin.program.itchio/) | **Homebrew** (style *Landscape*) on Games | itch.io games for old consoles, downloaded and played by RetroPlayer, with your own library: see [itch.io](#itchio) |
+| [`plugin.video.seasonal`](plugin.video.seasonal/) | **Christmas**, **Halloween**, **Easter**, **Chinese New Year** (style *Landscape*), only in season | The season's movies and shows from Pluto TV, and CCTV's Spring Festival Gala; the row is added and removed by [`scripts/seasonal/`](../seasonal/README.md): see [Seasonal](#seasonal) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
 | [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with trivia, kid-safe memes and "on this day": see [Break Time](#break-time) |
 | [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
@@ -78,6 +80,7 @@ or over SSH with these paths:
 | Continue watching | `plugin://plugin.video.continuewatching/?reload=$INFO[Window(Home).Property(ContinueWatching.Reload)]` | Landscape |
 | Browse (Live TV, Games, Movies, Music) | `plugin://plugin.program.browsetile/?screen=tvguide`, `?screen=games,itchio`, `?screen=movies`, `?screen=radio` | Banner |
 | itch.io row on Games | `plugin://plugin.program.itchio/?row=homebrew`: [`scripts/itch-games/games-menu.py`](../itch-games/games-menu.py) adds it | Landscape |
+| Seasonal row on Home | `plugin://plugin.video.seasonal/?season=<id>&reload=$INFO[Window(Home).Property(Seasonal.Reload)]`: [`scripts/seasonal/`](../seasonal/README.md) adds and removes it | Landscape |
 
 To update an add-on, copy its folder again and restart Kodi.
 
@@ -1051,3 +1054,29 @@ EOF'
 An update of the YouTube add-on replaces the file: run the command again.
 Newer versions may fix this themselves; if the line isn't found, nothing is
 changed.
+
+## Seasonal
+
+`plugin.video.seasonal` is the row between *Continue watching* and
+*Entertainment* on Home during a season: Christmas, Halloween, Easter and
+Chinese New Year (in early November the row is the Panamá channel group, so
+this add-on isn't used). It lists what
+[`scripts/seasonal/build-seasonal.py`](../seasonal/README.md) picked that
+morning, from `row.json` in its data folder:
+
+- **Pluto TV movies** play through `plugin.video.plutovod`, with a fresh
+  Pluto link and Pluto's ads (so the AD badge and Break Time work);
+- **Pluto TV shows** open as a folder of episodes;
+- **CCTV's Spring Festival Gala** (Chinese New Year) plays from YouTube
+  through Grayjay.
+
+Its service, checking every 10 seconds, sets
+`Window(Home).Property(Seasonal.Reload)` to `row.json`'s time (it's in the
+row's path, so the row reloads when the builder writes new titles). When the
+builder leaves a `rebuild` file, it rebuilds the skin's menu without
+reloading once nothing is playing, then reloads the skin the first time Kodi
+is idle on Home with the screensaver off. Asking from outside Kodi
+(`kodi-send`, JSON-RPC `Addons.ExecuteAddon`) ends the screensaver, which
+turns the TV on over CEC, and reloading the skin under the Kaster
+screensaver crashes Kodi. Install and settings:
+[`scripts/seasonal/`](../seasonal/README.md#install-on-the-pi).

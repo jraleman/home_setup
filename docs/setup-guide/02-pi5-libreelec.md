@@ -460,7 +460,7 @@ This is the menu used in this setup, top to bottom:
 
 | # | Menu item | Rows on the home screen |
 |---|---|---|
-| 1 | **Home** | Summary (weather and this week near Tempe), Continue watching, your channels by category, YouTube (see *The Home tab*) |
+| 1 | **Home** | Summary (weather and this week near Tempe), Continue watching, the season's row (Christmas, Halloween…), your channels by category, YouTube (see *The Home tab*) |
 | 2 | **Live TV** | Channels, Recordings, **Browse** (a *TV guide* tile) |
 | 3 | **Games** | Homebrew from [itch.io](../../scripts/itch-games/README.md) ([04 · Step 6](04-retroplay-controllers.md#step-6-itchio-games)), your game sources, **Browse** (*All games* and *itch.io* tiles) |
 | 4 | **Movies** | In progress, Top rated, Recently added, Random, **Browse** (an *All movies* tile). About 430 free movies from the Internet Archive and Pluto TV ([03 · E](03-media-sources.md#e-free-movies-internet-archive-pluto-tv)) |
@@ -570,6 +570,7 @@ The first menu item gathers everything in one place, like Google TV's
 |---|---|---|---|
 | **Summary** | *Add-ons → Summary* | Banner | One wide tile: the current weather, and a paragraph about this week's culture, art, music, LGBTQ+, tech and gaming events within 10 miles. **OK** shows the whole week as text, day by day (see below) |
 | **Continue watching** | *Add-ons → Continue Watching* | Landscape | Channels you watched and videos you didn't finish, newest first (see below) |
+| **Christmas**, **Halloween**… (only in season) | Added and removed by [`scripts/seasonal/`](../../scripts/seasonal/README.md) | Landscape | Christmas movies in December, Halloween movies in October, Christian films at Easter, Chinese films and CCTV's Spring Festival Gala at Chinese New Year, the Panamá channels in early November (Fiestas Patrias); no row the rest of the year (see below) |
 | **Entertainment** | *TV → Channels → group* `★ Entertainment` | Landscape | Your favourite IPTV channels ([03 · D3](03-media-sources.md#d3-organise-the-channels)): ION, Paramount Network, The Walking Dead Universe, Law & Order, Comedy Central |
 | **Cartoons** | *TV → Channels → group* `Cartoons` | Landscape | Live cartoon marathons from YouTube ([03 · D5](03-media-sources.md#d5-live-channels-from-youtube-panamá-cartoon-channels)) |
 | **Sports** | *TV → Channels → group* `★ Sports` | Landscape | Your favourite IPTV channels |
@@ -602,6 +603,11 @@ The first menu item gathers everything in one place, like Google TV's
   trending lists can only play titles you own.
 - **Library rows** (In progress movies, recently added) live on the *Movies*
   item. Add them to Home too once your library has content.
+- **The seasonal row** isn't added in the editor: a daily job puts it after
+  Continue watching on a season's first day and takes it away after the
+  last (an empty row would show *No Results*). The skin blinks once the
+  next time someone's on Home. Titles come from Pluto TV, plus CCTV's Gala from YouTube. See
+  [`scripts/seasonal/`](../../scripts/seasonal/README.md).
 
 #### The Summary and Continue watching add-ons
 

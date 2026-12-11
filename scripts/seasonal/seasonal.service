@@ -1,0 +1,9 @@
+[Unit]
+Description=Seasonal row on Home (Christmas, Halloween, Easter, Chinese New Year, Panamá)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I /storage/seasonal/build-seasonal.py --data /storage/seasonal

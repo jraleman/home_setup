@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy to /storage/seasonal/seasonal.json. Leave a setting out to use its default (in build-seasonal.py). max: most titles in the row. max_series: most shows. chinese_new_year: first days of later years, as MM-DD. seasons: replaces the whole list (see the README).",
+  "max": 40,
+  "max_series": 12,
+  "chinese_new_year": {"2041": "02-01"}
+}

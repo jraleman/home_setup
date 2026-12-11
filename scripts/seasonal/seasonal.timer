@@ -1,0 +1,12 @@
+[Unit]
+Description=Check the season daily and refresh the seasonal row
+
+[Timer]
+# Daily at 05:00, when nobody's watching (a season starting or ending reloads
+# the skin), plus 10 minutes after boot if a run was missed while the Pi was off.
+OnCalendar=*-*-* 05:00
+Persistent=true
+OnBootSec=10min
+
+[Install]
+WantedBy=timers.target

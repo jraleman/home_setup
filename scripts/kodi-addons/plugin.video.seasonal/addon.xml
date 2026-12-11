@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.seasonal" name="Seasonal" version="1.0.0" provider-name="home_setup">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">The seasonal row on Home: Christmas, Halloween, Easter, Chinese New Year</summary>
+    <description lang="en_GB">Lists the season's movies and shows that the seasonal builder (scripts/seasonal) picked from Pluto TV, and CCTV's Spring Festival Gala at Chinese New Year. Pluto titles play through Pluto TV Movies (plugin.video.plutovod), the Gala through Grayjay.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>
