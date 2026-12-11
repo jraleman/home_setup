@@ -1,7 +1,8 @@
 # Seasonal row
 
 A row on **Home**, between *Continue watching* and *Entertainment*, that is
-only there during a season:
+only there during a season. The phone remote's *Live TV* page shows it too,
+in the same place (except Panamá's, which is its own row there already):
 
 | Season | When | Row | What's in it |
 |---|---|---|---|

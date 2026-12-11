@@ -10,7 +10,8 @@ this only lists them:
 - CCTV's Spring Festival Gala plays from YouTube through Grayjay.
 
 The builder only puts the row on Home while there's a season with titles, so
-the row is never empty.
+the row is never empty; off-season it leaves row.json with no items, so the
+phone remote, which lists this folder too, shows no row either.
 """
 import json
 import os
@@ -64,6 +65,9 @@ def art(li, it):
 
 def row():
     data = load_row()
+    # The row's title, for the phone remote, which lists this folder too.
+    xbmcgui.Window(10000).setProperty("Seasonal.Label",
+                                      data.get("label", "") if data.get("items") else "")
     xbmcplugin.setContent(HANDLE, "movies")
     for it in data.get("items", []):
         li = xbmcgui.ListItem(label=it.get("title", ""))

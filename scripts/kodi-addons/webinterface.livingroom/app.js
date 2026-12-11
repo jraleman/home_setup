@@ -5,10 +5,12 @@
    phone's keyboard opens by itself when the TV asks for text. */
 "use strict";
 
-// Home rows, top to bottom: Continue watching, then Live TV channel groups
-// (by their name in Kodi; the row title can differ).
+// Home rows, top to bottom: Continue watching, the season's row (only in
+// season), then Live TV channel groups (by their name in Kodi; the row title
+// can differ).
 const ROWS = [
   { title: "Continue watching", type: "continue" },
+  { title: "", type: "seasonal", shape: "poster" },
   { title: "Entertainment", group: "★ Entertainment" },
   { title: "Cartoons", group: "Cartoons" },
   { title: "Sports", group: "★ Sports" },
@@ -19,6 +21,10 @@ const ROWS = [
   { title: "LGBTQ+", group: "★ LGBTQ+" },
 ];
 const CONTINUE = "plugin://plugin.video.continuewatching/";
+// Christmas, Halloween… (scripts/seasonal): the add-on lists nothing off-season,
+// and gives the row's title in this property when it lists the row.
+const SEASONAL = "plugin://plugin.video.seasonal/";
+const SEASONAL_LABEL = "Window(Home).Property(Seasonal.Label)";
 // Movies: In progress and Recently added, then a row per genre with at least
 // MIN_GENRE movies, each showing ROW_MAX (shuffled daily) and a "See all" tile.
 const MIN_GENRE = 6, ROW_MAX = 30;
@@ -1175,7 +1181,7 @@ async function loadRows(force) {
   if (rowsBusy || (!force && Date.now() - rowsAt < 30000 && box.children.length)) return;
   rowsBusy = true;
   rowsAt = Date.now();
-  if (!box.children.length) ROWS.forEach((r) => box.append(rowEl(r)));
+  if (!box.children.length) ROWS.forEach((r) => { const row = rowEl(r); row.hidden = r.type === "seasonal"; box.append(row); });
   if (!groups) await loadGroups();
   await Promise.all(ROWS.map((r, i) => fillRow(box.children[i], r)));
   rowsBusy = false;
@@ -1219,6 +1225,16 @@ async function fillRow(row, r) {
       properties: ["art", "thumbnail", "title", "resume"] }), true);
     if (!res) return;
     tiles = (res.files || []).map(continueTile);
+  } else if (r.type === "seasonal") {
+    const res = await safe(() => rpc("Files.GetDirectory", { directory: SEASONAL, media: "video",
+      properties: ["art", "thumbnail", "title", "year"] }), true);
+    if (!res) return;
+    const lab = await safe(() => rpc("XBMC.GetInfoLabels", { labels: [SEASONAL_LABEL] }), true);
+    const title = lab && cleanLabel(lab[SEASONAL_LABEL]);
+    if (!title || !(res.files || []).length) { row.hidden = true; return; }   // off-season
+    setRowTitle(row, title);
+    fillStrip(row, res.files.map((f) => seasonalTile(f, title)));
+    return;
   } else {
     if (!groups) return;                       // couldn't ask yet: keep the placeholders
     const id = groups[r.group];
@@ -1263,6 +1279,32 @@ function placeholderRows(box, shape, titles) {   // while the first answer is on
   titles.forEach((title, i) => { const r = rowEl({ title, shape }); r.dataset.key = "_" + i; box.append(r); });
 }
 
+function setRowTitle(row, title) {
+  setText($(".row-title", row), title);
+  const [back, on] = $$(".row-nav button", row);
+  back.setAttribute("aria-label", `Scroll ${title} back`);
+  on.setAttribute("aria-label", `Scroll ${title} on`);
+}
+// A seasonal movie plays on the TV; a show opens its episodes.
+function seasonalTile(f, season) {
+  const art = f.art || {}, show = f.filetype === "directory", name = cleanLabel(f.title || f.label);
+  return { key: f.file, name, info: show ? "Series" : f.year ? String(f.year) : "",
+           art: art.poster || art.thumb || f.thumbnail || "", cover: true, shape: "poster",
+           play: { file: f.file }, open: show ? () => openSeasonalShow(f.file, name, season) : null };
+}
+async function openSeasonalShow(dir, name, season) {
+  buzz();
+  const res = await safe(() => rpc("Files.GetDirectory", { directory: dir, media: "video",
+    properties: ["art", "thumbnail", "title", "season", "episode"] }));
+  if (!res) return;
+  const eps = res.files || [];
+  if (!eps.length) { toast(`${name} isn't in the ${season} row any more`); return; }
+  showGrid(name, eps.map((e) => {
+    const art = e.art || {}, title = cleanLabel(e.title || e.label);
+    return { key: e.file, name: title, info: e.episode > 0 ? `S${e.season || 1} E${e.episode}` : "",
+             art: art.thumb || art.landscape || e.thumbnail || "", cover: true, play: { file: e.file } };
+  }));
+}
 function continueTile(f) {
   const m = /[?&]action=channel&id=(\d+)/.exec(f.file);
   const pct = f.resume && f.resume.total ? (100 * f.resume.position) / f.resume.total : 0;

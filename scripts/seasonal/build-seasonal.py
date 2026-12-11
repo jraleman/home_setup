@@ -132,6 +132,15 @@ def load_json(path, default):
         return default
 
 
+def empty_row(path, season):
+    """Leave the add-on nothing to list (once: an unchanged file keeps its
+    modification time, so Kodi doesn't reload the row for nothing)."""
+    if load_json(path, {}).get("items") or not os.path.exists(path):
+        write_json(path, {"season": season["id"] if season else None,
+                          "label": season["label"] if season else "",
+                          "built": int(time.time()), "items": []})
+
+
 def clean(text):
     """The skin's font has no Chinese, Japanese, Korean or emoji (they show
     as boxes): keep Latin text and punctuation only."""
@@ -524,9 +533,14 @@ def main():
         else:
             log("nothing found; no row until a run finds something")
             widget = None
+            empty_row(args.row, season)
     elif args.dry_run:
         log("row: %s" % (widget or "none"))
         return 0
+    else:
+        # Off-season, or Panamá's live channels: nothing for the add-on to list,
+        # so the phone remote (which lists it) shows no row either.
+        empty_row(args.row, season)
 
     if not place_row(args.menu, widget):
         log("menu: unchanged")

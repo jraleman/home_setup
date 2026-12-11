@@ -1070,6 +1070,11 @@ morning, from `row.json` in its data folder:
 - **CCTV's Spring Festival Gala** (Chinese New Year) plays from YouTube
   through Grayjay.
 
+The phone remote (`webinterface.livingroom`) lists the same folder for its
+own copy of the row, titled from `Window(Home).Property(Seasonal.Label)`,
+which the add-on sets each time it lists the row. Off-season the builder
+leaves `row.json` with no items, so neither shows a row.
+
 Its service, checking every 10 seconds, sets
 `Window(Home).Property(Seasonal.Reload)` to `row.json`'s time (it's in the
 row's path, so the row reloads when the builder writes new titles). When the
