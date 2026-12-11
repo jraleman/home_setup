@@ -83,7 +83,12 @@ def play(episode):
     item.setContentLookup(False)
     if xbmc.getCondVisibility("System.AddonIsEnabled(inputstream.adaptive)"):
         item.setProperty("inputstream", "inputstream.adaptive")
-        item.setProperty("inputstream.adaptive.stream_headers", "User-Agent=" + urllib.parse.quote(UA))
+        # Pluto answers Kodi's own user agent with 403. Since inputstream.adaptive
+        # 21.5, stream_headers only go with the segments, so the playlist needs
+        # manifest_headers too.
+        headers = "User-Agent=" + urllib.parse.quote(UA)
+        item.setProperty("inputstream.adaptive.manifest_headers", headers)
+        item.setProperty("inputstream.adaptive.stream_headers", headers)
     log("playing %s" % episode)
     # for the Ad Break Badge service: this link's playlist has the whole movie, ads included
     xbmcgui.Window(10000).setProperty("LivingRoom.Ad.Pluto", json.dumps({"url": url, "at": time.time()}))
