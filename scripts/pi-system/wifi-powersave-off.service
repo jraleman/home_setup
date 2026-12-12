@@ -1,0 +1,12 @@
+[Unit]
+Description=Turn off Wi-Fi power saving (brcmfmac drops the connection with it on)
+Wants=sys-subsystem-net-devices-wlan0.device
+After=sys-subsystem-net-devices-wlan0.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iw dev wlan0 set power_save off
+
+[Install]
+WantedBy=multi-user.target
