@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Break Time (overlay.py): covers the whole picture during an ad break.
-     One card at a time, from Window.Property(card): trivia, history, meme or pause.
+     One card at a time, from Window.Property(card): trivia (a question, general or
+     football), history, meme or pause, over a slowly drifting aurora.
      Fonts are Arctic Fuse 2's. -->
 <window>
   <defaultcontrol always="true">9000</defaultcontrol>
@@ -13,18 +14,28 @@
       <texturefocus/><texturenofocus/>
     </control>
 
-    <!-- night sky, two soft glows -->
+    <!-- the background: a night-sky aurora that drifts slowly (make-art.py draws it).
+         Each field is twice the screen's size and slides across it; the second one goes
+         the other way at other speeds, so the colours keep shifting where they cross. -->
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
-      <texture colordiffuse="FF121A38">white.png</texture>
+      <texture colordiffuse="FF0A0C26">white.png</texture>
     </control>
     <control type="image">
-      <left>-420</left><top>-520</top><width>1400</width><height>1400</height>
-      <texture colordiffuse="40FF8FB1">glow.png</texture>
+      <left>-1920</left><top>-1080</top><width>3840</width><height>2160</height>
+      <texture>aurora-a.png</texture>
+      <animation effect="slide" start="0,0" end="1920,0" time="80000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+      <animation effect="slide" start="0,0" end="0,1080" time="52000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
     </control>
     <control type="image">
-      <left>1000</left><top>300</top><width>1500</width><height>1500</height>
-      <texture colordiffuse="383FA9F5">glow.png</texture>
+      <left>-1920</left><top>-1080</top><width>3840</width><height>2160</height>
+      <texture colordiffuse="66FFFFFF">aurora-b.png</texture>
+      <animation effect="slide" start="1920,0" end="0,0" time="66000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+      <animation effect="slide" start="0,1080" end="0,0" time="44000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture>vignette.png</texture>
     </control>
 
     <!-- header -->
@@ -37,7 +48,7 @@
     <control type="label">
       <left>90</left><top>98</top><width>900</width><height>34</height>
       <font>font_tiny</font>
-      <textcolor>FFA7B3D1</textcolor>
+      <textcolor>FFC4CCE4</textcolor>
       <label>The ads are on mute. The show comes back by itself.</label>
     </control>
     <!-- left of where Kodi puts its mute icon -->
@@ -56,30 +67,37 @@
       </control>
     </control>
 
-    <!-- ===================== trivia ===================== -->
+    <!-- ===================== a question ===================== -->
     <control type="group">
       <visible>String.IsEqual(Window.Property(card),trivia)</visible>
       <animation effect="fade" start="0" end="100" time="300">Visible</animation>
       <animation effect="slide" start="0,40" end="0,0" time="380" tween="cubic" easing="out">Visible</animation>
+      <!-- its level, in its colour (overlay.py LEVEL_COLOUR) -->
+      <control type="group">
+        <left>850</left><top>176</top>
+        <control type="image">
+          <left>0</left><top>0</top><width>220</width><height>52</height>
+          <texture border="26" colordiffuse="$INFO[Window.Property(levelc)]">pill-s.png</texture>
+        </control>
+        <control type="label">
+          <left>0</left><top>0</top><width>220</width><height>52</height>
+          <font>font_tiny_bold</font>
+          <textcolor>FF0A0C26</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[Window.Property(level)]</label>
+        </control>
+      </control>
       <control type="label">
-        <left>160</left><top>170</top><width>1600</width><height>40</height>
+        <left>160</left><top>242</top><width>1600</width><height>36</height>
         <font>font_tiny_bold</font>
         <textcolor>FFFFC6A0</textcolor>
         <align>center</align>
-        <label>$INFO[Window.Property(cat),TRIVIA  ·  ]</label>
+        <label>$INFO[Window.Property(cat)]</label>
       </control>
+      <!-- short questions: one line, two at most (cards.py Q_MAX) -->
       <control type="textbox">
-        <left>160</left><top>220</top><width>1600</width><height>260</height>
-        <visible>String.IsEqual(Window.Property(qbig),true)</visible>
+        <left>160</left><top>288</top><width>1600</width><height>180</height>
         <font>font_title_main</font>
-        <textcolor>FFF3F5FB</textcolor>
-        <align>center</align><aligny>center</aligny>
-        <label>$INFO[Window.Property(q)]</label>
-      </control>
-      <control type="textbox">
-        <left>160</left><top>220</top><width>1600</width><height>260</height>
-        <visible>!String.IsEqual(Window.Property(qbig),true)</visible>
-        <font>font_huge_bold</font>
         <textcolor>FFF3F5FB</textcolor>
         <align>center</align><aligny>center</aligny>
         <label>$INFO[Window.Property(q)]</label>
@@ -89,34 +107,33 @@
       <control type="group">
         <visible>String.IsEqual(Window.Property(n),4)</visible>
         <control type="group">
-          <left>160</left><top>520</top>
+          <left>160</left><top>500</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c1)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l1))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l1)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a1)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l1))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -124,34 +141,33 @@
           </control>
         </control>
         <control type="group">
-          <left>980</left><top>520</top>
+          <left>980</left><top>500</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c2)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l2))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l2)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a2)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l2))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -159,34 +175,33 @@
           </control>
         </control>
         <control type="group">
-          <left>160</left><top>700</top>
+          <left>160</left><top>660</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c3)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l3))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l3)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a3)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l3))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -194,34 +209,33 @@
           </control>
         </control>
         <control type="group">
-          <left>980</left><top>700</top>
+          <left>980</left><top>660</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c4)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l4))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l4)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a4)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l4))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -233,34 +247,33 @@
       <control type="group">
         <visible>String.IsEqual(Window.Property(n),2)</visible>
         <control type="group">
-          <left>160</left><top>590</top>
+          <left>160</left><top>580</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c1)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l1))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l1)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a1)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l1))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -268,34 +281,33 @@
           </control>
         </control>
         <control type="group">
-          <left>980</left><top>590</top>
+          <left>980</left><top>580</top>
           <control type="image">
-            <left>0</left><top>0</top><width>780</width><height>150</height>
+            <left>0</left><top>0</top><width>780</width><height>130</height>
             <texture border="40" colordiffuse="$INFO[Window.Property(c2)]">card.png</texture>
           </control>
           <control type="group">
             <visible>!String.IsEmpty(Window.Property(l2))</visible>
             <control type="image">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <texture colordiffuse="2EFFFFFF">circle.png</texture>
             </control>
             <control type="label">
-              <left>26</left><top>39</top><width>72</width><height>72</height>
+              <left>26</left><top>29</top><width>72</width><height>72</height>
               <font>font_main_bold</font>
               <textcolor>FFF3F5FB</textcolor>
               <align>center</align><aligny>center</aligny>
               <label>$INFO[Window.Property(l2)]</label>
             </control>
             <control type="label">
-              <left>122</left><top>0</top><width>630</width><height>150</height>
+              <left>122</left><top>0</top><width>634</width><height>130</height>
               <font>font_head_bold</font>
               <aligny>center</aligny>
-              <wrapmultiline>true</wrapmultiline>
               <label>$INFO[Window.Property(a2)]</label>
             </control>
           </control>
           <control type="label">
-            <left>30</left><top>0</top><width>720</width><height>150</height>
+            <left>30</left><top>0</top><width>720</width><height>130</height>
             <visible>String.IsEmpty(Window.Property(l2))</visible>
             <font>font_title_main</font>
             <align>center</align><aligny>center</aligny>
@@ -308,23 +320,23 @@
       <control type="group">
         <visible>!String.IsEqual(Window.Property(reveal),true)</visible>
         <control type="label">
-          <left>160</left><top>880</top><width>1600</width><height>34</height>
+          <left>160</left><top>830</top><width>1600</width><height>34</height>
           <font>font_tiny_bold</font>
-          <textcolor>FFA7B3D1</textcolor>
+          <textcolor>FFC9D1EA</textcolor>
           <align>right</align>
           <label>$INFO[Window.Property(timer)]</label>
         </control>
         <control type="image">
-          <left>160</left><top>924</top><width>1600</width><height>14</height>
-          <texture border="7" colordiffuse="22FFFFFF">bar.png</texture>
+          <left>160</left><top>874</top><width>1600</width><height>14</height>
+          <texture border="7" colordiffuse="33FFFFFF">bar.png</texture>
         </control>
         <control type="image" id="300">
-          <left>160</left><top>924</top><width>1600</width><height>14</height>
+          <left>160</left><top>874</top><width>1600</width><height>14</height>
           <texture border="7" colordiffuse="FFFFD54F">bar.png</texture>
         </control>
       </control>
       <control type="label">
-        <left>160</left><top>890</top><width>1600</width><height>50</height>
+        <left>160</left><top>842</top><width>1600</width><height>50</height>
         <visible>String.IsEqual(Window.Property(reveal),true)</visible>
         <animation effect="zoom" start="80" end="100" center="auto" time="300" tween="back" easing="out">Visible</animation>
         <font>font_head_bold</font>
@@ -350,7 +362,7 @@
         <control type="label">
           <left>960</left><top>900</top><width>860</width><height>34</height>
           <font>font_tiny</font>
-          <textcolor>FFA7B3D1</textcolor>
+          <textcolor>FFC4CCE4</textcolor>
           <label>$INFO[Window.Property(ititle),Picture: ]</label>
         </control>
         <control type="label">
@@ -451,7 +463,7 @@
     <control type="label">
       <left>90</left><top>996</top><width>1740</width><height>40</height>
       <font>font_tiny</font>
-      <textcolor>FF8C98B8</textcolor>
+      <textcolor>FFB3BDD8</textcolor>
       <align>center</align>
       <label>$INFO[Window.Property(hint)]</label>
     </control>

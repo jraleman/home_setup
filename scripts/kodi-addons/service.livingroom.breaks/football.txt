@@ -1,0 +1,525 @@
+# Break Time's football questions: England, Europe, the Americas and the world.
+#
+# One question per line:
+#   level | region | question | right answer | wrong | wrong | wrong
+# level is easy, medium or hard; region is England, Europe, Americas or World.
+# A true-or-false statement has only its answer, True or False:
+#   easy | World | A match has two halves. | True
+#
+# Keep them short: a question fits two lines on the TV (about 80 letters, most
+# fit one), an answer one line (26 letters). Check the file with
+#   python3 cards.py football
+# Young kids watch: nothing about fights, injuries, crime or betting.
+# Facts that can still change ("the most ever", who manages a club now) are
+# asked with their year, so they stay true. Written 2026-12-11, from facts up
+# to mid-2025; nothing about the 2026 World Cup's results.
+
+# ---------------------------------------------------------------- England
+easy | England | Which club plays its home games at Anfield? | Liverpool | Everton | Chelsea | Arsenal
+easy | England | Which club's stadium is Old Trafford? | Manchester United | Manchester City | Leeds United | Everton
+easy | England | Which London club plays at Stamford Bridge? | Chelsea | Arsenal | Fulham | West Ham United
+easy | England | Which club plays at the Etihad Stadium? | Manchester City | Manchester United | Leeds United | Everton
+easy | England | Which club is nicknamed "the Gunners"? | Arsenal | Tottenham Hotspur | West Ham United | Chelsea
+easy | England | Which club is nicknamed "the Red Devils"? | Manchester United | Liverpool | Nottingham Forest | Arsenal
+easy | England | Which club is nicknamed "the Foxes"? | Leicester City | Wolves | Norwich City | Brentford
+easy | England | Which club is nicknamed "the Toffees"? | Everton | Wolves | Leicester City | Fulham
+easy | England | Which club is nicknamed "the Magpies"? | Newcastle United | Brighton | Burnley | Southampton
+easy | England | Which club is nicknamed "the Canaries"? | Norwich City | Brighton | Watford | Wolves
+easy | England | Which club is nicknamed "the Seagulls"? | Brighton | Newcastle United | Southampton | Crystal Palace
+easy | England | Which club is nicknamed "the Hammers"? | West Ham United | Arsenal | Sheffield United | Fulham
+easy | England | Which club is nicknamed "the Saints"? | Southampton | Everton | Leeds United | Aston Villa
+easy | England | England's team is nicknamed "the Three..." what? | Lions | Eagles | Kings | Crowns
+easy | England | In which year did England win the World Cup at Wembley? | 1966 | 1970 | 1958 | 1990
+easy | England | Liverpool and Everton are both from which city? | Liverpool | Manchester | Leeds | Birmingham
+easy | England | What is England's national stadium in London called? | Wembley | Anfield | Old Trafford | Villa Park
+easy | England | What colour do Manchester City play in? | Sky blue | Red | White | Yellow
+easy | England | Which Egyptian forward joined Liverpool in 2017? | Mohamed Salah | Riyad Mahrez | Sadio Mané | Mohamed Elneny
+easy | England | Which team won the 2015-16 Premier League as huge outsiders? | Leicester City | Burnley | Everton | Aston Villa
+easy | England | Boxing Day matches are played on which date? | December 26 | December 24 | January 1 | December 31
+easy | England | How many teams play in the Premier League? | 20 | 18 | 22 | 24
+easy | England | Which country does Harry Kane play for? | England | Scotland | Wales | Ireland
+easy | England | The Merseyside derby is Liverpool against which club? | Everton | Manchester United | Chelsea | Leeds United
+easy | England | The North London derby is Arsenal against which club? | Tottenham Hotspur | Chelsea | West Ham United | Fulham
+easy | England | Manchester United play which club in the Manchester derby? | Manchester City | Liverpool | Leeds United | Bolton
+easy | England | Leicester City's badge shows which animal? | A fox | A lion | A wolf | An eagle
+easy | England | Chelsea's badge shows which animal? | A lion | A tiger | A bear | A fox
+easy | England | What is on Arsenal's badge? | A cannon | A ship | A lion | A crown
+easy | England | Which bird is on Crystal Palace's badge? | An eagle | A seagull | A magpie | An owl
+easy | England | Which country's fans sing "It's coming home"? | England | Scotland | Ireland | Wales
+easy | England | England's women's team is nicknamed what? | The Lionesses | The Tigresses | The Queens | The Roses
+easy | England | Bukayo Saka came through which club's academy? | Arsenal | Chelsea | Tottenham Hotspur | Fulham
+easy | England | David Beckham came through which club's youth team? | Manchester United | Arsenal | Tottenham Hotspur | West Ham United
+medium | England | Which club won the first Premier League title, in 1993? | Manchester United | Blackburn Rovers | Arsenal | Leeds United
+medium | England | In which year did the Premier League start? | 1992 | 1988 | 1996 | 2000
+medium | England | Who has scored the most Premier League goals? | Alan Shearer | Wayne Rooney | Thierry Henry | Harry Kane
+medium | England | Which club played at Goodison Park from 1892 to 2025? | Everton | Liverpool | Aston Villa | Sunderland
+medium | England | Who managed Manchester United from 1986 to 2013? | Alex Ferguson | Arsène Wenger | Matt Busby | Bobby Robson
+medium | England | Arsène Wenger managed which club for 22 years? | Arsenal | Monaco | Chelsea | Tottenham Hotspur
+medium | England | Who scored Man City's last-minute title winner in 2012? | Sergio Agüero | Edin Džeko | David Silva | Yaya Touré
+medium | England | Who managed Leicester City to the 2016 title? | Claudio Ranieri | Brendan Rodgers | Nigel Pearson | Rafael Benítez
+medium | England | Which Leicester striker scored in 11 Premier League games in a row? | Jamie Vardy | Riyad Mahrez | Shinji Okazaki | Leonardo Ulloa
+medium | England | How many Premier League goals did Haaland score in 2022-23? | 36 | 30 | 32 | 40
+medium | England | Who is Arsenal's all-time top scorer? | Thierry Henry | Ian Wright | Robin van Persie | Dennis Bergkamp
+medium | England | Who is Manchester United's all-time top scorer? | Wayne Rooney | Bobby Charlton | Cristiano Ronaldo | Ryan Giggs
+medium | England | Who is Chelsea's all-time top scorer? | Frank Lampard | Didier Drogba | Bobby Tambling | Gianfranco Zola
+medium | England | Who is Tottenham's all-time top scorer? | Harry Kane | Jimmy Greaves | Son Heung-min | Gareth Bale
+medium | England | Who is Liverpool's all-time top scorer? | Ian Rush | Mohamed Salah | Roger Hunt | Steven Gerrard
+medium | England | Who scored a club-record 260 goals for Man City? | Sergio Agüero | Erling Haaland | Raheem Sterling | David Silva
+medium | England | Ryan Giggs spent his whole career at which club? | Manchester United | Manchester City | Cardiff City | Swansea City
+medium | England | Ryan Giggs played for which national team? | Wales | England | Scotland | Ireland
+medium | England | Who has won the most Premier League titles as a player? | Ryan Giggs | Paul Scholes | Gary Neville | Kyle Walker
+medium | England | Which club won the FA Cup for a record 14th time in 2020? | Arsenal | Manchester United | Chelsea | Liverpool
+medium | England | In which decade was the first FA Cup played? | 1870s | 1860s | 1880s | 1890s
+medium | England | Who scored a hat-trick in the 1966 World Cup final? | Geoff Hurst | Bobby Charlton | Martin Peters | Roger Hunt
+medium | England | Who captained England to the 1966 World Cup? | Bobby Moore | Bobby Charlton | Jack Charlton | Gordon Banks
+medium | England | Who did England beat in the 1966 World Cup final? | West Germany | Portugal | Argentina | Brazil
+medium | England | Who was England's goalkeeper in the 1966 World Cup final? | Gordon Banks | Peter Shilton | Ray Clemence | Pat Jennings
+medium | England | Which England striker won the Golden Boot at the 1986 World Cup? | Gary Lineker | Peter Beardsley | Alan Shearer | Kevin Keegan
+medium | England | Gary Lineker was never shown a yellow or a red card. | True
+medium | England | Who won the Golden Boot at the 2018 World Cup? | Harry Kane | Kylian Mbappé | Cristiano Ronaldo | Romelu Lukaku
+medium | England | In which year did Harry Kane become England's top scorer? | 2023 | 2018 | 2021 | 2024
+medium | England | Who managed England at Euro 2020 and Euro 2024? | Gareth Southgate | Roy Hodgson | Sam Allardyce | Thomas Tuchel
+medium | England | Who became England's manager in January 2025? | Thomas Tuchel | Lee Carsley | Gareth Southgate | Graham Potter
+medium | England | Which country beat England in the Euro 2024 final? | Spain | Italy | France | Netherlands
+medium | England | Who beat England on penalties in the Euro 2020 final? | Italy | Spain | Denmark | Germany
+medium | England | Which club won the 2024-25 Premier League? | Liverpool | Arsenal | Manchester City | Chelsea
+medium | England | Who managed Liverpool to the 2024-25 title? | Arne Slot | Jürgen Klopp | Rafael Benítez | Erik ten Hag
+medium | England | Who managed Liverpool to the 2019-20 title? | Jürgen Klopp | Arne Slot | Brendan Rodgers | Kenny Dalglish
+medium | England | Liverpool's 2019-20 title was their first in how many years? | 30 | 20 | 25 | 40
+medium | England | Which club won the 2025 FA Cup, its first major trophy? | Crystal Palace | Newcastle United | Brighton | Aston Villa
+medium | England | Which club won the 2025 League Cup, its first domestic trophy since 1955? | Newcastle United | Crystal Palace | Aston Villa | Everton
+medium | England | Which club won the 2025 Europa League final in Bilbao? | Tottenham Hotspur | Manchester United | Chelsea | Aston Villa
+medium | England | Which Spurs captain lifted the Europa League in 2025? | Son Heung-min | Harry Kane | Hugo Lloris | Cristian Romero
+medium | England | Son Heung-min plays for which country? | South Korea | Japan | China | Vietnam
+medium | England | In 2023, which club won the league, FA Cup and Champions League? | Manchester City | Manchester United | Liverpool | Chelsea
+medium | England | Manchester United won the treble in which year? | 1999 | 1994 | 2008 | 2003
+medium | England | Who scored Man United's winner in the 1999 Champions League final? | Ole Gunnar Solskjær | Teddy Sheringham | Andy Cole | Dwight Yorke
+medium | England | Liverpool won the 2005 Champions League from 3-0 down. In which city? | Istanbul | Athens | Moscow | Madrid
+medium | England | Who did Liverpool beat in the 2019 Champions League final? | Tottenham Hotspur | Real Madrid | Barcelona | AC Milan
+medium | England | Chelsea won their first Champions League in 2012 against... | Bayern Munich | Barcelona | Real Madrid | Manchester United
+medium | England | Which striker was Chelsea's hero in the 2012 Champions League final? | Didier Drogba | Fernando Torres | Frank Lampard | Nicolas Anelka
+medium | England | Who scored Chelsea's winner in the 2021 Champions League final? | Kai Havertz | Mason Mount | Timo Werner | Christian Pulisic
+medium | England | Which club won the 2025 Club World Cup in the USA? | Chelsea | Paris Saint-Germain | Real Madrid | Manchester City
+medium | England | Which club won the 2025 Conference League? | Chelsea | Real Betis | Fiorentina | West Ham United
+medium | England | West Ham won which European trophy in 2023? | Conference League | Europa League | Champions League | Super Cup
+medium | England | Which English club won the 2025 Women's Champions League? | Arsenal | Chelsea | Manchester City | Manchester United
+medium | England | What is the second tier of English football called? | The Championship | League One | The Conference | The Premiership
+medium | England | Which club is nicknamed "the Tractor Boys"? | Ipswich Town | Norwich City | Burnley | Stoke City
+medium | England | Which club is nicknamed "the Cherries"? | Bournemouth | Brentford | Watford | Sheffield United
+medium | England | Which club is nicknamed "the Bees"? | Brentford | Watford | Burnley | Stoke City
+medium | England | Which club is nicknamed "the Hornets"? | Watford | Brentford | Wolves | Wigan Athletic
+medium | England | Which club is nicknamed "the Owls"? | Sheffield Wednesday | Sheffield United | Leeds United | Hull City
+medium | England | Which club is nicknamed "the Blades"? | Sheffield United | Sheffield Wednesday | Bristol City | Millwall
+medium | England | Which club is nicknamed "the Black Cats"? | Sunderland | Newcastle United | Hull City | Middlesbrough
+medium | England | Which club is nicknamed "the Eagles"? | Crystal Palace | Wolves | Leeds United | Millwall
+medium | England | Which club is nicknamed "the Villans"? | Aston Villa | West Ham United | Port Vale | Crystal Palace
+medium | England | Which club plays at the Emirates Stadium? | Arsenal | Tottenham Hotspur | Chelsea | Fulham
+medium | England | Which club plays at St James' Park? | Newcastle United | Sunderland | Leeds United | Middlesbrough
+medium | England | Which club plays at Villa Park? | Aston Villa | West Ham United | Wolves | Birmingham City
+medium | England | Which club plays at Elland Road? | Leeds United | Sheffield United | Bradford City | Hull City
+medium | England | Which club plays at Craven Cottage? | Fulham | Brentford | Crystal Palace | QPR
+medium | England | Which club plays at Selhurst Park? | Crystal Palace | Charlton Athletic | Millwall | Fulham
+medium | England | Which club plays at Molineux? | Wolves | Stoke City | Aston Villa | West Brom
+medium | England | Which club played at Highbury until 2006? | Arsenal | Chelsea | Tottenham Hotspur | West Ham United
+medium | England | Old Trafford is called "the Theatre of..." what? | Dreams | Stars | Legends | Champions
+medium | England | Liverpool fans sing which famous anthem? | You'll Never Walk Alone | Blue Moon | Glory Glory | Sweet Caroline
+medium | England | West Ham fans sing "I'm Forever Blowing..." what? | Bubbles | Kisses | Balloons | Whistles
+medium | England | Which club's fans are famous for singing "Blue Moon"? | Manchester City | Chelsea | Everton | Birmingham City
+medium | England | Which bird is on Tottenham's badge? | A cockerel | An eagle | A magpie | An owl
+medium | England | Which bird is on Liverpool's badge? | A Liver bird | An eagle | A seagull | A robin
+medium | England | Bobby Charlton played most of his career for which club? | Manchester United | Leeds United | Preston North End | Liverpool
+medium | England | Wayne Rooney began his career at which club? | Everton | Manchester United | Derby County | Liverpool
+medium | England | Marcus Rashford came through which club's academy? | Manchester United | Manchester City | Everton | Aston Villa
+medium | England | Jude Bellingham left Birmingham City for which club in 2020? | Borussia Dortmund | Real Madrid | Bayern Munich | Manchester United
+medium | England | Which Belgian won six league titles with Manchester City? | Kevin De Bruyne | Eden Hazard | Youri Tielemans | Axel Witsel
+medium | England | Which club did Pep Guardiola join in 2016? | Manchester City | Chelsea | Bayern Munich | Arsenal
+medium | England | Mikel Arteta played for Arsenal and which other English club? | Everton | Liverpool | Chelsea | Fulham
+medium | England | Which Welsh club did Ryan Reynolds and Rob McElhenney buy in 2021? | Wrexham | Cardiff City | Swansea City | Newport County
+medium | England | Which Welsh star won five Champions Leagues with Real Madrid? | Gareth Bale | Ryan Giggs | Aaron Ramsey | Ian Rush
+medium | England | Who scored England's winner in the Euro 2022 women's final? | Chloe Kelly | Beth Mead | Ella Toone | Alessia Russo
+medium | England | Who beat England in the 2023 Women's World Cup final? | Spain | USA | Australia | Sweden
+medium | England | England's women beat which team in the Euro 2025 final? | Spain | Germany | Italy | France
+medium | England | Who managed England's women to Euro titles in 2022 and 2025? | Sarina Wiegman | Phil Neville | Hope Powell | Emma Hayes
+medium | England | In which year did the new Wembley Stadium open? | 2007 | 2000 | 2003 | 2012
+medium | England | In which season did VAR start in the Premier League? | 2019-20 | 2016-17 | 2021-22 | 2014-15
+hard | England | Which club won the very first FA Cup, in 1872? | Wanderers | Royal Engineers | Old Etonians | Blackburn Rovers
+hard | England | Who managed England to the 1966 World Cup? | Alf Ramsey | Walter Winterbottom | Don Revie | Bobby Robson
+hard | England | In 1966 a dog found the missing World Cup trophy. Its name? | Pickles | Biscuit | Rover | Buster
+hard | England | What was the 1966 World Cup's lion mascot called? | World Cup Willie | Lionel | Leo | Three Lions Larry
+hard | England | Which English club won the European Cup in 1979 and 1980? | Nottingham Forest | Aston Villa | Leeds United | Liverpool
+hard | England | Who managed Nottingham Forest to two European Cups? | Brian Clough | Bob Paisley | Bill Shankly | Don Revie
+hard | England | Which Birmingham club won the European Cup in 1982? | Aston Villa | Birmingham City | West Brom | Wolves
+hard | England | Which club played at Maine Road until 2003? | Manchester City | Manchester United | Bolton Wanderers | Stockport County
+hard | England | Which Everton striker scored 60 league goals in 1927-28? | Dixie Dean | Tommy Lawton | Bob Latchford | Duncan Ferguson
+hard | England | Who won the very first Ballon d'Or, in 1956? | Stanley Matthews | Alfredo Di Stéfano | Raymond Kopa | Ferenc Puskás
+hard | England | Who scored the fastest Premier League hat-trick, in 2015? | Sadio Mané | Robbie Fowler | Alan Shearer | Jermain Defoe
+hard | England | Who scored the Premier League's fastest goal, in 7.69 seconds? | Shane Long | Ledley King | Alan Shearer | Christian Eriksen
+hard | England | Arsenal have been in the top flight every season since... | 1919 | 1888 | 1950 | 1992
+hard | England | Which shirt number did Birmingham City retire for Jude Bellingham? | 22 | 5 | 10 | 17
+hard | England | Founded in 1862, which is the oldest professional club? | Notts County | Sheffield FC | Stoke City | Preston North End
+hard | England | Sheffield FC, founded in 1857, is the world's oldest club. | True
+hard | England | Which club won the first Football League, in 1888-89? | Preston North End | Aston Villa | Everton | Blackburn Rovers
+hard | England | Which Welsh club played in the Premier League from 2011 to 2018? | Swansea City | Cardiff City | Wrexham | Newport County
+hard | England | Who was the first manager to win the Premier League with Chelsea? | José Mourinho | Carlo Ancelotti | Claudio Ranieri | Antonio Conte
+
+# ---------------------------------------------------------------- Europe
+easy | Europe | Which club plays at the Santiago Bernabéu? | Real Madrid | Atlético Madrid | Barcelona | Sevilla
+easy | Europe | Which club plays at the Camp Nou? | Barcelona | Real Madrid | Valencia | Espanyol
+easy | Europe | Real Madrid against Barcelona is called...? | El Clásico | El Derbi | La Final | El Grande
+easy | Europe | Which club has won the most European Cups? | Real Madrid | AC Milan | Bayern Munich | Liverpool
+easy | Europe | Which country does Cristiano Ronaldo play for? | Portugal | Spain | Brazil | Italy
+easy | Europe | On which island was Cristiano Ronaldo born? | Madeira | Sicily | Mallorca | Malta
+easy | Europe | Which European club did Lionel Messi join at 13? | Barcelona | Real Madrid | PSG | Juventus
+easy | Europe | Which country does Kylian Mbappé play for? | France | Belgium | Cameroon | Spain
+easy | Europe | Robert Lewandowski plays for which country? | Poland | Germany | Czechia | Ukraine
+easy | Europe | Erling Haaland plays for which country? | Norway | Sweden | Denmark | Iceland
+easy | Europe | What is the French national team nicknamed? | Les Bleus | Les Rouges | Les Coqs | Les Étoiles
+easy | Europe | Italy's team is the Azzurri. What colour is azzurro? | Blue | Green | Red | White
+easy | Europe | The Netherlands play in which colour? | Orange | Red | Blue | Yellow
+easy | Europe | What colour do Real Madrid play in at home? | White | Red | Blue | Green
+easy | Europe | Barcelona play in which colours? | Blue and red | Red and white | Black and white | Green and white
+easy | Europe | Which country's top league is called the Bundesliga? | Germany | Spain | Italy | France
+easy | Europe | Which country's top league is called Serie A? | Italy | Germany | Spain | France
+easy | Europe | Which country's top league is called La Liga? | Spain | Italy | Portugal | Germany
+easy | Europe | Which country won Euro 2024? | Spain | England | France | Germany
+easy | Europe | The Champions League trophy is nicknamed "Big..." what? | Ears | Cup | Silver | Handles
+medium | Europe | Before 1992, the Champions League was called...? | The European Cup | The Super Cup | The Euro Trophy | The Cup Winners' Cup
+medium | Europe | Real Madrid won the first how many European Cups in a row? | Five | Three | Four | Six
+medium | Europe | Who is the Champions League's all-time top scorer? | Cristiano Ronaldo | Lionel Messi | Robert Lewandowski | Karim Benzema
+medium | Europe | Which club won the 2025 Champions League? | Paris Saint-Germain | Inter Milan | Arsenal | Barcelona
+medium | Europe | PSG beat Inter 5-0 in the 2025 final. In which city? | Munich | Paris | London | Madrid
+medium | Europe | Who won the 2024 Champions League final at Wembley? | Real Madrid | Borussia Dortmund | Bayern Munich | Manchester City
+medium | Europe | Who coached Real Madrid to three Champions Leagues in a row? | Zinedine Zidane | Carlo Ancelotti | José Mourinho | Rafael Benítez
+medium | Europe | Which coach won the Champions League with Porto in 2004? | José Mourinho | André Villas-Boas | Fernando Santos | Jorge Jesus
+medium | Europe | Which French club won the first Champions League, in 1993? | Marseille | PSG | Monaco | Lyon
+medium | Europe | Which Dutch club won three European Cups in a row in the 1970s? | Ajax | PSV Eindhoven | Feyenoord | AZ Alkmaar
+medium | Europe | Glasgow's Celtic against Rangers is called the...? | Old Firm | Big Derby | Glasgow Classic | Tartan Derby
+medium | Europe | Which club plays at the Allianz Arena in Munich? | Bayern Munich | Borussia Dortmund | RB Leipzig | Bayer Leverkusen
+medium | Europe | Dortmund's famous south stand is known as the Yellow...? | Wall | Sea | Sun | Storm
+medium | Europe | Which club plays at Signal Iduna Park? | Borussia Dortmund | Bayern Munich | Schalke 04 | Hamburg
+medium | Europe | Which club won the 2023-24 Bundesliga without losing a game? | Bayer Leverkusen | Bayern Munich | Borussia Dortmund | RB Leipzig
+medium | Europe | Who coached Bayer Leverkusen through their unbeaten 2023-24? | Xabi Alonso | Julian Nagelsmann | Thomas Tuchel | Hansi Flick
+medium | Europe | Bayern won how many Bundesliga titles in a row, 2013 to 2023? | 11 | 9 | 10 | 12
+medium | Europe | In 2025, Harry Kane won his first trophy with which club? | Bayern Munich | Tottenham Hotspur | Real Madrid | Borussia Dortmund
+medium | Europe | Which German was called "Der Kaiser"? | Franz Beckenbauer | Gerd Müller | Lothar Matthäus | Oliver Kahn
+medium | Europe | Which German striker was nicknamed "Der Bomber"? | Gerd Müller | Jürgen Klinsmann | Rudi Völler | Miroslav Klose
+medium | Europe | Who scored twice for France in the 1998 World Cup final? | Zinedine Zidane | Thierry Henry | Emmanuel Petit | Youri Djorkaeff
+medium | Europe | Which country won the first European Championship, in 1960? | Soviet Union | Spain | West Germany | France
+medium | Europe | Which country hosted Euro 2024? | Germany | France | England | Spain
+medium | Europe | After Euro 2024, how many Euros had Spain won? | 4 | 3 | 2 | 5
+medium | Europe | Who became the youngest scorer at a Euros, aged 16, in 2024? | Lamine Yamal | Pedri | Gavi | Jude Bellingham
+medium | Europe | Which country won Euro 2016? | Portugal | France | Wales | Germany
+medium | Europe | Who scored Portugal's winner in the Euro 2016 final? | Éder | Cristiano Ronaldo | Nani | Renato Sanches
+medium | Europe | Which surprise team won Euro 2004? | Greece | Portugal | Czech Republic | Denmark
+medium | Europe | Which small country beat England at Euro 2016? | Iceland | Wales | Albania | Northern Ireland
+medium | Europe | Iceland reached the quarter-finals of Euro 2016. | True
+medium | Europe | Which country's fans did the "Viking clap" at Euro 2016? | Iceland | Norway | Denmark | Sweden
+medium | Europe | Which country will host Euro 2032 with Turkey? | Italy | Greece | Spain | Germany
+medium | Europe | Euro 2028 will be hosted by the UK and which country? | Ireland | France | Netherlands | Belgium
+medium | Europe | Which country won the first Nations League, in 2019? | Portugal | Spain | Netherlands | France
+medium | Europe | Who did Portugal beat on penalties in the 2025 Nations League final? | Spain | Germany | France | Italy
+medium | Europe | Which club did Cristiano Ronaldo join from Sporting in 2003? | Manchester United | Real Madrid | Juventus | Arsenal
+medium | Europe | How many Champions Leagues did Cristiano Ronaldo win? | 5 | 4 | 3 | 6
+medium | Europe | Who is Barcelona's all-time top scorer? | Lionel Messi | Luis Suárez | César Rodríguez | Robert Lewandowski
+medium | Europe | What is Barcelona's famous youth academy called? | La Masia | La Fábrica | La Cantera Real | De Toekomst
+medium | Europe | Barcelona's motto "Més que un club" means what? | More than a club | Best in the world | Club of champions | One club, one city
+medium | Europe | Kylian Mbappé joined Real Madrid in 2024 from which club? | Paris Saint-Germain | Monaco | Liverpool | Barcelona
+medium | Europe | Which club did Jude Bellingham join in 2023? | Real Madrid | Manchester City | Liverpool | Bayern Munich
+medium | Europe | Which club has won the most La Liga titles? | Real Madrid | Barcelona | Atlético Madrid | Athletic Club
+medium | Europe | Which club has won the most Serie A titles? | Juventus | Inter Milan | AC Milan | Napoli
+medium | Europe | Which club has won the most Bundesliga titles? | Bayern Munich | Borussia Dortmund | Schalke 04 | Hamburg
+medium | Europe | Which club has won the most French league titles? | Paris Saint-Germain | Saint-Étienne | Marseille | Lyon
+medium | Europe | Juventus won how many Serie A titles in a row, 2012 to 2020? | 9 | 7 | 8 | 10
+medium | Europe | Which club is nicknamed "the Old Lady"? | Juventus | AC Milan | Roma | Napoli
+medium | Europe | Which two clubs share the San Siro stadium? | AC Milan and Inter | Juventus and Torino | Roma and Lazio | Napoli and Inter
+medium | Europe | Which two clubs play the Rome derby? | Roma and Lazio | Roma and Napoli | Lazio and Juventus | Roma and Milan
+medium | Europe | Inter Milan play in which colours? | Blue and black | Red and black | Black and white | Blue and white
+medium | Europe | AC Milan play in which colours? | Red and black | Blue and black | Black and white | Red and white
+medium | Europe | Diego Maradona won two Serie A titles with which club? | Napoli | Juventus | AC Milan | Roma
+medium | Europe | Napoli's stadium is named after which player? | Diego Maradona | Paolo Maldini | Roberto Baggio | Francesco Totti
+medium | Europe | Which club won Serie A in 2025 under Antonio Conte? | Napoli | Inter Milan | Juventus | Atalanta
+medium | Europe | Francesco Totti spent his whole career at which club? | Roma | Lazio | AC Milan | Juventus
+medium | Europe | Paolo Maldini spent his whole career at which club? | AC Milan | Inter Milan | Juventus | Roma
+medium | Europe | Which position did Gianluigi Buffon play? | Goalkeeper | Striker | Defender | Midfielder
+medium | Europe | Italy beat which country in the 2006 World Cup final? | France | Germany | Portugal | Brazil
+medium | Europe | Which Argentine took over at Atlético Madrid in 2011? | Diego Simeone | Mauricio Pochettino | Marcelo Bielsa | Gerardo Martino
+medium | Europe | Which Spanish club is nicknamed "the Yellow Submarine"? | Villarreal | Valencia | Sevilla | Getafe
+medium | Europe | Which Spanish club plays at Mestalla? | Valencia | Villarreal | Levante | Sevilla
+medium | Europe | The Seville derby is Sevilla against which club? | Real Betis | Málaga | Granada | Valencia
+medium | Europe | Which club plays at the Johan Cruyff Arena? | Ajax | PSV Eindhoven | Feyenoord | AZ Alkmaar
+medium | Europe | Johan Cruyff played for Ajax and which big Spanish club? | Barcelona | Real Madrid | Valencia | Sevilla
+medium | Europe | The 1970s Dutch style where everyone attacks and defends is...? | Total Football | Tiki-taka | Catenaccio | Gegenpressing
+medium | Europe | Spain and Barcelona's short-passing style is called...? | Tiki-taka | Total Football | Catenaccio | Route one
+medium | Europe | Which Portuguese club did Eusébio star for? | Benfica | Porto | Sporting CP | Braga
+medium | Europe | Which club plays at the Estádio do Dragão? | Porto | Benfica | Sporting CP | Braga
+medium | Europe | Benfica and Sporting are rival clubs from which city? | Lisbon | Porto | Madrid | Seville
+medium | Europe | PSG's home stadium is the Parc des...? | Princes | Champions | Lions | Kings
+medium | Europe | The Eredivisie is the top league in which country? | Netherlands | Belgium | Denmark | Switzerland
+medium | Europe | What is the top league in France called? | Ligue 1 | La Liga | Eredivisie | Primeira Liga
+medium | Europe | Erling Haaland was born in which country? | England | Norway | Germany | Austria
+medium | Europe | Before Man City, Haaland played for which German club? | Borussia Dortmund | Bayern Munich | RB Leipzig | Schalke 04
+medium | Europe | Which Croatian won six Champions Leagues with Real Madrid? | Luka Modrić | Ivan Rakitić | Mateo Kovačić | Marcelo Brozović
+medium | Europe | Which German retired after Euro 2024 with six Champions Leagues? | Toni Kroos | Thomas Müller | Ilkay Gündoğan | Bastian Schweinsteiger
+medium | Europe | Which country did Zlatan Ibrahimović play for? | Sweden | Norway | Denmark | Bosnia
+medium | Europe | Croatia reached the World Cup final in which year? | 2018 | 2014 | 2022 | 2010
+medium | Europe | Which German club won the 2020 Champions League with 11 wins in 11? | Bayern Munich | Borussia Dortmund | RB Leipzig | Bayer Leverkusen
+medium | Europe | Who won the all-German 2013 Champions League final? | Bayern Munich | Borussia Dortmund | Schalke 04 | Bayer Leverkusen
+medium | Europe | Which Spanish club's women won the Champions League in 2021, 2023 and 2024? | Barcelona | Real Madrid | Atlético Madrid | Levante
+medium | Europe | Which club won the Europa League (once the UEFA Cup) a record 7 times? | Sevilla | Liverpool | Inter Milan | Atlético Madrid
+hard | Europe | Which Romanian club won the European Cup in 1986? | Steaua Bucharest | Dinamo Bucharest | CFR Cluj | Rapid Bucharest
+hard | Europe | Which club from Belgrade won the European Cup in 1991? | Red Star Belgrade | Partizan | Dinamo Zagreb | Hajduk Split
+hard | Europe | Which was the first British club to win the European Cup? | Celtic | Manchester United | Liverpool | Rangers
+hard | Europe | Celtic's 1967 European Cup winners are known as the...? | Lisbon Lions | Glasgow Giants | Celtic Kings | Hoops Heroes
+hard | Europe | Who broke Gerd Müller's 40-goal Bundesliga record in 2021? | Robert Lewandowski | Erling Haaland | Harry Kane | Thomas Müller
+hard | Europe | In 2015, Lewandowski scored five goals in about how many minutes? | 9 | 15 | 20 | 30
+hard | Europe | Who won the World Cup as a player in 1974 and as coach in 1990? | Franz Beckenbauer | Jürgen Klinsmann | Joachim Löw | Berti Vogts
+hard | Europe | Who won the World Cup as France captain in 1998 and coach in 2018? | Didier Deschamps | Zinedine Zidane | Laurent Blanc | Thierry Henry
+hard | Europe | Which country won Euro 1992, invited only days before it began? | Denmark | Sweden | Netherlands | Greece
+hard | Europe | Lyon won how many French titles in a row, 2002 to 2008? | 7 | 5 | 6 | 8
+hard | Europe | Which club won Serie A in 2024 to earn a second star? | Inter Milan | AC Milan | Juventus | Napoli
+hard | Europe | Which Atalanta player scored a hat-trick in the 2024 Europa League final? | Ademola Lookman | Charles De Ketelaere | Gianluca Scamacca | Teun Koopmeiners
+hard | Europe | Which Greek club won the 2024 Conference League, a first for Greece? | Olympiacos | Panathinaikos | AEK Athens | PAOK
+hard | Europe | "Catenaccio", a very defensive style, comes from which country? | Italy | Germany | Greece | Spain
+hard | Europe | The "Cruyff turn" was first seen at which World Cup? | 1974 | 1970 | 1978 | 1982
+hard | Europe | Athletic Club of Bilbao picks its players from which region? | The Basque Country | Catalonia | Andalusia | Galicia
+hard | Europe | Which Spanish club is nicknamed "Los Colchoneros", the mattress makers? | Atlético Madrid | Valencia | Real Betis | Getafe
+hard | Europe | Which club is based in Gelsenkirchen? | Schalke 04 | Borussia Dortmund | VfL Bochum | Hertha Berlin
+hard | Europe | Feyenoord is based in which Dutch city? | Rotterdam | Amsterdam | Eindhoven | Utrecht
+hard | Europe | Which Dutch club plays at the Philips Stadion? | PSV Eindhoven | Ajax | Feyenoord | FC Twente
+hard | Europe | Before Dortmund, Haaland played for which Austrian club? | Red Bull Salzburg | Rapid Vienna | Austria Vienna | Sturm Graz
+hard | Europe | Which Hungarian has FIFA's goal of the year award named after him? | Ferenc Puskás | Sándor Kocsis | Lajos Détári | Flórián Albert
+hard | Europe | Which Argentine won five European Cups with Real Madrid from 1956? | Alfredo Di Stéfano | Ferenc Puskás | Francisco Gento | Raymond Kopa
+hard | Europe | Which French club has won the most Women's Champions Leagues? | Lyon | PSG | Montpellier | Marseille
+hard | Europe | What does the European Golden Shoe reward? | Europe's top league scorer | The best goalkeeper | The best young player | The fairest team
+hard | Europe | Which animal is on Benfica's badge? | An eagle | A lion | A dragon | A wolf
+hard | Europe | Which animal is on Sporting CP's badge? | A lion | An eagle | A dragon | A horse
+
+# ---------------------------------------------------------------- the Americas
+easy | Americas | In which year did Panama play its first men's World Cup? | 2018 | 2014 | 2010 | 2022
+easy | Americas | What colour is Panama's home shirt? | Red | Blue | Yellow | Green
+easy | Americas | Panama played at the 2014 World Cup. | False
+easy | Americas | Which country does Lionel Messi play for? | Argentina | Spain | Uruguay | Brazil
+easy | Americas | Which country is Neymar from? | Brazil | Argentina | Portugal | Colombia
+easy | Americas | Which country is Christian Pulisic from? | USA | Canada | Mexico | England
+easy | Americas | What colour is Brazil's famous home shirt? | Yellow | Green | Blue | White
+easy | Americas | Argentina play in which colours? | Sky blue and white | Red and white | Green and yellow | Blue and black
+easy | Americas | Which country hosted the 2014 World Cup? | Brazil | Argentina | Mexico | Colombia
+easy | Americas | Which MLS club did Lionel Messi join in 2023? | Inter Miami | LA Galaxy | New York City FC | Orlando City
+easy | Americas | In the USA and Canada, football is usually called...? | Soccer | Footy | Kickball | Hoops
+easy | Americas | In Spanish, football is called...? | Fútbol | Balón | Pelota | Cancha
+easy | Americas | In Spanish football, what is a "portero"? | Goalkeeper | Referee | Striker | Coach
+easy | Americas | Tigres UANL are named after which animal? | Tiger | Lion | Puma | Jaguar
+easy | Americas | Which country won the first World Cup, in 1930? | Uruguay | Argentina | Brazil | Italy
+easy | Americas | The first World Cup was held in Europe. | False
+easy | Americas | Which country won the 2024 Copa América? | Argentina | Colombia | Uruguay | Canada
+medium | Americas | Who scored Panama's first ever World Cup goal? | Felipe Baloy | Román Torres | Blas Pérez | Gabriel Torres
+medium | Americas | Panama scored its first World Cup goal against which team? | England | Belgium | Tunisia | Germany
+medium | Americas | Which country hosted the 2018 World Cup, Panama's first? | Russia | Brazil | Qatar | Germany
+medium | Americas | Whose late goal against Costa Rica sent Panama to the 2018 World Cup? | Román Torres | Felipe Baloy | Gabriel Torres | Blas Pérez
+medium | Americas | Panama's 2018 World Cup group had England, Belgium and...? | Tunisia | Senegal | Japan | Morocco
+medium | Americas | Panama's national team is nicknamed "Los...?" | Canaleros | Ticos | Catrachos | Cuscatlecos
+medium | Americas | Panama's fans are "La Marea Roja". What does that mean? | The Red Tide | The Red Wave | The Red Sea | The Red Storm
+medium | Americas | Panama's national stadium is named after which striker? | Rommel Fernández | Julio Dely Valdés | Luis Tejada | Blas Pérez
+medium | Americas | In 2016, Panama's Román Torres scored the winning penalty in...? | The MLS Cup final | The Gold Cup final | The Copa América | The Libertadores
+medium | Americas | Román Torres won the 2016 MLS Cup with which club? | Seattle Sounders | LA Galaxy | Toronto FC | Portland Timbers
+medium | Americas | Panama reached the 2023 Gold Cup final. Who beat them? | Mexico | USA | Jamaica | Canada
+medium | Americas | Who beat Panama in the 2025 Nations League final? | Mexico | USA | Canada | Costa Rica
+medium | Americas | Panama beat which team in the 2025 Nations League semi-final? | USA | Canada | Mexico | Jamaica
+medium | Americas | Which Mexico City stadium hosted the 1970 and 1986 finals? | Estadio Azteca | Estadio Jalisco | Maracanã | Estadio Centenario
+medium | Americas | Mexico's national team is nicknamed "El...?" | Tri | Toro | Sol | Rey
+medium | Americas | Which Mexico striker is nicknamed "Chicharito"? | Javier Hernández | Hugo Sánchez | Raúl Jiménez | Jared Borgetti
+medium | Americas | Chicharito joined which English club in 2010? | Manchester United | Arsenal | Chelsea | Liverpool
+medium | Americas | Mexican legend Hugo Sánchez starred for which club? | Real Madrid | Barcelona | Sevilla | Valencia
+medium | Americas | Which club has won the most Mexican league titles? | Club América | Chivas | Cruz Azul | Pumas UNAM
+medium | Americas | Which Mexican club only fields Mexican players? | Chivas | Club América | Tigres | Monterrey
+medium | Americas | Club América are "las Águilas". What are águilas? | Eagles | Lions | Bulls | Wolves
+medium | Americas | Pumas UNAM are based in which city? | Mexico City | Monterrey | Guadalajara | Puebla
+medium | Americas | Which country has won the most CONCACAF Gold Cups? | Mexico | USA | Canada | Costa Rica
+medium | Americas | Which country won the first Gold Cup, in 1991? | USA | Mexico | Honduras | Costa Rica
+medium | Americas | Which Mexico goalkeeper famously stopped Brazil at the 2014 World Cup? | Guillermo Ochoa | Jorge Campos | Oswaldo Sánchez | Alfredo Talavera
+medium | Americas | Maradona's "Hand of God" goal was against which team? | England | Brazil | Italy | West Germany
+medium | Americas | Maradona scored the "Goal of the Century" at which World Cup? | 1986 | 1982 | 1990 | 1994
+medium | Americas | Who won the 1970 World Cup in Mexico? | Brazil | Italy | West Germany | England
+medium | Americas | When did Major League Soccer play its first season? | 1996 | 1994 | 2000 | 1988
+medium | Americas | Which club has won the most MLS Cups? | LA Galaxy | Seattle Sounders | D.C. United | Columbus Crew
+medium | Americas | Who beat the New York Red Bulls in the 2024 MLS Cup final? | LA Galaxy | Inter Miami | Columbus Crew | LAFC
+medium | Americas | Which famous English player co-owns Inter Miami? | David Beckham | Wayne Rooney | Frank Lampard | Steven Gerrard
+medium | Americas | David Beckham joined which MLS club in 2007? | LA Galaxy | New York Red Bulls | Inter Miami | Toronto FC
+medium | Americas | What was Messi's first trophy with Inter Miami? | Leagues Cup | MLS Cup | Gold Cup | US Open Cup
+medium | Americas | Which MLS club won the CONCACAF Champions League in 2022? | Seattle Sounders | LA Galaxy | LAFC | Columbus Crew
+medium | Americas | Which American star is nicknamed "Captain America"? | Christian Pulisic | Landon Donovan | Clint Dempsey | Tyler Adams
+medium | Americas | Before Chelsea, Pulisic played for which German club? | Borussia Dortmund | Bayern Munich | Schalke 04 | Hamburg
+medium | Americas | Christian Pulisic joined which Italian club in 2023? | AC Milan | Juventus | Inter Milan | Roma
+medium | Americas | The 1994 World Cup final was played at which stadium? | Rose Bowl | MetLife Stadium | SoFi Stadium | Soldier Field
+medium | Americas | Who won the 1994 World Cup on penalties in the USA? | Brazil | Italy | Germany | Argentina
+medium | Americas | How many Women's World Cups have the USA won? | 4 | 3 | 2 | 5
+medium | Americas | Which US star scored a hat-trick in the 2015 Women's World Cup final? | Carli Lloyd | Alex Morgan | Abby Wambach | Megan Rapinoe
+medium | Americas | Brandi Chastain scored the winning penalty in which World Cup final? | 1999 | 1991 | 2015 | 2003
+medium | Americas | Which coach led the US women to Olympic gold in 2024? | Emma Hayes | Sarina Wiegman | Jill Ellis | Vlatko Andonovski
+medium | Americas | Who scored the US winner in the 2024 Olympic women's final? | Mallory Swanson | Sophia Smith | Trinity Rodman | Alex Morgan
+medium | Americas | Who is the top international scorer ever, men or women? | Christine Sinclair | Cristiano Ronaldo | Abby Wambach | Marta
+medium | Americas | Christine Sinclair played for which country? | Canada | USA | Australia | England
+medium | Americas | Canada's women won Olympic gold at which Games? | Tokyo 2020 | Rio 2016 | London 2012 | Paris 2024
+medium | Americas | Who scored Canada's first men's World Cup goal, in 2022? | Alphonso Davies | Jonathan David | Cyle Larin | Tajon Buchanan
+medium | Americas | Alphonso Davies joined which German club in 2019? | Bayern Munich | Borussia Dortmund | RB Leipzig | Schalke 04
+medium | Americas | Canada reached the semi-finals of which 2024 tournament? | Copa América | Gold Cup | Nations League | Club World Cup
+medium | Americas | Which two Canadian cities hosted 2026 World Cup games? | Toronto and Vancouver | Montreal and Toronto | Vancouver and Calgary | Ottawa and Montreal
+medium | Americas | Which Mexican city did NOT host 2026 World Cup games? | Cancún | Guadalajara | Monterrey | Mexico City
+medium | Americas | The 2025 Club World Cup final was at which US stadium? | MetLife Stadium | Rose Bowl | SoFi Stadium | Hard Rock Stadium
+medium | Americas | In which year did Brazil win its first World Cup? | 1958 | 1950 | 1962 | 1970
+medium | Americas | Brazil's fifth World Cup title came in which year? | 2002 | 1994 | 1998 | 2006
+medium | Americas | Brazil has played at every men's World Cup. | True
+medium | Americas | Who beat Brazil in the deciding 1950 World Cup game at the Maracanã? | Uruguay | Argentina | Italy | Sweden
+medium | Americas | What was Pelé's main club in Brazil? | Santos | Flamengo | Corinthians | São Paulo
+medium | Americas | How old was Pelé when he won his first World Cup? | 17 | 19 | 21 | 16
+medium | Americas | Which Brazilian was known as "O Fenômeno", the Phenomenon? | Ronaldo | Ronaldinho | Romário | Rivaldo
+medium | Americas | Ronaldo scored both goals in which World Cup final? | 2002 | 1998 | 1994 | 2006
+medium | Americas | Who passed Pelé to become Brazil's top scorer in 2023? | Neymar | Ronaldo | Romário | Vinícius Júnior
+medium | Americas | Neymar's first club was which Brazilian team? | Santos | Flamengo | Palmeiras | Grêmio
+medium | Americas | Which Brazilian won the Ballon d'Or in 2005? | Ronaldinho | Kaká | Ronaldo | Rivaldo
+medium | Americas | Rio de Janeiro's famous stadium is the...? | Maracanã | Morumbi | Mineirão | Arena Corinthians
+medium | Americas | Marta, six times world player of the year, is from which country? | Brazil | Argentina | Colombia | Mexico
+medium | Americas | In which Argentine city was Lionel Messi born? | Rosario | Buenos Aires | Córdoba | Mendoza
+medium | Americas | Which two Buenos Aires clubs play the Superclásico? | Boca and River | Boca and Racing | River and Independiente | Racing and Independiente
+medium | Americas | Boca Juniors' famous stadium is nicknamed...? | La Bombonera | El Monumental | El Cilindro | La Fortaleza
+medium | Americas | "La Bombonera" means what in English? | A box of chocolates | A fortress | A volcano | A cauldron
+medium | Americas | Which club has won the most Copa Libertadores titles? | Independiente | Boca Juniors | River Plate | Peñarol
+medium | Americas | The Copa Libertadores is the top club cup of which continent? | South America | North America | Europe | Africa
+medium | Americas | Which club won its first Copa Libertadores in 2024? | Botafogo | Atlético Mineiro | Fluminense | Palmeiras
+medium | Americas | Which club won the 2023 Copa Libertadores, its first? | Fluminense | Boca Juniors | Flamengo | Palmeiras
+medium | Americas | Who scored Argentina's winner in the 2024 Copa América final? | Lautaro Martínez | Lionel Messi | Ángel Di María | Julián Álvarez
+medium | Americas | Argentina beat which team in the 2021 Copa América final? | Brazil | Colombia | Chile | Uruguay
+medium | Americas | Who scored the only goal of the 2021 Copa América final? | Ángel Di María | Lionel Messi | Lautaro Martínez | Rodrigo De Paul
+medium | Americas | Which country has won the most Copa América titles? | Argentina | Uruguay | Brazil | Chile
+medium | Americas | Chile won the 2015 and 2016 Copa América, both times beating...? | Argentina | Brazil | Mexico | Colombia
+medium | Americas | After 2022, how many World Cups had Argentina won? | 3 | 2 | 4 | 1
+medium | Americas | In which year did Argentina win the World Cup at home? | 1978 | 1986 | 1974 | 1990
+medium | Americas | Who coached Argentina to the 2022 World Cup? | Lionel Scaloni | Diego Simeone | Jorge Sampaoli | Marcelo Bielsa
+medium | Americas | Which Argentina goalkeeper is nicknamed "Dibu"? | Emiliano Martínez | Franco Armani | Sergio Romero | Gerónimo Rulli
+medium | Americas | The 2022 World Cup final went to penalties after what score? | 3-3 | 2-2 | 1-1 | 4-4
+medium | Americas | Uruguay's national team is nicknamed "La...?" | Celeste | Roja | Albiceleste | Verde
+medium | Americas | Argentina's national team is nicknamed "La...?" | Albiceleste | Celeste | Roja | Canarinha
+medium | Americas | Uruguay's stadium built for the 1930 World Cup is the...? | Estadio Centenario | Estadio Azteca | Maracanã | El Monumental
+medium | Americas | Who is Uruguay's all-time top scorer? | Luis Suárez | Edinson Cavani | Diego Forlán | Enzo Francescoli
+medium | Americas | Who won the Golden Ball at the 2010 World Cup? | Diego Forlán | Wesley Sneijder | David Villa | Andrés Iniesta
+medium | Americas | Which Colombian won the Golden Boot at the 2014 World Cup? | James Rodríguez | Radamel Falcao | Juan Cuadrado | Carlos Bacca
+medium | Americas | Colombia's national team is nicknamed "Los...?" | Cafeteros | Canaleros | Charrúas | Ticos
+medium | Americas | Colombia's Carlos Valderrama was famous for his big...? | Curly hair | Moustache | Hat | Glasses
+medium | Americas | René Higuita's "scorpion kick" save was at which stadium? | Wembley | Maracanã | Azteca | Camp Nou
+medium | Americas | Which country won the 2001 Copa América at home? | Colombia | Brazil | Paraguay | Mexico
+medium | Americas | Costa Rica's national team is nicknamed "Los...?" | Ticos | Canaleros | Catrachos | Cafeteros
+medium | Americas | Which Costa Rican goalkeeper won three Champions Leagues? | Keylor Navas | Esteban Alvarado | Patrick Pemberton | Leonel Moreira
+medium | Americas | At the 2014 World Cup, Costa Rica reached which round? | Quarter-finals | Semi-finals | Round of 16 | Group stage
+medium | Americas | Honduras' national team is nicknamed "Los...?" | Catrachos | Ticos | Cuscatlecos | Canaleros
+medium | Americas | In Spanish football, what is a "golazo"? | A great goal | An own goal | A penalty | A late goal
+medium | Americas | In Spanish, what does "cancha" mean? | Pitch | Ball | Goal | Team
+medium | Americas | Which country will host the 2027 Women's World Cup? | Brazil | USA | England | Japan
+hard | Americas | Panama's coach at the 2018 World Cup came from which country? | Colombia | Argentina | Spain | Mexico
+hard | Americas | Panama beat which country 2-1 at the 2024 Copa América? | USA | Brazil | Uruguay | Argentina
+hard | Americas | Panama's Julio Dely Valdés played in Serie A for which club? | Cagliari | Juventus | AC Milan | Napoli
+hard | Americas | Who was the first player to appear at five World Cups? | Antonio Carbajal | Pelé | Lothar Matthäus | Rafael Márquez
+hard | Americas | The "Clásico Regio" is played in which Mexican city? | Monterrey | Guadalajara | Mexico City | Puebla
+hard | Americas | Club América against Chivas is known as...? | El Súper Clásico | El Clásico Regio | El Clásico Tapatío | La Final
+hard | Americas | Which colourful Mexico goalkeeper designed his own bright kits? | Jorge Campos | Guillermo Ochoa | Oswaldo Sánchez | Antonio Carbajal
+hard | Americas | Pelé played in the USA for which team in the 1970s? | New York Cosmos | LA Aztecs | Seattle Sounders | Tampa Bay Rowdies
+hard | Americas | Christian Pulisic is from which Pennsylvania town, famous for chocolate? | Hershey | Pittsburgh | Lancaster | Erie
+hard | Americas | In 1950, the USA beat which country 1-0 in a famous World Cup upset? | England | Brazil | Italy | Spain
+hard | Americas | Which two USA men's stars share the team record of 57 goals? | Donovan and Dempsey | Pulisic and Altidore | McBride and Wynalda | Donovan and Altidore
+hard | Americas | Which Italian missed the last penalty in the 1994 World Cup final? | Roberto Baggio | Paolo Maldini | Gianluca Vialli | Alessandro Del Piero
+hard | Americas | Before 2022, Canada's men had played at one World Cup. Which? | 1986 | 1970 | 1994 | 1998
+hard | Americas | Who is the only player to win three World Cups? | Pelé | Diego Maradona | Cafu | Franz Beckenbauer
+hard | Americas | Brazil kept the original World Cup trophy after winning in which year? | 1970 | 1962 | 1958 | 1994
+hard | Americas | In the 2014 World Cup semi-final, Germany beat Brazil by what score? | 7-1 | 5-0 | 4-1 | 6-2
+hard | Americas | Which Brazilian goalkeeper scored 131 goals in his career? | Rogério Ceni | Dida | Taffarel | Alisson
+hard | Americas | Which Paraguay goalkeeper was famous for scoring free kicks? | José Luis Chilavert | Justo Villar | Carlos Gamarra | Roque Santa Cruz
+hard | Americas | Who scored the famous "banana" free kick against France in 1997? | Roberto Carlos | Rivaldo | Ronaldinho | Juninho
+hard | Americas | Neymar's 2017 move to PSG cost a world-record how much? | 222 million euros | 100 million euros | 150 million euros | 300 million euros
+hard | Americas | The second leg of the 2018 Libertadores final was played in...? | Madrid | Buenos Aires | Miami | Lima
+hard | Americas | In which year was the Copa América first played? | 1916 | 1930 | 1950 | 1900
+hard | Americas | Jamaica's national team is nicknamed the...? | Reggae Boyz | Island Lions | Blue Wave | Soca Warriors
+hard | Americas | Jamaica played at its first World Cup in which year? | 1998 | 1994 | 2002 | 2010
+hard | Americas | Trinidad and Tobago's team is nicknamed the...? | Soca Warriors | Reggae Boyz | Canaleros | Island Kings
+
+# ---------------------------------------------------------------- the world (and the rules)
+easy | World | How many players does each team have on the pitch? | 11 | 10 | 12 | 9
+easy | World | How long is a normal football match? | 90 minutes | 60 minutes | 80 minutes | 100 minutes
+easy | World | Three goals by one player in a game is called a...? | Hat-trick | Triple | Treble | Three-peat
+easy | World | Which player may pick the ball up with their hands? | The goalkeeper | The captain | The defender | The striker
+easy | World | The goalkeeper can handle the ball anywhere on the pitch. | False
+easy | World | What colour card sends a player off? | Red | Yellow | Blue | Green
+easy | World | What colour card is a warning from the referee? | Yellow | Red | Green | White
+easy | World | Kicking the ball through a player's legs is called a...? | Nutmeg | Pretzel | Peanut | Noodle
+easy | World | What is a goal into your own net called? | An own goal | A back goal | A self goal | An oops goal
+easy | World | What is the person in charge of a match called? | The referee | The umpire | The judge | The captain
+easy | World | When do the teams swap ends of the pitch? | At half-time | After every goal | At each corner | Never
+easy | World | A free shot from the spot after a foul in the box is a...? | Penalty | Corner | Throw-in | Goal kick
+easy | World | How many goalkeepers does each team have on the pitch? | One | Two | None | Three
+easy | World | The ball goes out over the sideline. What happens next? | A throw-in | A corner kick | A penalty | A free kick
+easy | World | How many points does a team get for a win in a league? | 3 | 2 | 1 | 4
+easy | World | How many points does a team get for a draw? | 1 | 0 | 2 | 3
+easy | World | How many teams played at the 2026 World Cup? | 48 | 32 | 40 | 64
+easy | World | Which three countries hosted the 2026 World Cup? | USA, Canada, Mexico | USA, Mexico, Panama | Canada, USA, Cuba | Mexico, USA, Brazil
+easy | World | Which country won the 2022 World Cup? | Argentina | France | Brazil | Croatia
+easy | World | Where was the 2022 World Cup played? | Qatar | Russia | Brazil | Saudi Arabia
+easy | World | How often is the men's World Cup held? | Every four years | Every two years | Every three years | Every five years
+easy | World | Which country won the 2023 Women's World Cup? | Spain | England | USA | Sweden
+medium | World | Two goals by one player in a game is called a...? | Brace | Pair | Couple | Twin
+medium | World | A goalkeeper who lets in no goals keeps a clean...? | Sheet | Slate | Glove | Net
+medium | World | How far is the penalty spot from the goal line? | 12 yards (11 m) | 10 yards (9 m) | 15 yards (14 m) | 18 yards (16 m)
+medium | World | How long is each half of extra time? | 15 minutes | 10 minutes | 20 minutes | 30 minutes
+medium | World | A player can't be offside straight from a throw-in. | True
+medium | World | A player can be offside in their own half. | False
+medium | World | A goal can be scored straight from a throw-in. | False
+medium | World | A goal can be scored straight from the kick-off. | True
+medium | World | In a throw-in, how many hands must the player use? | Two | One | Either | None
+medium | World | What size ball is used in grown-up matches? | Size 5 | Size 4 | Size 3 | Size 6
+medium | World | What does VAR stand for? | Video Assistant Referee | Video Action Replay | Virtual Area Review | Video Angle Review
+medium | World | Where are FIFA's headquarters? | Zurich | Paris | Geneva | London
+medium | World | The 2026 World Cup was the first with how many host countries? | Three | Two | Four | One
+medium | World | Which stadium hosted the opening game of the 2026 World Cup? | Estadio Azteca | SoFi Stadium | MetLife Stadium | BMO Field
+medium | World | In 2026, Mexico became the first country to host how many World Cups? | Three | Two | Four | Five
+medium | World | Which countries host the 2030 World Cup? | Spain, Portugal, Morocco | Spain, Italy, France | Morocco, Egypt, Spain | Portugal, Spain, England
+medium | World | Which country is NOT hosting a 2030 World Cup game? | Brazil | Uruguay | Paraguay | Morocco
+medium | World | Who scored a hat-trick in the 2022 World Cup final? | Kylian Mbappé | Lionel Messi | Julián Álvarez | Olivier Giroud
+medium | World | The 2022 World Cup was played in which months? | November and December | June and July | May and June | January and February
+medium | World | Who won the Golden Ball for best player at the 2022 World Cup? | Lionel Messi | Kylian Mbappé | Luka Modrić | Antoine Griezmann
+medium | World | Which goalkeeper won the Golden Glove at the 2022 World Cup? | Emiliano Martínez | Hugo Lloris | Yassine Bounou | Dominik Livaković
+medium | World | Which African team reached the 2022 World Cup semi-finals? | Morocco | Senegal | Ghana | Cameroon
+medium | World | Which country won the 2018 World Cup in Russia? | France | Croatia | Belgium | England
+medium | World | Who did France beat in the 2018 World Cup final? | Croatia | Belgium | Argentina | England
+medium | World | Who won the 2014 World Cup in Brazil? | Germany | Argentina | Netherlands | Brazil
+medium | World | Who scored the winning goal in the 2014 World Cup final? | Mario Götze | Thomas Müller | Miroslav Klose | André Schürrle
+medium | World | In which year did Spain win its first World Cup? | 2010 | 2006 | 2014 | 1982
+medium | World | Who scored Spain's winner in the 2010 World Cup final? | Andrés Iniesta | David Villa | Xavi | Fernando Torres
+medium | World | The 2010 World Cup was the first in which continent? | Africa | Asia | Oceania | Europe
+medium | World | The 2002 World Cup was hosted by Japan and which country? | South Korea | China | Australia | Thailand
+medium | World | Which country won the 2002 World Cup? | Brazil | Germany | Turkey | South Korea
+medium | World | Who won the 2006 World Cup in Germany? | Italy | France | Germany | Portugal
+medium | World | Which country won Olympic men's football gold at Paris 2024? | Spain | France | Morocco | Argentina
+medium | World | Which team won Olympic women's football gold at Paris 2024? | USA | Brazil | Spain | Canada
+medium | World | Which Croatian won the 2018 Ballon d'Or? | Luka Modrić | Ivan Rakitić | Mario Mandžukić | Ivan Perišić
+medium | World | Which Spanish midfielder won the 2024 Ballon d'Or? | Rodri | Dani Carvajal | Lamine Yamal | Pedri
+medium | World | By 2023, how many times had Lionel Messi won the Ballon d'Or? | 8 | 6 | 7 | 5
+medium | World | How many times did Cristiano Ronaldo win the Ballon d'Or? | 5 | 4 | 6 | 3
+medium | World | Who won the women's Ballon d'Or in 2023 and 2024? | Aitana Bonmatí | Alexia Putellas | Jenni Hermoso | Patri Guijarro
+medium | World | Who won the women's Ballon d'Or in 2021 and 2022? | Alexia Putellas | Aitana Bonmatí | Irene Paredes | Mapi León
+medium | World | Who scored the winning goal in the 2023 Women's World Cup final? | Olga Carmona | Aitana Bonmatí | Alexia Putellas | Salma Paralluelo
+medium | World | The 2023 Women's World Cup was hosted by Australia and...? | New Zealand | Japan | Fiji | Indonesia
+medium | World | The Ballon d'Or's best goalkeeper award is named after...? | Lev Yashin | Gordon Banks | Dino Zoff | Peter Schmeichel
+medium | World | What was the original World Cup trophy called? | Jules Rimet Trophy | FIFA Cup | Victory Cup | Golden Globe
+hard | World | In which city was FIFA founded in 1904? | Paris | Zurich | London | Brussels
+hard | World | Where are UEFA's headquarters? | Nyon, Switzerland | Paris, France | Zurich, Switzerland | Brussels, Belgium
+hard | World | Scoring straight from a corner kick is called an...? | Olympic goal | Golden goal | Silver goal | Corner bonus
+hard | World | A chipped penalty down the middle is named after which player? | Antonín Panenka | Johan Cruyff | Zinedine Zidane | Andrea Pirlo
+hard | World | How wide is a full-size goal? | 8 yards (7.32 m) | 10 yards (9.14 m) | 6 yards (5.49 m) | 12 yards (10.97 m)
+hard | World | How tall is a full-size goal? | 8 feet (2.44 m) | 6 feet (1.83 m) | 10 feet (3.05 m) | 9 feet (2.74 m)
+hard | World | England first gave three points for a win in which decade? | 1980s | 1960s | 1970s | 1990s
+hard | World | Who scored a record 16 World Cup goals from 2002 to 2014? | Miroslav Klose | Ronaldo | Gerd Müller | Just Fontaine
+hard | World | Just Fontaine scored 13 goals at the 1958 World Cup for which country? | France | Brazil | Hungary | Sweden
+hard | World | Which Benfica star was top scorer at the 1966 World Cup? | Eusébio | Luís Figo | Rui Costa | Paulo Futre
+hard | World | Who is the only goalkeeper to win the Ballon d'Or? | Lev Yashin | Gianluigi Buffon | Manuel Neuer | Iker Casillas
+hard | World | Who is the only African player to win the Ballon d'Or? | George Weah | Didier Drogba | Samuel Eto'o | Mohamed Salah
+hard | World | George Weah later became president of which country? | Liberia | Ghana | Nigeria | Ivory Coast
+hard | World | Who won the Ballon d'Or in 2007, just before Messi and Ronaldo? | Kaká | Ronaldinho | Fabio Cannavaro | Andriy Shevchenko
+hard | World | Which defender won the Ballon d'Or in 2006? | Fabio Cannavaro | Paolo Maldini | John Terry | Lilian Thuram
+hard | World | Marta holds the Women's World Cup scoring record. Her country? | Brazil | USA | Germany | Norway

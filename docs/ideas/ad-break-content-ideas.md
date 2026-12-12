@@ -1,14 +1,15 @@
 # Ideas: content to show during live-TV ad breaks
 
 A brainstorm from 2026-12-04, kept for later sessions and last updated
-2026-12-06. The goal: during an ad break on Live TV (or a Pluto movie),
+2026-12-11. The goal: during an ad break on Live TV (or a Pluto movie),
 cover the ad with something for the family instead.
 
 ## Status
 
 | Part | State |
 |---|---|
-| Overlay player: [`service.livingroom.breaks`](../../scripts/kodi-addons/service.livingroom.breaks/) ("Break Time") | Built 2026-12-04, now 1.2.0; see the [README](../../scripts/kodi-addons/README.md#break-time) |
+| Overlay player: [`service.livingroom.breaks`](../../scripts/kodi-addons/service.livingroom.breaks/) ("Break Time") | Built 2026-12-04, now 1.3.0; see the [README](../../scripts/kodi-addons/README.md#break-time) |
+| Quiz redesign: short questions at three levels, ~500 football questions taking turns with general ones, moving aurora background | Built 2026-12-11 (the user's choices that day, below) |
 | Cards: trivia (#16), today in history (#18), memes (#23) | Built with the player, each switchable in the add-on's settings |
 | Stretch break (#24) | Built as the fallback card (`pause`) when nothing is cached yet |
 | Live TV: cover comes up 3 s early | Built 2026-12-05 (*Come up this early on Live TV*, 0–10 s). See [Break timing](#break-timing) |
@@ -16,6 +17,17 @@ cover the ad with something for the family instead.
 | Countdowns (#9) | Dropped from the first build (the user's choice, 2026-12-04) |
 | Music instead of ads (#26) | Tried 2026-12-04, not possible as hoped; see #26 |
 | Everything else below | Not started |
+
+Decisions made on 2026-12-11 (Break Time 1.3.0):
+- **Background:** one slowly moving gradient (an aurora) behind every card,
+  chosen over themed art per card or daily photos.
+- **Trivia, short and quick:** questions of one line (two at most), short
+  answers, 10 s to think and 5 s for the answer, so more fit in a break.
+- **A general challenge:** easy, medium and hard, shown on the card; each
+  break climbs easy → medium → hard in rounds of two. Still kid-safe.
+- **Football:** every other question, from a hand-written list (England,
+  Europe and the Americas, Panama included), in English, with its own
+  on/off setting.
 
 Decisions made on 2026-12-04:
 - **Audience:** a mixed family with young kids, so trivia is easy questions

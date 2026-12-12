@@ -1,4 +1,4 @@
-"""Break Time: covers ad breaks with trivia, memes and "on this day".
+"""Break Time: covers ad breaks with quiz questions, memes and "on this day".
 
 Runs in the background from Kodi's start. It watches what the Ad Break
 Badge (service.livingroom.ads) says about the break, in
@@ -16,7 +16,8 @@ the same JSON). Off during a break: the cover goes and the sound comes
 back straight away. On during a break: the rest of it is covered.
 
 In the background it keeps the cards fresh (cards.py): trivia weekly,
-"on this day" daily, a few memes daily. A JSONRPC.NotifyAll from sender
+"on this day" daily, a few memes daily (the football questions ship with
+the add-on). A JSONRPC.NotifyAll from sender
 "livingroom.breaks", message "refresh", refreshes them all now.
 """
 import json
@@ -88,7 +89,7 @@ class Service(xbmc.Monitor):
             self.least = int(float(ADDON.getSetting("min_break") or 15))
         except ValueError:
             self.least = 15
-        self.kinds = [k for k in ("trivia", "history", "meme") if setting_bool(k)]
+        self.kinds = [k for k in ("trivia", "football", "history", "meme") if setting_bool(k)]
         self.gallery = ADDON.getSetting("gallery") or None
 
     def publish(self, announce=True):
@@ -130,7 +131,7 @@ class Service(xbmc.Monitor):
         while not self.abortRequested():
             force = self.force.is_set()
             self.force.clear()
-            kinds = ["memes" if k == "meme" else k for k in self.kinds]
+            kinds = ["memes" if k == "meme" else k for k in self.kinds if k != "football"]
             self.cards.refresh(kinds, wait=self.waitForAbort, force=force)
             end = time.time() + REFRESH_EVERY
             while time.time() < end and not self.force.is_set():

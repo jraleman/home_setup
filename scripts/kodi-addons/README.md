@@ -18,7 +18,7 @@ The next two are the house's [chat](#chat): a page for phones, and the
 add-on on the TV that keeps the messages and shows them under *Options*.
 The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
 playing while it's an ad, [Break Time](#break-time) covers those ads with
-trivia, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
+a quiz, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
 picks what the TV shows while a radio station plays. [itch.io](#itchio) puts
 indie games for old consoles on the Games menu, and [Seasonal](#seasonal)
 lists the season's row on Home (Christmas, Halloween…).
@@ -42,7 +42,7 @@ lists the season's row on Home (Christmas, Halloween…).
 | [`plugin.program.itchio`](plugin.program.itchio/) | **Homebrew** (style *Landscape*) on Games | itch.io games for old consoles, downloaded and played by RetroPlayer, with your own library: see [itch.io](#itchio) |
 | [`plugin.video.seasonal`](plugin.video.seasonal/) | **Christmas**, **Halloween**, **Easter**, **Chinese New Year** (style *Landscape*), only in season | The season's movies and shows from Pluto TV, and CCTV's Spring Festival Gala; the row is added and removed by [`scripts/seasonal/`](../seasonal/README.md): see [Seasonal](#seasonal) |
 | [`service.livingroom.ads`](service.livingroom.ads/) | *(none, runs in the background)* | During ad breaks, an **AD** badge on the Now playing tile, the small video window and the web remote: see [Ad Break Badge](#ad-break-badge) |
-| [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with trivia, kid-safe memes and "on this day": see [Break Time](#break-time) |
+| [`service.livingroom.breaks`](service.livingroom.breaks/) | *(none, runs in the background)* | During ad breaks, mutes the ads and covers them with a quick quiz (football and general), kid-safe memes and "on this day": see [Break Time](#break-time) |
 | [`service.livingroom.viz`](service.livingroom.viz/) | *(none, runs in the background)* | A music visualizer while a radio station plays, set up to look good on the Pi: one you choose in the web remote, or a different look per station: see [Visualizer Shuffle](#visualizer-shuffle) |
 
 ## Install
@@ -180,23 +180,24 @@ draws the badge again.
 `service.livingroom.breaks` uses the Ad Break Badge's
 `LivingRoom.Ad.Info` (so it needs that add-on). While a break is on and the
 video is full screen, it mutes Kodi's sound (not the TV's) and covers the
-picture with cards for the family, then goes away and unmutes when the show
-comes back:
+picture with cards for the family over a slowly drifting aurora, then goes
+away and unmutes when the show comes back:
 
 ```
  Break time                                         ┌──────────────┐
  The ads are on mute. The show comes back by itself.│ Back in 1:42 │
                                                     └──────────────┘
-                      TRIVIA  ·  ANIMALS
-        Which class of animals are newts members of?
+                             ( MEDIUM )
+                      FOOTBALL  ·  THE AMERICAS
+            Panama's national team is nicknamed "Los...?"
 
      ┌─────────────────────────┐   ┌─────────────────────────┐
-     │ (A) Fish                │   │ (B) Amphibian           │
+     │ (A) Canaleros           │   │ (B) Ticos               │
      └─────────────────────────┘   └─────────────────────────┘
      ┌─────────────────────────┐   ┌─────────────────────────┐
-     │ (C) Reptiles            │   │ (D) Mammals             │
+     │ (C) Catrachos           │   │ (D) Cuscatlecos         │
      └─────────────────────────┘   └─────────────────────────┘
-                                                    Answer in 9
+                                                    Answer in 7
      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
         OK shows the answer · Back: to the show · Up/Down: change channel
@@ -204,13 +205,19 @@ comes back:
 
 | Card | From | Kept fresh |
 |---|---|---|
-| **Trivia** | [Open Trivia DB](https://opentdb.com): easy questions from General knowledge, Films, Music, Video games, Science & nature, Geography, Animals and Cartoons. The answer turns green after 16 s, or at the very end of the break | Weekly; a question isn't asked again until all of them have been |
+| **Football questions** | [`football.txt`](service.livingroom.breaks/football.txt), about 500 written for Break Time: England (Premier League, FA Cup, the Lionesses…), Europe (Champions League, La Liga, Serie A, Bundesliga, the Euros) and the Americas (World Cup, Copa América, Libertadores, MLS, Liga MX, Panama), plus the rules | Ships with the add-on; add lines to the file (its header says how) and check it with `python3 cards.py football` |
+| **General questions** | [Open Trivia DB](https://opentdb.com): easy, medium and hard, from 16 categories (General knowledge, Science & nature, Geography, History, Animals, Sports without football…). Only short ones: a question of 80 letters at most, answers of 26 | Weekly; a question isn't asked again until all of its level have been |
 | **Memes** | The family's gallery (`https://www.jraleman.com/memes/`, the *Meme gallery* setting). **Only the memes listed in [`memes-allowed.json`](service.livingroom.breaks/memes-allowed.json) show** | The list of pictures daily, and 12 new pictures a day (80 kept on the Pi) |
 | **On this day** | Wikipedia's selected events for today, with the article's picture | Daily |
 
-They take turns (trivia, meme, on this day, meme…), fitted to the time left
-in the break when it's known. When nothing has been fetched yet (no
-network), the cards are little stretch-and-breathe breaks instead.
+Questions come in rounds of two, a football one and a general one, with a
+meme or "on this day" between rounds. Every break starts easy and gets
+harder round by round: easy, medium, hard, then easy again (the level is
+on the card, green, amber or red). Each question gives 10 s to think
+before the right answer turns green for 5 s, and the cards are fitted to
+the time left in the break when it's known. When nothing has been fetched
+yet (no network), the football questions still play, and the other cards
+are little stretch-and-breathe breaks instead.
 
 **Kids watch, so the content is filtered.** The gallery has adult memes,
 and only some are named `NSFW_`, so it works from an allowlist instead.
@@ -222,7 +229,8 @@ is added to `allowed` (Kodi's log says how many are waiting:
 meme hides it on that TV for good. Trivia questions and "on this day"
 events that mention war, killing, crime, disasters, drugs, alcohol and the
 like are dropped ([`cards.py`](service.livingroom.breaks/cards.py),
-`NOT_FOR_KIDS`). Wikipedia's selected events lean heavily that way, so
+`NOT_FOR_KIDS`); the football questions were written to be kid-safe from
+the start. Wikipedia's selected events lean heavily that way, so
 most days only about half of them show.
 
 The remote while it's up: **OK** or **Right** next card (on a question,
@@ -251,19 +259,21 @@ moves the end earlier too.
 
 Settings (*Services → Break Time → Configure*): covering on or off, how
 early on Live TV, Live TV and/or movies, mute or not, leave breaks shorter
-than 15 s alone, and each kind of card on or off.
+than 15 s alone, and each kind of card on or off (football and general
+questions separately).
 
 To try it without waiting for an ad (sound is never muted in a preview):
 
 ```bash
 ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,preview,40)"'          # a 40 s break
-ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,preview,30,meme)"'     # one kind: trivia, history, meme, pause
+ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,preview,30,meme)"'     # one kind: football, trivia, quiz (both), history, meme, pause
 ssh root@192.168.1.3 'kodi-send --action="RunScript(service.livingroom.breaks,refresh)"'             # fetch all the cards again
 ```
 
 On a computer, `python3 cards.py trivia|history|memes` fetches into
-`./cards-test` and prints a few cards, and `python3 make-art.py` draws the
-textures and icon again. Live TV breaks are only as well timed as the Ad
+`./cards-test` and prints a few cards, `python3 cards.py football` checks
+`football.txt`, and `python3 make-art.py` draws the textures (the two
+aurora fields included) and icon again. Live TV breaks are only as well timed as the Ad
 Break Badge's estimate (a few seconds); if the cover comes up late or early
 on live channels, adjust that add-on's *Extra delay*.
 

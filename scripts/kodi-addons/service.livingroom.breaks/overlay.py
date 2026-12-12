@@ -1,8 +1,10 @@
 """One ad break on the TV: the full-screen window and what it shows.
 
-Cards take turns (trivia, meme, history, meme, ...) and are chosen to fit
-the time left in the break, when it's known: a trivia question gets the
-last half-minute so its answer comes up as the show comes back, and a card
+Questions come in rounds of two (football and general take turns), with a
+meme or "on this day" between rounds. Each break starts easy and gets
+harder round by round: easy, medium, hard, then easy again. Cards are
+chosen to fit the time left in the break, when it's known: a question can
+be the last card so its answer comes up as the show comes back, and a card
 never leaves a few seconds of nothing at the end.
 
 The remote, while it's up:
@@ -22,9 +24,12 @@ import xbmcgui
 XML = "script-livingroom-breaks.xml"
 BAR, BAR_WIDTH = 300, 1600            # the question's time bar (id, full width)
 
-CYCLE = ["trivia", "meme", "history", "meme"]
-TIME = {"question": 16, "answer": 6, "history": 15, "meme": 11, "pause": 15}
-LEAST = {"trivia": 18, "history": 9, "meme": 7, "pause": 7}   # no point starting with less left
+CYCLE = ["quiz", "quiz", "meme", "quiz", "quiz", "history"]
+QUIZ = ("trivia", "football")         # the settings that make up "quiz" (cards.question)
+LEVELS = ("easy", "medium", "hard")   # a round is two questions; each round one level up
+LEVEL_COLOUR = {"easy": "FF35B565", "medium": "FFFFB13B", "hard": "FFFF5C7A"}
+TIME = {"question": 10, "answer": 5, "history": 15, "meme": 11, "pause": 15}
+LEAST = {"quiz": 12, "history": 9, "meme": 7, "pause": 7}   # no point starting with less left
 TAIL = 7                             # never leave less than this at the end: stretch the card
 
 BACK = (9, 10, 92, 216, 247, 275)    # every kind of Back
@@ -34,9 +39,9 @@ FORWARD = {3: "Up", 4: "Down", 13: "Stop", 12: "Pause", 79: "Play", 229: "PlayPa
            184: "ChannelUp", 185: "ChannelDown", 11: "Info"}
 FORWARD.update({58 + n: "Number%d" % n for n in range(10)})
 
-TILE = "33FFFFFF"                     # an answer, before the reveal
-TILE_RIGHT = "FF35B565"
-TILE_WRONG = "14FFFFFF"
+TILE = "70080A22"                     # an answer, before the reveal: dark glass on the aurora
+TILE_RIGHT = "FF2FB35E"
+TILE_WRONG = "38080A22"
 INK = "FFF3F5FB"
 INK_DIM = "66F3F5FB"
 
@@ -73,7 +78,9 @@ class Break:
 
     def __init__(self, cards, kinds, path, log, live=False, mute=True, muted_marker=None):
         self.cards = cards
-        self.kinds = [k for k in kinds if k in ("trivia", "history", "meme")]
+        self.sources = [k for k in kinds if k in QUIZ]
+        self.kinds = (["quiz"] if self.sources else []) + [k for k in kinds if k in ("history", "meme")]
+        self.asked = 0                  # questions so far this break: sets the level
         self.log = log
         self.live = live
         self.mute = mute
@@ -179,7 +186,11 @@ class Break:
             kind = CYCLE[(self.ci + i) % len(CYCLE)]
             if kind not in self.kinds or (left is not None and left < LEAST[kind]):
                 continue
-            card = getattr(self.cards, kind)()
+            if kind == "quiz":
+                card = self.cards.question(LEVELS[(self.asked // 2) % len(LEVELS)], self.sources)
+                self.asked += 1 if card else 0
+            else:
+                card = getattr(self.cards, kind)()
             if card:
                 self.ci = (self.ci + i + 1) % len(CYCLE)
                 return card
@@ -197,10 +208,10 @@ class Break:
         kind = card["kind"]
         if kind == "trivia":
             q = TIME["question"]
-            if left is not None and left - (q + TIME["answer"]) < LEAST["trivia"]:
+            if left is not None and left - (q + TIME["answer"]) < LEAST["quiz"]:
                 # the last question of the break: the answer comes as the show does
                 # (or stays up a bit longer, rather than a question that drags)
-                q = min(24, max(10, left - TIME["answer"]))
+                q = min(16, max(8, left - TIME["answer"]))
             self.phase = "question"
             self.reveal_at = now + q
             self.due = self.reveal_at + TIME["answer"]
@@ -220,8 +231,9 @@ class Break:
             n = len(card["answers"])
             w.setProperty("n", str(n))
             w.setProperty("cat", card["cat"].upper())
+            w.setProperty("level", card.get("level", "easy").upper())
+            w.setProperty("levelc", LEVEL_COLOUR.get(card.get("level"), LEVEL_COLOUR["easy"]))
             w.setProperty("q", card["q"])
-            w.setProperty("qbig", "true" if len(card["q"]) <= 105 else "")
             for i in range(4):
                 w.setProperty("a%d" % (i + 1), card["answers"][i] if i < n else "")
             self.paint_answers(False)

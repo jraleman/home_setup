@@ -1,8 +1,9 @@
 """Break Time by hand, for trying it out:
 
     RunScript(service.livingroom.breaks,preview)              a pretend 60-second break
-    RunScript(service.livingroom.breaks,preview,30,trivia)    30 seconds of one kind only:
-                                                              trivia, history, meme or pause
+    RunScript(service.livingroom.breaks,preview,30,football)  30 seconds of one kind only:
+                                                              trivia (general), football,
+                                                              quiz (both), history, meme or pause
     RunScript(service.livingroom.breaks,preview,10,meme,mute) the same, muting Kodi like a real break
     RunScript(service.livingroom.breaks,refresh)              fetch all the cards again now
 
@@ -29,7 +30,8 @@ def log(msg, warn=False):
 
 def preview(seconds=60, kind=None, mute=False):
     cards = Cards(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), log, gallery=ADDON.getSetting("gallery") or None)
-    kinds = [kind] if kind and kind != "all" else ["trivia", "history", "meme"]
+    kinds = {"quiz": ["trivia", "football"]}.get(kind, [kind]) if kind and kind != "all" else \
+        ["trivia", "football", "history", "meme"]
     brk = overlay.Break(cards, [k for k in kinds if k != "pause"], ADDON.getAddonInfo("path"), log,
                         live=False, mute=mute)
     end = time.time() + seconds

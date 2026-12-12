@@ -1,11 +1,16 @@
 """The cards shown during ad breaks, and where they come from.
 
-Three kinds, each kept in the add-on's data folder so a break never waits on
-the network (the service refreshes them in the background):
+Four kinds. The fetched ones are kept in the add-on's data folder so a
+break never waits on the network (the service refreshes them in the
+background):
 
-  trivia   Open Trivia DB (opentdb.com, free, CC BY-SA 4.0): easy questions
-           from family categories, refreshed weekly. A question isn't asked
-           again until the whole pool has been.
+  trivia   Open Trivia DB (opentdb.com, free, CC BY-SA 4.0): short questions
+           at all three levels (easy, medium, hard) from general categories,
+           refreshed weekly.
+  football football.txt, written for this add-on: England, Europe and the
+           Americas. Nothing to fetch.
+           The two take turns (question()), and a question isn't asked again
+           until all of its level have been.
   history  Wikipedia's "On this day" (the selected events), refreshed daily.
            Wars, crimes, disasters and the like are left out: young kids
            watch.
@@ -20,7 +25,11 @@ Nothing here needs Kodi, so it runs on a computer too:
 
     python3 cards.py trivia|history|memes [folder]
 
-fetches into `folder` (default ./cards-test) and prints what it got.
+fetches into `folder` (default ./cards-test) and prints what it got, and
+
+    python3 cards.py football
+
+checks football.txt (lengths, answers, levels) and prints a few questions.
 """
 import hashlib
 import html
@@ -36,14 +45,24 @@ import urllib.request
 UA = "LivingRoomBreaks/1.0 (Kodi add-on on a home TV)"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# Open Trivia DB categories for a mixed audience with young kids
+# Open Trivia DB categories for a general quiz (kid-safe words only, below)
 TRIVIA_CATEGORIES = {
-    9: "General knowledge", 11: "Films", 12: "Music", 15: "Video games",
-    17: "Science & nature", 22: "Geography", 27: "Animals", 32: "Cartoons",
+    9: "General knowledge", 10: "Books", 11: "Films", 12: "Music", 15: "Video games",
+    17: "Science & nature", 18: "Computers", 19: "Maths", 20: "Myths & legends",
+    21: "Sports", 22: "Geography", 23: "History", 25: "Art", 27: "Animals",
+    28: "Vehicles", 32: "Cartoons",
 }
 TRIVIA_EVERY = 7 * 86400
-TRIVIA_KEEP = 800
+TRIVIA_KEEP = 2000
 TRIVIA_PAUSE = 6          # opentdb.com allows one request every 5 seconds
+TRIVIA_VERSION = 2        # 2: all levels, short questions only (1: easy, any length)
+
+# Short and quick: a question fits two lines on the TV (most fit one), an answer one line
+Q_MAX = 80
+A_MAX = 26
+LEVELS = ("easy", "medium", "hard")
+FOOTBALL = os.path.join(HERE, "football.txt")
+REGIONS = {"England": "England", "Europe": "Europe", "Americas": "The Americas", "World": "World"}
 
 MEMES_EVERY = 86400
 MEMES_PER_DAY = 12        # new pictures downloaded per refresh
@@ -70,7 +89,12 @@ NOT_FOR_KIDS = re.compile(r"\b(" + "|".join([
     r"gambl\w*", r"strip\w*", r"porn\w*", r"nude", r"naked", r"playboy", r"violen\w*", r"fight\w*",
     r"enslav\w*", r"captur\w*", r"hanged", r"behead\w*", r"burned", r"burnt", r"fire", r"fires",
     r"protest\w*", r"scandal\w*", r"abort\w*", r"crim\w*", r"trial", r"sentenced", r"convict\w*",
+    r"ballbreak\w*",
 ])+ r")\b", re.I)
+
+# football.txt has its own questions: a general "Sports" one about football would repeat them
+FOOTBALL_TOPIC = re.compile(r"\b(football|soccer|fifa|uefa|world cup|premier league|champions league|"
+                            r"la liga|serie a|bundesliga|copa|goals?)\b", re.I)
 
 # The cards when nothing else is there (no network yet): no data needed.
 PAUSES = [
@@ -122,6 +146,50 @@ def kid_safe(*texts):
     return not any(NOT_FOR_KIDS.search(t or "") for t in texts)
 
 
+def short(q, answers):
+    return len(q) <= Q_MAX and all(len(a) <= A_MAX for a in answers)
+
+
+def read_football(path=FOOTBALL):
+    """football.txt as questions, and the problems found in it (line: what)."""
+    questions, problems, seen = [], [], set()
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        return [], ["%s: %r" % (path, e)]
+    for n, line in enumerate(lines, 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [tidy(p) for p in line.split("|")]
+        if len(parts) not in (4, 7):
+            problems.append("line %d: %d parts, not 4 (true or false) or 7" % (n, len(parts)))
+            continue
+        level, region, q, right, wrong = parts[0].lower(), parts[1], parts[2], parts[3], parts[4:]
+        bad = []
+        if level not in LEVELS:
+            bad.append("level %r" % parts[0])
+        if region not in REGIONS:
+            bad.append("region %r" % region)
+        if not wrong and right not in ("True", "False"):
+            bad.append("a true-or-false answer must be True or False")
+        if not short(q, [right] + wrong):
+            bad.append("too long")
+        if len({a.lower() for a in [right] + wrong}) != len(wrong) + 1:
+            bad.append("an answer twice")
+        if q.lower() in seen:
+            bad.append("asked twice")
+        if bad:
+            problems.append("line %d: %s" % (n, ", ".join(bad)))
+            continue
+        seen.add(q.lower())
+        questions.append({"id": "fb" + hashlib.sha1(q.encode("utf-8")).hexdigest()[:10],
+                          "cat": "Football · " + REGIONS[region], "level": level, "q": q,
+                          "right": right, "wrong": wrong, "bool": not wrong})
+    return questions, problems
+
+
 class Cards:
     """All three kinds, their cache and what has been shown, in `folder`."""
 
@@ -130,8 +198,10 @@ class Cards:
         self.log = log
         self.state_file = os.path.join(folder, "state.json")
         self.state = load(self.state_file, {})
-        for k, v in (("asked", {}), ("hidden", []), ("memes_shown", []), ("history_shown", {})):
+        for k, v in (("asked", {}), ("hidden", []), ("memes_shown", []), ("history_shown", {}),
+                     ("turn", 0)):
             self.state.setdefault(k, v)
+        self._football = None
         allow = load(os.path.join(HERE, "memes-allowed.json"), {})
         self.allowed = allow.get("allowed") or {}
         self.left_out = set(allow.get("left_out") or [])
@@ -145,13 +215,22 @@ class Cards:
         save(self.state_file, self.state)
 
     # ---------------------------------------------------------------- trivia
+    def trivia_pool(self):
+        """The cached questions. A pool from before version 2 keeps its short questions, as easy."""
+        pool = load(self.path("trivia.json"), {"questions": []})
+        if pool.get("v") != TRIVIA_VERSION:
+            pool["questions"] = [dict(q, level=q.get("level") or "easy") for q in pool.get("questions", [])
+                                 if short(q["q"], [q["right"]] + q["wrong"])]
+            pool["fetched"] = 0                     # fetch the new kind now
+        return pool
+
     def trivia_stale(self):
-        pool = load(self.path("trivia.json"), {})
-        fresh = [q for q in pool.get("questions", []) if q["id"] not in self.state["asked"]]
-        return time.time() - pool.get("fetched", 0) > TRIVIA_EVERY or len(fresh) < 40
+        pool = self.trivia_pool()
+        fresh = [q for q in pool["questions"] if q["id"] not in self.state["asked"]]
+        return time.time() - pool.get("fetched", 0) > TRIVIA_EVERY or len(fresh) < 60
 
     def refresh_trivia(self, wait=time.sleep):
-        pool = load(self.path("trivia.json"), {"questions": []})
+        pool = self.trivia_pool()
         have = {q["id"] for q in pool["questions"]}
         added, failed = 0, []
         for i, (cat, name) in enumerate(TRIVIA_CATEGORIES.items()):
@@ -163,7 +242,7 @@ class Cards:
             while amounts and tries < 6:
                 tries += 1
                 try:
-                    d = json.loads(get("https://opentdb.com/api.php?amount=%d&category=%d&difficulty=easy"
+                    d = json.loads(get("https://opentdb.com/api.php?amount=%d&category=%d"
                                        "&encode=url3986" % (amounts[0], cat)))
                 except urllib.error.HTTPError as e:
                     if e.code != 429:
@@ -191,34 +270,74 @@ class Cards:
                 q = tidy(un(r["question"]))
                 right = tidy(un(r["correct_answer"]))
                 wrong = [tidy(un(a)) for a in r["incorrect_answers"]]
-                if not kid_safe(q, right, *wrong):
+                level = r.get("difficulty") if r.get("difficulty") in LEVELS else "medium"
+                if not kid_safe(q, right, *wrong) or not short(q, [right] + wrong):
+                    continue
+                if name == "Sports" and FOOTBALL_TOPIC.search(" ".join([q, right] + wrong)):
                     continue
                 qid = hashlib.sha1(q.encode("utf-8")).hexdigest()[:12]
                 if qid in have:
                     continue
                 have.add(qid)
-                pool["questions"].append({"id": qid, "cat": name, "q": q, "right": right, "wrong": wrong,
-                                          "bool": r["type"] == "boolean"})
+                pool["questions"].append({"id": qid, "cat": name, "level": level, "q": q, "right": right,
+                                          "wrong": wrong, "bool": r["type"] == "boolean"})
                 added += 1
         pool["questions"] = pool["questions"][-TRIVIA_KEEP:]
+        pool["v"] = TRIVIA_VERSION
         # a category that failed is tried again in an hour, not next week
         pool["fetched"] = time.time() - (TRIVIA_EVERY - 3600 if failed else 0)
         save(self.path("trivia.json"), pool)
         self.log("trivia: %d new questions, %d in all%s" % (
             added, len(pool["questions"]), "; failed: " + ", ".join(failed) if failed else ""))
 
-    def trivia(self):
-        pool = load(self.path("trivia.json"), {}).get("questions", [])
+    def trivia(self, level=None):
+        """A general question (Open Trivia DB) at this level, if there's one, or None."""
+        return self.ask(self.trivia_pool()["questions"], level)
+
+    def football(self, level=None):
+        """A football question (football.txt) at this level, or None."""
+        if self._football is None:
+            self._football, problems = read_football()
+            for p in problems[:5]:
+                self.log("football.txt %s" % p, True)
+        return self.ask(self._football, level)
+
+    def question(self, level=None, sources=("football", "trivia")):
+        """The next question: football and general take turns (the other fills in when one has none)."""
+        sources = [s for s in ("football", "trivia") if s in sources]
+        if not sources:
+            return None
+        turn = self.state["turn"] % len(sources)
+        for s in sources[turn:] + sources[:turn]:
+            card = getattr(self, s)(level)
+            if card:
+                self.state["turn"] = (sources.index(s) + 1) % len(sources)
+                self.save_state()
+                return card
+        return None
+
+    def ask(self, pool, level=None):
+        """Pick a question not asked lately: this level if there are any, else the nearest."""
         if not pool:
             return None
         asked = self.state["asked"]
-        fresh = [q for q in pool if q["id"] not in asked]
-        if not fresh:                               # all asked: start again
-            asked.clear()
-            fresh = pool
-        q = random.choice(fresh)
+        fresh = None
+        order = list(LEVELS) if level not in LEVELS else (
+            [level] + sorted((l for l in LEVELS if l != level),
+                             key=lambda l: abs(LEVELS.index(l) - LEVELS.index(level))))
+        for lv in order:
+            at = [q for q in pool if (q.get("level") or "easy") == lv] if level in LEVELS else pool
+            if not at:
+                continue
+            fresh = [q for q in at if q["id"] not in asked]
+            if not fresh:                           # all of this level asked: start it again
+                for q in at:
+                    asked.pop(q["id"], None)
+                fresh = at
+            break
+        q = random.choice(fresh or pool)
         asked[q["id"]] = int(time.time())
-        if len(asked) > 3000:
+        if len(asked) > 4000:
             for k in sorted(asked, key=asked.get)[:1000]:
                 del asked[k]
         self.save_state()
@@ -227,8 +346,8 @@ class Cards:
         else:
             answers = q["wrong"][:3] + [q["right"]]
             random.shuffle(answers)
-        return {"kind": "trivia", "cat": q["cat"], "q": q["q"], "answers": answers,
-                "correct": answers.index(q["right"])}
+        return {"kind": "trivia", "cat": q["cat"], "level": q.get("level") or "easy", "q": q["q"],
+                "answers": answers, "correct": answers.index(q["right"])}
 
     # --------------------------------------------------------------- history
     def history_file(self, day=None):
@@ -421,6 +540,15 @@ PICK = {"memes": "meme"}      # refresh_memes fills what meme() picks from
 if __name__ == "__main__":
     import sys
     kind = sys.argv[1] if len(sys.argv) > 1 else "trivia"
+    if kind == "football":
+        qs, problems = read_football()
+        print("\n".join(problems) or "football.txt: no problems")
+        for lv in LEVELS:
+            print("%-6s %d" % (lv, sum(q["level"] == lv for q in qs)))
+        for r in REGIONS.values():
+            print("%-12s %d" % (r, sum(q["cat"].endswith(r) for q in qs)))
+        print("%d questions" % len(qs))
+        sys.exit(1 if problems else 0)
     c = Cards(os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else "cards-test"))
     c.refresh([kind], force=True)
     for _ in range(3):

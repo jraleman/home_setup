@@ -10,7 +10,8 @@
     <setting id="min_break" type="slider" label="Leave breaks shorter than this alone (seconds)" default="15" range="5,5,60" option="int"/>
   </category>
   <category label="Cards">
-    <setting id="trivia" type="bool" label="Trivia (easy, family categories)" default="true"/>
+    <setting id="trivia" type="bool" label="General questions (Open Trivia DB: easy, medium and hard)" default="true"/>
+    <setting id="football" type="bool" label="Football questions (England, Europe, the Americas)" default="true"/>
     <setting id="history" type="bool" label="On this day (Wikipedia)" default="true"/>
     <setting id="meme" type="bool" label="Memes" default="true"/>
     <setting id="gallery" type="text" label="Meme gallery" default="https://www.jraleman.com/memes/"/>
