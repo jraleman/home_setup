@@ -1,0 +1,12 @@
+[Unit]
+Description=Network watchdog: reconnect eth0/wlan0 when the router stops answering
+After=connman.service
+
+[Service]
+ExecStart=/bin/sh /storage/pi-system/network-watchdog.sh
+Restart=always
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

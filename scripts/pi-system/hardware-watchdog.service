@@ -1,0 +1,13 @@
+[Unit]
+Description=Reboot the Pi by itself if it freezes (hardware watchdog, 15 s)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# systemd pets /dev/watchdog0 every 7.5 s; if the system hangs, the chip resets it.
+# LibreELEC's /etc is read-only, so set it at runtime instead of in system.conf.
+ExecStart=/usr/bin/busctl set-property org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager RuntimeWatchdogUSec t 15000000
+ExecStop=/usr/bin/busctl set-property org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager RuntimeWatchdogUSec t 0
+
+[Install]
+WantedBy=multi-user.target
