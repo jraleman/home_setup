@@ -1,19 +1,45 @@
-/* Living room chat. Everything goes through Kodi on the same address:
+/* Living room chat: the chat itself, one piece that two pages show.
+   - The remote shows it in its Chat tab: webinterface.livingroom's app.js
+     loads this file from /addons/webinterface.livingroom.chat/chat.js when
+     the chat add-on is on the TV.
+   - The chat's own page (index.html, here) shows it alone: guests open it
+     from the QR code on the TV, and it can be a home-screen app of its own.
+   LivingRoomChat.mount(host, options) draws it in host's shadow root, styled
+   by chat.css, so the page's styles and the chat's stay apart. Both pages
+   are on the TV's address, so they share who you are (chat.uid, chat.me) and
+   the last message you read (chat.read) in localStorage.
+
+   Everything goes through Kodi on that address:
    - sending is a Kodi announcement (JSON-RPC JSONRPC.NotifyAll, sender
-     "livingroom.chat"): say, react, typing;
+     "livingroom.chat"): say, react, typing, here, gone, read;
    - the Chat add-on on the TV (script.livingroom.chat) stores each message and
-     answers with said / reacted, which every phone hears on Kodi's WebSocket
-     (port 9090);
+     answers with said / reacted / present / seen / cleared, which every phone
+     hears on Kodi's WebSocket (port 9090);
    - the last 100 messages are in the Home window property LivingRoom.Chat
      (who's here and who read what: LivingRoom.ChatHere, LivingRoom.ChatSeen),
-     read with XBMC.GetInfoLabels when the page opens, after the WebSocket
+     read with XBMC.GetInfoLabels when the chat starts, after the WebSocket
      reconnects, and every 3 seconds when there's no WebSocket.
    See script.livingroom.chat/chat.py for the messages themselves.
-   "Play on TV" uses the remote's link handling, /links.js (Links). The last
-   message read (chat.read in localStorage) is also what the remote's chat
-   button counts its dot from. */
+   "Play on TV" uses the remote's link handling, /links.js (Links).
+
+   mount's options, all optional:
+     standalone    the chat's own page: a page title, and its own offline
+                   banner, toast and WebSocket
+     active        on screen from the start (default: true). Only while it's
+                   on screen does it say you're here, count messages as read,
+                   or ask your name. setActive() changes it.
+     live()        true while the page's own WebSocket to Kodi is open. The
+                   page then hands over the chat's announcements (notify) and
+                   calls resync() when it reconnects; the chat opens none.
+     toast(text)   the page's own toast
+     play(link, queue)  the page plays the chat's links itself
+     onUnread(n)   messages from others not read yet, whenever that changes
+     onCompose(on) the phone's keyboard is up for the message box, or not
+   mount resolves to { notify(method, data), resync(), setActive(on) }. */
 "use strict";
 
+window.LivingRoomChat = (() => {
+const BASE = new URL(".", document.currentScript ? document.currentScript.src : location.href).href;
 const SENDER = "livingroom.chat";
 const KEEPER = "script.livingroom.chat";
 const PROP = "Window(Home).Property(LivingRoom.Chat)";
@@ -24,7 +50,7 @@ const MAX_TEXT = 500;
 const TYPING_EVERY = 2500, TYPING_FOR = 5000;   // ms
 const NOT_SENT_AFTER = 8000;                    // ms without "said"
 const HERE_EVERY = 15000;                       // ms: "I'm here" again (the TV forgets after 40 s)
-const TITLE = "Living room chat";
+const NEAR = 90;                                // px from the bottom that still counts as the bottom
 const LINKS = typeof Links !== "undefined" ? Links : null;    // /links.js, from the remote
 
 // The same critters and reactions as chat.py on the TV: change both together.
@@ -55,7 +81,6 @@ const REACTIONS = [
 ];
 const REACTION = Object.fromEntries(REACTIONS.map(([id, art, label]) => [id, { art, label }]));
 
-const $ = (sel, root = document) => root.querySelector(sel);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -63,7 +88,7 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
-const artSrc = (code) => `art/${code}.svg`;
+const artSrc = (code) => `${BASE}art/${code}.svg`;
 const critterOf = (id) => CRITTER[id] || CRITTER.cat;
 function randomId() {
   // crypto.randomUUID needs https; getRandomValues works on the TV's http address
@@ -72,6 +97,7 @@ function randomId() {
 }
 function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } }
 function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+const validMe = (m) => (m && m.name && CRITTER[m.critter] && m.critter !== "tv" ? m : null);
 function svgIcon(name) {
   const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use");
   s.setAttribute("aria-hidden", "true");
@@ -79,7 +105,7 @@ function svgIcon(name) {
   s.append(u);
   return s;
 }
-// a little round patch with a critter on it
+// a little round felt patch with a critter on it
 function face(critter, cls = "") {
   const c = critterOf(critter), f = el("span", ("patch " + cls).trim()), img = el("img");
   f.style.setProperty("--c", c.color);
@@ -94,8 +120,125 @@ function joinNames(names) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // "@Leo" in a text, but not "@Leonard"
 const atName = (name) => "@" + escapeRe(name) + "(?![\\p{L}\\p{N}])";
+const hhmm = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function dayOf(d) {
+  const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: "long" });
+  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+// only emoji (up to 3, no letters): shown big, without a patch
+const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}(?:️|‍|\p{Emoji_Modifier}|\p{Extended_Pictographic})*\s*){1,3}$/u;
+function parse(text, empty) { try { return JSON.parse(text || empty); } catch { return null; } }
+
+// What goes in the shadow root, under chat.css.
+function markup(standalone) {
+  const h = standalone ? "h1" : "h2";
+  return `
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 4 10.5 9.5 16"/><path d="M4 10.5h9.5c3.6 0 6.5 2.9 6.5 6.5v2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h12M4 12h12M4 17.5h7M18 14v7M14.5 17.5h7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13.5"/><path d="m6 12.5 6 6 6-6"/></symbol>
+</defs></svg>
+<div class="chat">
+  <header class="bar">
+    <div class="title">
+      <${h} class="heading">Living room chat</${h}>
+      <p id="here" class="here" hidden></p>
+    </div>
+    <button id="me" class="me-chip" type="button">
+      <span id="me-patch" class="patch"><img id="me-art" alt=""></span><span id="me-name" class="me-name"></span>
+    </button>
+  </header>
+  <p id="offline" class="banner" hidden>
+    <span>Can't reach the TV. Check that it's on, and that this phone is on the home Wi-Fi.</span>
+    <button id="retry" class="banner-btn" type="button">Try again</button>
+  </p>
+  <p id="nokeeper" class="banner" hidden>
+    <span>The Chat add-on isn't on the TV, so messages can't be sent or kept. Install <b>script.livingroom.chat</b> on the TV.</span>
+  </p>
+  <div class="logwrap">
+    <div id="log" class="log" role="region" aria-label="Messages">
+      <div id="empty" class="empty" hidden>
+        <span class="patch patch-big" style="--c: #e4e8f2"><img src="${artSrc("1f43c")}" alt=""></span>
+        <p class="empty-title">No messages yet</p>
+        <p>Say hi! Everyone in the house sees it here, and on the TV under Options, Chat.</p>
+      </div>
+      <ol id="msgs" class="msgs"></ol>
+      <div id="typing" class="typing" hidden></div>
+    </div>
+    <button id="jump" class="jump" type="button" hidden><svg aria-hidden="true"><use href="#i-down"/></svg><span id="jump-n"></span></button>
+  </div>
+  <div class="dock">
+    <div id="replying" class="replying" hidden>
+      <div class="replying-text">
+        <span class="replying-who">Replying to <b id="replying-name"></b></span>
+        <span id="replying-snip" class="replying-snip"></span>
+      </div>
+      <button id="replying-x" class="round" type="button" aria-label="Don't reply"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <ul id="mention" class="mention" role="listbox" aria-label="Mention someone" hidden></ul>
+    <form id="compose" class="compose" autocomplete="off">
+      <label class="sr" for="text">Message</label>
+      <textarea id="text" rows="1" maxlength="${MAX_TEXT}" placeholder="Say something…" enterkeyhint="send" aria-autocomplete="list" aria-controls="mention"></textarea>
+      <button id="send" class="send" type="submit" aria-label="Send" disabled><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+    </form>
+  </div>
+</div>
+<div id="tray" class="tray" role="menu" aria-label="React" hidden></div>
+<dialog id="who" class="who" aria-labelledby="who-title">
+  <form id="who-form" method="dialog">
+    <h2 id="who-title">Who's chatting?</h2>
+    <p class="who-hint">Everyone in the house sees your name and critter next to what you say.</p>
+    <label class="field-label" for="name">Your name</label>
+    <input id="name" class="field" maxlength="20" required autocomplete="nickname" autocapitalize="words" spellcheck="false">
+    <fieldset class="critters">
+      <legend class="field-label">Your critter</legend>
+      <div id="critters" class="critter-grid"></div>
+    </fieldset>
+    <div class="who-actions">
+      <button id="who-cancel" class="btn ghost" type="button">Cancel</button>
+      <button id="who-save" class="btn cord" type="submit">Join the chat</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" aria-live="polite"></div>`;
+}
+
+// ---- mounting -------------------------------------------------------------------
+let css = null, mounted = null;
+async function mount(host, opts = {}) {
+  if (mounted) return mounted;                   // one chat per page
+  if (!css) css = fetch(BASE + "chat.css").then((r) => { if (!r.ok) throw new Error(`chat.css: ${r.status}`); return r.text(); });
+  let text;
+  try { text = await css; } catch (e) { css = null; throw e; }
+  if (mounted) return mounted;
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+  const style = el("style");
+  style.textContent = text;
+  const tpl = el("template");
+  tpl.innerHTML = markup(!!opts.standalone);
+  root.replaceChildren(style, tpl.content);
+  mounted = start(root, host, opts);
+  return mounted;
+}
+
+function start(root, host, opts) {
+const $ = (sel) => root.querySelector(sel);
+const standalone = !!opts.standalone;
+const ownSocket = typeof opts.live !== "function";
+let active = opts.active !== false;
+host.toggleAttribute("data-standalone", standalone);
+
 let toastTimer;
 function toast(msg) {
+  if (opts.toast) { opts.toast(msg); return; }
   const t = $("#toast");
   t.textContent = msg;
   t.classList.add("show");
@@ -108,13 +251,13 @@ function toast(msg) {
 // messages stay on your side.
 const uid = stored("chat.uid") || randomId();
 store("chat.uid", uid);
-let me = stored("chat.me");          // { name, critter } or null before the first visit
-if (me && (!me.name || !CRITTER[me.critter] || me.critter === "tv")) me = null;
+let me = validMe(stored("chat.me"));     // { name, critter }, or null before you join
 
 function paintMe() {
   const c = critterOf(me && me.critter);
-  document.documentElement.style.setProperty("--me", c.color);
+  host.style.setProperty("--me", c.color);
   $("#me-art").src = artSrc(c.art);
+  $("#me-name").textContent = me ? me.name : "Join";
   $("#me").setAttribute("aria-label", me ? `You're ${me.name} the ${c.label.toLowerCase()}. Change your name and critter` : "Pick your name and critter");
 }
 
@@ -138,11 +281,12 @@ async function rpc(method, params = {}) {
 }
 const announce = (message, data) => rpc("JSONRPC.NotifyAll", { sender: SENDER, message, data });
 
+// In the remote, the remote's own banner says it can't reach the TV.
 let offline = false;
 function setOffline(on) {
   if (on === offline) return;
   offline = on;
-  $("#offline").hidden = !on;
+  $("#offline").hidden = !(on && standalone);
   if (!on) checkKeeper();
 }
 
@@ -166,8 +310,12 @@ let here = [];                   // who has the chat open: [{uid, name, critter}
 let seen = {};                   // uid -> {id, name, critter}: read up to message id
 let readId = stored("chat.read");  // the last message read on this phone
 let loaded = false;
+// Coming on screen: it opens at the first message from someone else that you
+// haven't read, under a "New" line (which stays until you leave), or at the
+// bottom when there's none.
+let landing = active;
+let newFrom = null;              // that message's id
 
-function parse(text, empty) { try { return JSON.parse(text || empty); } catch { return null; } }
 async function loadHistory() {
   let r;
   try { r = await rpc("XBMC.GetInfoLabels", { labels: [PROP, HERE_PROP, SEEN_PROP] }); } catch { return; }
@@ -213,6 +361,7 @@ function onNotify(method, d) {
     msgs = [];
     seen = {};
     heard.clear();
+    newFrom = null;
     cancelReply();
     closeTray();
     readId = 0;
@@ -254,7 +403,7 @@ async function send(text, cid = randomId(), extra = {}) {
     if (p) { p.failed = true; render(); }
     return;
   }
-  if (!wsOk) setTimeout(loadHistory, 600);
+  if (!isLive()) setTimeout(loadHistory, 600);
   setTimeout(() => {
     const p = pending.get(cid);
     if (p && !p.failed) { p.failed = true; render(); }
@@ -269,27 +418,22 @@ function retry(cid) {
 async function react(id, emoji) {
   if (!me) { openWho(); return; }
   try { await announce("react", { uid, name: me.name, id, emoji }); } catch { return; }
-  if (!wsOk) setTimeout(loadHistory, 500);
+  if (!isLive()) setTimeout(loadHistory, 500);
 }
 
 // ---- drawing -------------------------------------------------------------------------
 const log = $("#log"), list = $("#msgs");
-const hhmm = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-function dayOf(d) {
-  const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const days = Math.round((start(new Date()) - start(d)) / 86400000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: "long" });
-  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
-}
-// only emoji (up to 3, no letters): shown big, without a patch
-const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}(?:️|‍|\p{Emoji_Modifier}|\p{Extended_Pictographic})*\s*){1,3}$/u;
+const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < NEAR;
 
 function render(toBottom) {
-  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 90;
-  const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".msg");
+  const nearBottom = active && atBottom();
+  const focused = root.activeElement && root.activeElement.closest && root.activeElement.closest(".msg");
   const focusKey = focused && focused.dataset.key;
+  const landNow = active && landing && loaded;
+  if (landNow) {
+    const first = msgs.find((m) => m.id > readId && m.uid !== uid);
+    newFrom = first ? first.id : null;
+  }
 
   const all = msgs.map((m) => ({ ...m, key: "m" + m.id }));
   for (const p of pending.values()) {
@@ -304,8 +448,10 @@ function render(toBottom) {
     const d = new Date(m.ts);
     const gap = prev ? m.ts - prev.ts : Infinity;
     const newDay = !prev || dayOf(d) !== dayOf(new Date(prev.ts));
+    const isNew = m.id != null && m.id === newFrom;
     if (newDay || gap > 30 * 60000) frag.append(el("li", "sep", `${dayOf(d)} ${hhmm(d)}`));
-    if (!group || newDay || gap > 30 * 60000 || prev.uid !== m.uid || gap > 5 * 60000) {
+    if (isNew) frag.append(el("li", "sep new", "New"));
+    if (!group || isNew || newDay || gap > 30 * 60000 || prev.uid !== m.uid || gap > 5 * 60000) {
       group = drawGroup(m);
       frag.append(group.li);
     }
@@ -323,7 +469,11 @@ function render(toBottom) {
     const again = list.querySelector(`.msg[data-key="${focusKey}"] .bubble`);
     if (again) again.focus({ preventScroll: true });
   }
-  if (toBottom || nearBottom) log.scrollTop = log.scrollHeight;
+  if (landNow) {
+    landing = false;
+    const line = list.querySelector(".sep.new");
+    log.scrollTop = line ? line.offsetTop - 8 : log.scrollHeight;
+  } else if (active && (toBottom || nearBottom)) log.scrollTop = log.scrollHeight;
   if (!tray.hidden) placeTray();
   markRead();
   showUnread();
@@ -502,7 +652,7 @@ function drawSeen(m) {
   return row;
 }
 function renderSeen(scroll = true) {
-  const nearBottom = atBottom();
+  const nearBottom = active && atBottom();
   list.querySelectorAll(".seenby").forEach((x) => x.remove());
   const last = msgs[msgs.length - 1];
   const box = last && list.querySelector(`.msg[data-id="${last.id}"]`);
@@ -511,11 +661,10 @@ function renderSeen(scroll = true) {
   if (scroll && nearBottom) log.scrollTop = log.scrollHeight;
 }
 
-// ---- read up to here: the tab's title, the remote's dot, and "Seen by" ----------------
-const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 90;
+// ---- read up to here: the count (the remote's Chat tab, this page's title) and "Seen by"
 let readTimer = null;
 function markRead() {
-  if (!loaded || document.hidden || !atBottom()) return;
+  if (!loaded || !active || document.hidden || !atBottom()) return;
   const last = msgs[msgs.length - 1];
   if (!last || last.id <= readId) return;
   readId = last.id;
@@ -530,15 +679,35 @@ function tellRead() {
     if (me && readId) announce("read", { uid, name: me.name, critter: me.critter, id: readId }).catch(() => {});
   }, 700);
 }
+const unread = () => msgs.filter((m) => m.id > readId && m.uid !== uid).length;
+let unreadWas = -1;
 function showUnread() {
-  const n = msgs.filter((m) => m.id > readId && m.uid !== uid).length;
-  const title = n ? `(${n}) ${TITLE}` : TITLE;
-  if (document.title !== title) document.title = title;
+  const n = unread();
+  if (n !== unreadWas) {
+    unreadWas = n;
+    if (opts.onUnread) opts.onUnread(n);
+  }
+  showJump();
 }
-let scrollTimer;
-log.addEventListener("scroll", () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(markRead, 150); }, { passive: true });
 
-// ---- who's here: whoever else has the chat open, next to the title ------------------
+// Scrolled up a long way: a button down to the newest, with how many are new.
+const jump = $("#jump");
+function showJump() {
+  const far = active && loaded && log.scrollHeight - log.scrollTop - log.clientHeight > 240;
+  const n = far ? unread() : 0;
+  jump.hidden = !far;
+  jump.classList.toggle("has-n", n > 0);
+  $("#jump-n").textContent = n ? `${n} new` : "";
+  jump.setAttribute("aria-label", n ? `${n} new. Go to the newest message` : "Go to the newest message");
+}
+jump.addEventListener("click", () => log.scrollTo({ top: log.scrollHeight, behavior: calm.matches ? "auto" : "smooth" }));
+let scrollTimer;
+log.addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { markRead(); showJump(); }, 120);
+}, { passive: true });
+
+// ---- who's here: whoever else has the chat open, under the title ------------------
 function renderHere() {
   const box = $("#here"), seenUid = new Set();
   const others = here.filter((p) => p && p.uid && p.uid !== uid && p.uid !== "tv" && !seenUid.has(p.uid) && seenUid.add(p.uid));
@@ -556,8 +725,9 @@ function renderHere() {
   box.replaceChildren(faces, el("span", "here-text", text));
   box.hidden = false;
 }
+// "here" only while the chat is on screen: in the remote, while its tab is open
 function hello() {
-  if (me && !document.hidden) announce("here", { uid, name: me.name, critter: me.critter }).catch(() => {});
+  if (me && active && !document.hidden) announce("here", { uid, name: me.name, critter: me.critter }).catch(() => {});
 }
 function bye() {
   // keepalive: it still goes out while the page closes
@@ -570,7 +740,7 @@ function bye() {
   } catch { /* closing anyway */ }
 }
 setInterval(hello, HERE_EVERY);
-addEventListener("pagehide", bye);
+addEventListener("pagehide", () => { if (active) bye(); });
 
 // ---- play on TV --------------------------------------------------------------------
 // Which of the remote's helpers the TV has (as the remote asks): Play Link
@@ -587,6 +757,7 @@ const linkAddonsReady = (async () => {
   if (loaded) render();
 })();
 async function playLink(raw, queue, btn) {
+  if (opts.play) { opts.play(raw, queue); return; }    // the remote: as from its Send tab
   await linkAddonsReady;
   const t = LINKS.target(raw, linkAddons);
   if (t.error) { toast(t.error); return; }
@@ -623,7 +794,7 @@ const typingBox = $("#typing");
 function renderTyping(scroll = true) {
   const now = Date.now();
   for (const [k, t] of typers) if (t.until <= now) typers.delete(k);
-  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 90;
+  const nearBottom = active && atBottom();
   typingBox.replaceChildren(...[...typers.values()].map((t) => {
     const c = critterOf(t.critter);
     const row = el("div", "typer");
@@ -686,7 +857,7 @@ function placeTray() {
   if (!bubble) { closeTray(); return; }
   // the tray's own size, not its box mid-animation (it opens from 60%)
   const r = bubble.getBoundingClientRect(), t = { width: tray.offsetWidth, height: tray.offsetHeight };
-  const top0 = $(".top").getBoundingClientRect().bottom + 6;
+  const top0 = log.getBoundingClientRect().top + 6;
   let top = r.top - t.height - 8;
   if (top < top0) top = r.bottom + 8;
   const mine = !!bubble.closest(".mine");
@@ -715,14 +886,15 @@ tray.addEventListener("click", (e) => {
   closeTray(true);
 });
 tray.addEventListener("keydown", (e) => {
-  const items = [...tray.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  const items = [...tray.querySelectorAll("button")], i = items.indexOf(root.activeElement);
   if (e.key === "Escape") { e.preventDefault(); closeTray(true); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     e.preventDefault();
     items[(i + (e.key === "ArrowRight" ? 1 : items.length - 1)) % items.length].focus();
   } else if (e.key === "Tab") closeTray();
 });
-document.addEventListener("pointerdown", (e) => { if (!tray.hidden && !tray.contains(e.target)) closeTray(); }, true);
+// a tap anywhere else closes it (the page's own taps too: they come in through the document)
+document.addEventListener("pointerdown", (e) => { if (!tray.hidden && !e.composedPath().includes(tray)) closeTray(); }, true);
 log.addEventListener("scroll", () => { if (!tray.hidden) placeTray(); }, { passive: true });
 addEventListener("resize", () => { if (!tray.hidden) placeTray(); });
 
@@ -787,7 +959,8 @@ const text = $("#text"), sendBtn = $("#send");
 let lastTyping = 0;
 function autosize() {
   text.style.height = "auto";
-  text.style.height = `${Math.min(text.scrollHeight, 140)}px`;
+  const border = text.offsetHeight - text.clientHeight;
+  text.style.height = `${Math.min(text.scrollHeight + border, 140)}px`;
 }
 text.addEventListener("input", () => {
   autosize();
@@ -815,7 +988,33 @@ text.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); }
 });
 text.addEventListener("click", updateMention);
-text.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== text) closeMention(); }, 150));
+// The phone's keyboard is up for the box: the remote hides its tab bar to make
+// room. Up means the visible height is well short of the page's (not zoomed
+// in), not just the focus: Android's Back closes the keyboard and leaves it.
+let composing = false;
+function keyboardUp() {
+  const vv = window.visualViewport;
+  if (!vv) return true;
+  return Math.abs(vv.scale - 1) < .01 && document.documentElement.clientHeight - vv.height > 150;
+}
+function checkComposing() {
+  const on = active && root.activeElement === text && keyboardUp();
+  if (on === composing) return;
+  composing = on;
+  if (opts.onCompose) opts.onCompose(on);
+}
+text.addEventListener("focus", checkComposing);
+text.addEventListener("blur", () => setTimeout(() => {
+  if (root.activeElement === text) return;
+  closeMention();
+  checkComposing();
+}, 150));
+// Send and the reply's × keep the focus in the box, so the keyboard stays up
+// and nothing moves under the finger.
+for (const b of [sendBtn, $("#replying-x")]) {
+  b.addEventListener("pointerdown", (e) => { if (root.activeElement === text) e.preventDefault(); });
+  b.addEventListener("mousedown", (e) => { if (root.activeElement === text) e.preventDefault(); });
+}
 $("#compose").addEventListener("submit", (e) => {
   e.preventDefault();
   const value = text.value.trim().slice(0, MAX_TEXT);
@@ -927,6 +1126,8 @@ function mentionsIn(value) {
 }
 
 // ---- who's chatting -------------------------------------------------------------------
+// On the chat's own page a name is needed before anything else. In the remote
+// it can wait ("Not now"): it asks again when you send or react.
 const who = $("#who"), whoForm = $("#who-form"), nameInput = $("#name"), grid = $("#critters");
 for (const [id, art, color, label] of CRITTERS) {
   const lab = el("label");
@@ -944,25 +1145,22 @@ for (const [id, art, color, label] of CRITTERS) {
   lab.append(input, patch);
   grid.append(lab);
 }
-function pickColour() {
-  const picked = whoForm.elements.critter.value;
-  who.style.setProperty("--pick", critterOf(picked).color);
-}
-grid.addEventListener("change", pickColour);
+let askedWho = false;
 function openWho() {
   closeTray();
+  if (who.open) return;
+  askedWho = true;
   const first = !me;
   nameInput.value = me ? me.name : "";
-  const pick = me ? me.critter : CRITTERS[Math.floor(Math.random() * CRITTERS.length)][0];
-  whoForm.elements.critter.value = pick;
-  pickColour();
+  whoForm.elements.critter.value = me ? me.critter : CRITTERS[Math.floor(Math.random() * CRITTERS.length)][0];
   $("#who-title").textContent = first ? "Who's chatting?" : "Change your name and critter";
   $("#who-save").textContent = first ? "Join the chat" : "Save";
-  $("#who-cancel").hidden = first;
+  $("#who-cancel").textContent = first ? "Not now" : "Cancel";
+  $("#who-cancel").hidden = first && standalone;
   who.showModal();
   if (first) nameInput.focus();
 }
-who.addEventListener("cancel", (e) => { if (!me) e.preventDefault(); });   // the first time, a name is needed
+who.addEventListener("cancel", (e) => { if (!me && standalone) e.preventDefault(); });   // the chat's own page needs a name
 $("#who-cancel").addEventListener("click", () => who.close());
 whoForm.addEventListener("submit", (e) => {
   const name = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 20);
@@ -977,10 +1175,25 @@ whoForm.addEventListener("submit", (e) => {
 });
 $("#me").addEventListener("click", openWho);
 
+// The other page on this phone (the remote, or the chat's own page in another
+// tab) read something, or changed your name.
+addEventListener("storage", (e) => {
+  if (e.key === "chat.read") {
+    const r = stored("chat.read");
+    if (typeof r === "number" && r > readId) { readId = r; showUnread(); }
+  } else if (e.key === "chat.me") {
+    const m = validMe(stored("chat.me"));
+    if (m) { me = m; paintMe(); render(); }
+  }
+});
+
 // ---- live updates ---------------------------------------------------------------------
+// The remote shares its own WebSocket (opts.live, notify, resync); the chat's
+// own page opens one.
 let ws = null, wsOk = false, wsTries = 0, wsTimer;
+const isLive = () => (ownSocket ? wsOk : !!opts.live());
 function connectWs() {
-  if (!("WebSocket" in window) || document.hidden || (ws && ws.readyState <= 1)) return;
+  if (!ownSocket || !("WebSocket" in window) || document.hidden || (ws && ws.readyState <= 1)) return;
   clearTimeout(wsTimer);
   try { ws = new WebSocket(`ws://${location.hostname}:${WS_PORT}/jsonrpc`); } catch { return; }
   ws.onopen = () => { wsOk = true; wsTries = 0; loadHistory(); };    // catch up on what was missed
@@ -995,27 +1208,34 @@ function connectWs() {
     if (!document.hidden) wsTimer = setTimeout(connectWs, Math.min(30000, 2000 * 2 ** wsTries++));
   };
 }
-// Without the WebSocket, read the history every 3 seconds. In a tab in the
-// background (the WebSocket is closed there), every 15, for the "(2)" in its title.
+// Without a WebSocket, read the history every 3 seconds while the chat is on
+// screen, every 15 otherwise: for the count, and on its own page for the "(2)"
+// in a background tab's title (the WebSocket is closed there).
 let lastPoll = 0;
 setInterval(() => {
-  if (wsOk || (document.hidden && Date.now() - lastPoll < 15000)) return;
+  if (isLive() || (document.hidden && !standalone)) return;
+  if (Date.now() - lastPoll < (active && !document.hidden ? 2500 : 14500)) return;
   lastPoll = Date.now();
   loadHistory();
 }, 3000);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { bye(); if (ws) ws.close(); return; }
+  if (document.hidden) { if (active) bye(); if (ws) ws.close(); return; }
   hello();
   loadHistory();
   connectWs();
 });
 
-// The keyboard on phones: keep the composer just above it.
+// The keyboard on phones: the page keeps the chat's box just above it, with
+// the visible height (--app-h on the page). At the bottom, the newest
+// messages stay in view as the keyboard comes up.
 function fitViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
+  const stick = active && loaded && atBottom();
   document.documentElement.style.setProperty("--app-h", `${vv.height}px`);
-  if (vv.offsetTop) window.scrollTo(0, 0);
+  if (vv.offsetTop && active) window.scrollTo(0, 0);
+  checkComposing();
+  if (stick) log.scrollTop = log.scrollHeight;
   if (!tray.hidden) placeTray();
 }
 if (window.visualViewport) {
@@ -1025,19 +1245,40 @@ if (window.visualViewport) {
 
 $("#retry").addEventListener("click", () => { loadHistory(); connectWs(); });
 
-// ---- back to the remote ------------------------------------------------------------------
-// Opened from the remote's chat button: show a way back (a home-screen app
-// has no back button of its own). Remembered for this tab, across reloads.
-try {
-  const from = document.referrer && new URL(document.referrer);
-  if (from && from.origin === location.origin && !from.pathname.startsWith("/addons/")) sessionStorage.setItem("chat.fromRemote", "1");
-  $("#back").hidden = sessionStorage.getItem("chat.fromRemote") !== "1";
-} catch { /* no referrer, or storage is off */ }
+// ---- on screen, or not (the remote's Chat tab) ------------------------------------------
+function setActive(on) {
+  on = !!on;
+  if (on === active) return;
+  active = on;
+  if (on) {
+    landing = true;
+    if (loaded) render();
+    hello();
+    if (!me && !askedWho) openWho();
+  } else {
+    closeTray();
+    closeMention();
+    if (who.open) who.close();
+    if (root.activeElement) root.activeElement.blur();
+    checkComposing();
+    newFrom = null;
+    showJump();
+    bye();
+  }
+}
 
 // ---- start ----------------------------------------------------------------------------
 paintMe();
+fitViewport();
 loadHistory();
 checkKeeper();
 connectWs();
-hello();
-if (!me) openWho();
+if (active) {
+  hello();
+  if (!me) openWho();
+}
+return { notify: onNotify, resync: loadHistory, setActive };
+}
+
+return { mount };
+})();

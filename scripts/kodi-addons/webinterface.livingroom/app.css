@@ -93,10 +93,8 @@ h1, h2, p { margin: 0; }
 /* the TV's power: lit rust when it's on, dim when it's off, pulsing while it switches */
 .top .power::after { content: ""; position: absolute; right: 9px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: transparent; transition: background-color .3s; }
 .top .power { position: relative; }
-.top .chat, .top .pad-link { position: relative; flex: none; width: 44px; height: 44px; margin: -4px -6px -4px 0; }
-/* new messages in the chat since you last read it */
-.top .chat.unread::after { content: ""; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--rust-hi); box-shadow: 0 0 0 2px var(--night); }
-.top .chat .ic, .top .pad-link .ic { width: 22px; height: 22px; }
+.top .pad-link { position: relative; flex: none; width: 44px; height: 44px; margin: -4px -6px -4px 0; }
+.top .pad-link .ic { width: 22px; height: 22px; }
 .top .power[data-state="on"] { color: var(--rust-hi); }
 .top .power[data-state="on"]::after { background: #4cd07d; box-shadow: 0 0 0 2px var(--night); }
 .top .power[data-state="standby"] { color: var(--mist); }
@@ -116,6 +114,9 @@ h1, h2, p { margin: 0; }
 .tabs .pill { display: grid; place-items: center; width: 58px; height: 32px; border-radius: 999px; transition: background-color .2s var(--ease), color .2s; }
 .tabs button[aria-current="page"] { color: var(--text); }
 .tabs button[aria-current="page"] .pill { background: var(--velvet-hi); color: var(--rust-hi); }
+/* Chat: how many messages from others you haven't read */
+.tabs .pill { position: relative; }
+.tab-count { position: absolute; top: -4px; left: calc(50% + 4px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--rust-hi); box-shadow: 0 0 0 2px var(--night-deep); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .banner { display: flex; align-items: center; gap: 12px; margin: 10px var(--gutter) 0; padding: 10px 10px 10px 14px; border-radius: 16px; background: #4b1d17; color: #ffdcd2; font-size: 14px; }
 .banner span { flex: 1; }
@@ -128,6 +129,24 @@ h1, h2, p { margin: 0; }
 .shell[data-tab="remote"] main { display: none; }
 .shell[data-tab="send"] #tab-home { display: none; }
 .shell[data-tab="send"] #tab-send { display: grid; }
+#tab-chat { display: none; }
+.shell[data-tab="chat"] #tab-home { display: none; }
+
+/* ---- chat: the page stops scrolling, and the chat fills what's left (phones:
+   between the header and the tab bar; with the keyboard up, the tab bar goes
+   and --app-h, from chat.js, is the height left above the keyboard) -------- */
+html.chat-on, html.chat-on body { height: 100%; overflow: hidden; }
+.shell[data-tab="chat"] { display: flex; flex-direction: column; height: var(--app-h, 100dvh); min-height: 0; padding-bottom: calc(var(--tabbar-h) + var(--safe-b)); }
+.shell[data-tab="chat"] main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.shell[data-tab="chat"] #tab-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-host { flex: 1; min-height: 0; --cut: #0a1430; }
+.chat-wait { margin: 30vh var(--gutter) 0; text-align: center; }
+.chat-fail { margin-top: 30vh; }
+@media (max-width: 1023px) {
+  html.chat-typing .tabs { display: none; }
+  html.chat-typing .shell[data-tab="chat"] { padding-bottom: 0; }
+  .shell[data-tab="chat"] ~ .toast { bottom: calc(var(--tabbar-h) + var(--safe-b) + 84px); }
+}
 
 /* ---- buttons and fields ------------------------------------------------- */
 .cord { background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
@@ -694,6 +713,7 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .top .power { position: fixed; z-index: 21; left: calc(var(--safe-l) + (var(--rail) - 44px) / 2); bottom: calc(var(--safe-b) + 10px); margin: 0; }
   .tabs { top: 0; right: auto; width: calc(var(--rail) + var(--safe-l)); flex-direction: column; justify-content: center; gap: 12px; padding: 12px 6px 12px calc(6px + var(--safe-l)); border-top: 0; border-right: 1px solid var(--line); }
   .tabs button { flex: none; }
+  html.chat-typing .tabs { display: flex; }
   .now:not(.is-full) { top: 8px; margin-top: 8px; }
   .now.has-cc:not(.is-full) .ctl.stop { display: none; }   /* room for CC; Stop is in the full player */
   .remote { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pad vol" "pad nav" "pad seg" "pad more" "pad type"; align-items: center; column-gap: 32px; row-gap: 14px; }
@@ -754,6 +774,13 @@ div.tile .tile-hit:active .art { transform: scale(.97); }
   .pocket { left: calc(var(--safe-l) + 24px); right: auto; bottom: 24px; width: min(440px, calc(100vw - 520px)); }
   .has-pocket .shell, .has-pocket .shell[data-tab] { padding-bottom: 110px; }
   .has-pocket .toast, .has-pocket .shell[data-tab] ~ .toast { bottom: 96px; }
+  /* the chat: a card on the left, as tall as the window, the TV panel beside it */
+  .shell[data-tab="chat"] { display: grid; grid-template-rows: auto minmax(0, 1fr); padding-bottom: 24px; }
+  .shell[data-tab="chat"] main { padding: 4px 0 0 var(--gutter); }
+  .shell[data-tab="chat"] .tv { max-height: 100%; }
+  .chat-host { width: 100%; max-width: 920px; overflow: hidden; border-radius: 26px; background: rgb(18 30 62 / .5); box-shadow: inset 0 0 0 1px var(--line); --cut: #0f1a37; --gutter: 20px; }
+  .shell[data-tab="chat"] ~ .toast { bottom: 108px; }
+  .tab-count { top: -9px; left: auto; right: -11px; }
   .send { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; max-width: 1080px; column-gap: 40px; }
   /* the message and the link on the left, what was sent recently beside them */
   .send > .send-box { grid-column: 1; }

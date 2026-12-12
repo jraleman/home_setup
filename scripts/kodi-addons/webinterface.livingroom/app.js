@@ -81,6 +81,7 @@ function setOffline(on) {
     toast("The TV box is back");
     restarting = null;
   }
+  if (!on && !addonsKnown) soon(checkAddons, 300);   // the TV wasn't there when the page opened
 }
 
 // ---- artwork -----------------------------------------------------------------
@@ -256,14 +257,17 @@ function langName(code) {
 }
 
 // ---- tabs and layout -----------------------------------------------------------
-const TABS = ["home", "remote", "send"];
+const TABS = ["home", "remote", "send", "chat"];
 const scrollMemo = {};
 function showTab(name) {
   if (name === "movies" || name === "music") { setView(name, true); name = "home"; }   // #movies, #music
-  if (!TABS.includes(name)) name = "home";
+  if (!TABS.includes(name) || (name === "chat" && addonsKnown && !addons[CHAT_ADDON])) name = "home";
   const was = shell.dataset.tab;
   if (was !== name) scrollMemo[was] = window.scrollY;
   shell.dataset.tab = name;
+  // the chat scrolls itself, with its box at the bottom (phones: above the tab bar)
+  document.documentElement.classList.toggle("chat-on", name === "chat");
+  if (chat) chat.setActive(name === "chat");
   const hash = name === "home" && view !== "tv" ? view : name;
   if (location.hash !== "#" + hash) history.replaceState(history.state, "", "#" + hash);
   const shown = wide.matches && name === "remote" ? "home" : name;   // the remote is always on screen when wide
@@ -2030,6 +2034,7 @@ $("#kbd-close").addEventListener("click", () => kbd.close());
 // A computer's keyboard drives the TV whenever the remote is on screen.
 document.addEventListener("keydown", (e) => {
   if (menu.open) return;                         // the menu handles its own keys (Escape closes it)
+  if (e.composedPath().includes($("#chat-host"))) return;    // typing in the chat (its keys come from its shadow root)
   if (e.key === "Escape" && sheetOpen) { e.preventDefault(); setSheet(false); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat && e.key === " ") return;
   if (kbd.open || powerDlg.open || sheetOpen || !(wide.matches || shell.dataset.tab === "remote")) return;
@@ -2053,43 +2058,69 @@ const SEND_HINT = "Paste a link from any of these, or a direct video link.";
 const CHAT_ADDON = "webinterface.livingroom.chat";
 const PAD_ADDON = "webinterface.livingroom.pad";
 const addons = { [LINK_ADDON]: false, [SC_ADDON]: false, [CHAT_ADDON]: false, [PAD_ADDON]: false };
-// Which helpers the TV has (asked once): without them, links go straight to
-// Kodi as before. The chat and gamepad buttons in the header show only with their pages.
+let addonsKnown = false;
+// Which helpers the TV has (asked once it answers): without them, links go
+// straight to Kodi as before. The Chat tab and the gamepad button show only
+// with their pages.
 async function checkAddons() {
   await Promise.all(Object.keys(addons).map(async (addonid) => {
     const r = await safe(() => rpc("Addons.GetAddonDetails", { addonid, properties: ["enabled"] }), true);
     addons[addonid] = !!(r && r.addon && r.addon.enabled);
   }));
-  $("#chat-link").hidden = !addons[CHAT_ADDON];
+  addonsKnown = !offline;           // the TV didn't answer: ask again when it's back (setOffline)
+  $("#chat-tab").hidden = !addons[CHAT_ADDON];
   $("#pad-link").hidden = !addons[PAD_ADDON];
-  checkChat();
+  if (addons[CHAT_ADDON]) loadChat();
+  else if (addonsKnown && shell.dataset.tab === "chat") showTab("home");
 }
 
-// The chat button's dot: messages from others since you last read the chat.
-// The chat page is on the same address, so it shares this localStorage: it
-// keeps who you are there (chat.uid) and the last message you read (chat.read).
-const CHAT_PROP = "Window(Home).Property(LivingRoom.Chat)";
-function chatStored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-async function checkChat() {
-  if (!addons[CHAT_ADDON] || document.hidden) return;
-  const r = await safe(() => rpc("XBMC.GetInfoLabels", { labels: [CHAT_PROP] }), true);
-  let msgs;
-  try { msgs = JSON.parse((r && r[CHAT_PROP]) || "null"); } catch { return; }
-  if (!Array.isArray(msgs)) return;
-  const newest = msgs.length ? msgs[msgs.length - 1].id : 0;
-  let read = chatStored("chat.read");
-  if (typeof read !== "number" || read > newest) {
-    // never opened the chat on this phone, or it was emptied by hand: count from now
-    read = newest;
-    try { localStorage.setItem("chat.read", JSON.stringify(read)); } catch { /* private mode */ }
-  }
-  const uid = chatStored("chat.uid");
-  const unread = msgs.filter((m) => m.id > read && m.uid !== uid).length;
-  const b = $("#chat-link");
-  b.classList.toggle("unread", unread > 0);
-  b.setAttribute("aria-label", unread ? `Living room chat, ${unread} new` : "Living room chat");
+// ---- the chat tab ------------------------------------------------------------------
+// The living room chat lives in its own add-on, which also gives guests a page
+// of its own (the TV's QR code). Here it's a tab: chat.js, from that add-on,
+// draws it in #chat-host (a shadow root, so neither page's styles reach the
+// other's). It loads with the page, for the count on the tab, and shares this
+// page's WebSocket. Who you are and what you've read are in this browser's
+// localStorage, the same for both pages (they're on the same address).
+const CHAT_JS = "/addons/" + CHAT_ADDON + "/chat.js";
+let chat = null, chatLoading = null;
+function loadChat() {
+  if (chatLoading) return chatLoading;
+  $("#chat-fail").hidden = true;
+  chatLoading = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = CHAT_JS;
+    s.onload = resolve;
+    s.onerror = () => { s.remove(); reject(new Error("chat.js")); };
+    document.head.append(s);
+  }).then(() => LivingRoomChat.mount($("#chat-host"), {
+    active: shell.dataset.tab === "chat",
+    live: () => wsOk,
+    toast,
+    play: playFromChat,
+    onUnread: showChatCount,
+    onCompose: (on) => document.documentElement.classList.toggle("chat-typing", on),
+  })).then((c) => {
+    chat = c;
+    chat.setActive(shell.dataset.tab === "chat");
+  }).catch(() => {
+    chatLoading = null;
+    $("#chat-fail").hidden = false;
+  });
+  return chatLoading;
 }
-addEventListener("storage", (e) => { if (e.key === "chat.read") checkChat(); });
+$("#chat-retry").addEventListener("click", loadChat);
+// new messages from others, on the tab
+function showChatCount(n) {
+  const c = $("#chat-count");
+  c.textContent = n > 99 ? "99+" : String(n);
+  c.hidden = !n;
+  $("#chat-tab").setAttribute("aria-label", n ? `Chat, ${n} new` : "Chat");
+}
+// Play on TV and Queue under a link in the chat: as from Send (it lands in Sent recently)
+function playFromChat(raw, queue) {
+  if (queue && np.live) { toast("Live TV is on, and it has no queue. Tap Play on TV to switch."); return; }
+  sendUrl(raw, queue ? "queue" : "play");
+}
 function brandIcon(p) {
   const s = icon("link");
   $("use", s).setAttribute("href", "#b-" + p.id);
@@ -2326,13 +2357,13 @@ function connectWs() {
   if (!("WebSocket" in window) || document.hidden || (ws && ws.readyState <= 1)) return;
   clearTimeout(wsTimer);
   try { ws = new WebSocket(`ws://${location.hostname}:${WS_PORT}/jsonrpc`); } catch { return; }
-  ws.onopen = () => { wsOk = true; wsTries = 0; };
+  ws.onopen = () => { wsOk = true; wsTries = 0; if (chat) chat.resync(); };
   ws.onmessage = (ev) => {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     if (!m || !m.method) return;
     if (m.params && m.params.sender === "livingroom.chat") {
-      if (m.method === "Other.said" || m.method === "Other.cleared") soon(checkChat, 300);
+      if (chat) chat.notify(m.method, m.params.data);
     } else if (m.params && m.params.sender === "livingroom.ads") {
       if (m.method === "Other.ad") setAd(m.params.data);
     } else if (m.params && m.params.sender === "livingroom.breaks") {
@@ -2411,7 +2442,6 @@ function init() {
   connectWs();
   pollLoop();
   setInterval(tick, 1000);
-  setInterval(() => { if (!wsOk) checkChat(); }, 20000);
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -2421,9 +2451,9 @@ function init() {
     if (document.hidden) return;
     pollNow();
     askPower();
-    checkChat();
     connectWs();
-    if (shell.dataset.tab !== "send" || wide.matches) loadView(true);
+    const tab = shell.dataset.tab;
+    if (tab !== "chat" && (tab !== "send" || wide.matches)) loadView(true);
   });
 }
 init();

@@ -1,0 +1,567 @@
+/* Living room chat, inside its shadow root (chat.js).
+   The remote's frame: its navy, its fields, rust corduroy for the buttons you
+   press, Rubik. The messages stay little felt patches in each critter's
+   pastel, stitched around the edge: the one loud thing in it. The page behind
+   (the remote's Chat tab, or index.html with page.css) gives the aurora, the
+   size, and the font file. */
+
+:host {
+  /* the remote's (webinterface.livingroom/app.css) */
+  --night: #0b1530;
+  --velvet: #14224a;
+  --velvet-hi: #1d2f5e;
+  --sheet: #111d3d;            /* menus and sheets */
+  --line: rgb(84 112 176 / .26);
+  --text: #f3f5f9;
+  --mist: #a3b2cf;
+  --dim: #7d8db0;
+  --rust: #e0642e;
+  --rust-deep: #b0441b;
+  --rust-hi: #f3874f;
+  --cord:
+    repeating-linear-gradient(90deg, rgb(74 20 2 / .22) 0 .5px, rgb(255 222 200 / .15) 1.75px, rgb(74 20 2 / .22) 3.5px),
+    radial-gradient(130% 120% at 28% 10%, var(--rust-hi), var(--rust) 46%, var(--rust-deep));
+  --cord-shadow: inset 0 1.5px 0 rgb(255 226 206 / .42), inset 0 -7px 14px rgb(90 24 2 / .38), 0 10px 22px -12px rgb(224 100 46 / .9);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --gutter: 16px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  /* the chat's own */
+  --ink: #141c3a;              /* text on felt */
+  --me: #ffd9b0;               /* your critter's pastel (chat.js) */
+  --stitch: rgb(20 28 58 / .3);
+  --cut: #0a1430;              /* what's behind the messages: the reaction stickers' edge (the page can set it) */
+  --oops: #ff9aa8;
+  /* felt: fine fibres over the colour */
+  --felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .1 0 0 0 0 .22 .22 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--text);
+  font: 400 15px/1.45 Rubik, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+button, input, textarea { font: inherit; color: inherit; }
+button { margin: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--rust-hi); outline-offset: 3px; }
+::selection { background: rgb(224 100 46 / .45); }
+[hidden] { display: none !important; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---- the bar: the title, who's here, and you -------------------------------- */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px calc(var(--gutter) + var(--safe-r)) 8px calc(var(--gutter) + var(--safe-l));
+}
+.title { flex: 1; min-width: 0; }
+.heading { font-size: 18px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:host([data-standalone]) .heading { font-size: 21px; font-weight: 700; letter-spacing: -.015em; }
+.here { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; line-height: 1.2; color: var(--mist); }
+.faces { display: inline-flex; flex: none; }
+.faces .patch { width: 22px; height: 22px; outline-offset: -2.5px; outline-width: 1px; box-shadow: 0 0 0 2px var(--cut); }
+.faces .patch + .patch { margin-left: -6px; }
+.here-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* you: your critter and name, to change them */
+.me-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  max-width: 48%;
+  height: 44px;
+  padding: 0 16px 0 5px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--velvet-hi);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: transform .1s var(--ease), background-color .15s;
+}
+.me-chip .patch { --c: var(--me); width: 34px; height: 34px; outline-offset: -3px; }
+.me-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-chip:active { transform: scale(.96); }
+@media (max-width: 359px) { .me-chip { padding-right: 5px; } .me-name { display: none; } }
+
+/* a round felt patch with a critter on it */
+.patch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--felt), var(--c, var(--me));
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -4px;
+}
+.patch img { width: 66%; height: 66%; display: block; pointer-events: none; }
+.patch-big { width: 96px; height: 96px; outline-offset: -7px; outline-width: 2px; }
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 calc(var(--gutter) + var(--safe-r)) 8px calc(var(--gutter) + var(--safe-l));
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: #4b1d17;
+  color: #ffdcd2;
+  font-size: 14px;
+}
+.banner span { flex: 1; }
+.banner-btn { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 11px; background: rgb(255 255 255 / .12); font-size: 14px; font-weight: 600; }
+
+/* ---- the messages ------------------------------------------------------------ */
+.logwrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.log {
+  position: relative;          /* the "New" line's offsetTop is from here */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px calc(var(--gutter) - 2px + var(--safe-r)) 12px calc(var(--gutter) - 2px + var(--safe-l));
+  scrollbar-width: thin;
+  scrollbar-color: var(--velvet-hi) transparent;
+  /* messages fade out under the bar */
+  -webkit-mask-image: linear-gradient(transparent, #000 14px);
+  mask-image: linear-gradient(transparent, #000 14px);
+}
+.msgs { list-style: none; margin: 0; padding: 0; }
+
+.empty { text-align: center; max-width: 300px; margin: 10vh auto 0; color: var(--mist); font-size: 14.5px; }
+.empty p { margin: 6px 0 0; }
+.empty .empty-title { margin-top: 16px; font-size: 18px; font-weight: 600; color: var(--text); }
+
+.sep { margin: 18px 0 10px; text-align: center; font-size: 12.5px; font-weight: 500; color: var(--mist); font-variant-numeric: tabular-nums; }
+.sep:first-child { margin-top: 6px; }
+/* where what you haven't read starts, when you came in */
+.sep.new { display: flex; align-items: center; gap: 12px; color: var(--rust-hi); font-weight: 600; letter-spacing: .02em; }
+.sep.new::before, .sep.new::after { content: ""; flex: 1; height: 1px; background: rgb(243 135 79 / .45); }
+
+.group { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; }
+.group > .patch { margin-top: 20px; }
+.stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; max-width: min(80%, 480px); }
+.name { margin: 0 0 0 6px; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--c); }
+.when { margin: 1px 6px 0; font-size: 12px; color: var(--mist); font-variant-numeric: tabular-nums; }
+.group.mine { justify-content: flex-end; }
+.group.mine .stack { align-items: flex-end; }
+
+.msg { display: flex; flex-direction: column; align-items: inherit; max-width: 100%; }
+.bubble {
+  position: relative;
+  max-width: 100%;
+  padding: 9px 15px 10px;
+  border-radius: 20px;
+  background: var(--felt), var(--c);
+  color: var(--ink);
+  font-size: 15.5px;
+  line-height: 1.4;
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+.bubble:focus-visible { outline: 1.5px dashed var(--stitch); outline-offset: -5px; box-shadow: 0 0 0 3px var(--cut), 0 0 0 5px var(--rust-hi); }
+/* a corner tucked in towards whoever's talking, on the first patch of each group */
+.group:not(.mine) .msg.first .bubble { border-top-left-radius: 6px; }
+.group.mine .msg.first .bubble { border-top-right-radius: 6px; }
+/* a message that's only emoji: big, no patch */
+.bubble.only-emoji { padding: 0 2px; font-size: 40px; line-height: 1.15; background: none; outline: 0; }
+
+/* links open in a new tab; @names in bold, yours lit up */
+.bubble .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.bubble .at { font-weight: 700; }
+.bubble .at.me { padding: 0 3px; margin: 0 -1px; border-radius: 6px; background: rgb(20 28 58 / .14); }
+/* a message that mentions you: a rust ring around its patch */
+.msg.for-me .bubble { box-shadow: 0 0 0 2.5px var(--cut), 0 0 0 5px var(--rust-hi), 0 0 22px 2px rgb(243 135 79 / .35); }
+.msg.for-me .bubble.only-emoji { box-shadow: none; }
+
+/* a reply: what it answers, faded, at the top of the patch */
+.quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  margin: 1px -5px 7px;
+  padding: 5px 10px 6px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(20 28 58 / .1);
+  box-shadow: inset 3px 0 0 rgb(20 28 58 / .4);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+}
+.quote-name { font-size: 13px; font-weight: 600; line-height: 1.25; opacity: .8; }
+.quote-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  opacity: .72;
+  overflow-wrap: anywhere;
+}
+.msg.flash .bubble { animation: flash 1.3s var(--ease); }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--cut), 0 0 0 6px var(--text); } 100% { box-shadow: 0 0 0 3px var(--cut), 0 0 0 6px transparent; } }
+
+/* a link someone posted: play it on the TV, or add it to the queue (like Sent recently in the remote) */
+.plays { display: flex; flex-direction: column; gap: 6px; width: min(100%, 330px); margin-top: 6px; }
+.play { padding: 8px; border-radius: 16px; background: rgb(20 34 74 / .78); box-shadow: inset 0 0 0 1px var(--line); }
+.play-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.play-thumb { flex: none; width: 72px; height: 40px; border-radius: 9px; object-fit: cover; background: var(--velvet-hi); }
+.play-info { display: flex; flex-direction: column; min-width: 0; padding-left: 4px; }
+.play-name { font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--brand); }
+.play-url { font-size: 12.5px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-acts { display: flex; gap: 6px; margin-top: 8px; }
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--velvet-hi);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform .1s var(--ease), opacity .15s, filter .15s, background-color .15s;
+}
+.play-btn.go { flex: 1; background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
+.play-btn svg { width: 17px; height: 17px; flex: none; }
+.play-btn:active { transform: scale(.96); }
+.play-btn:disabled { opacity: .55; }
+
+/* seen by: tiny critters under the last message */
+.seenby { display: flex; align-items: center; gap: 2px; margin: 2px 6px 0; }
+.seenby .patch { width: 18px; height: 18px; outline-width: 1px; outline-offset: -2px; }
+.seenby .patch img { width: 70%; height: 70%; }
+.seen-more { margin-left: 3px; font-size: 11px; color: var(--mist); }
+
+.msg.sending .bubble { opacity: .6; }
+.msg.failed .bubble { outline-color: #b3263d; cursor: pointer; }
+.oops { margin: 2px 6px 0; font-size: 13px; color: var(--oops); }
+
+.msg.fresh .bubble { animation: pop .42s var(--ease) both; transform-origin: 0 100%; }
+.group.mine .msg.fresh .bubble { transform-origin: 100% 100%; }
+@keyframes pop {
+  0% { transform: scale(.55) translateY(10px); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: none; }
+}
+
+/* reactions: little stickers stuck on the patch's lower edge */
+.reacts { display: flex; flex-wrap: wrap; gap: 4px; margin: -8px 10px 0; position: relative; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 8px 0 5px;
+  border: 2px solid var(--cut);
+  border-radius: 99px;
+  background: var(--velvet-hi);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  transition: background-color .15s;
+}
+.chip img { width: 17px; height: 17px; display: block; }
+.chip.solo { padding-right: 5px; }
+.chip.mine { background: #33315e; box-shadow: inset 0 0 0 1.5px var(--rust-hi); color: #ffd6c2; }
+.chip.pop { animation: chip .35s var(--ease); }
+@keyframes chip { 0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: none; } }
+
+/* ---- typing: three stitches hopping ---------------------------------------- */
+.typing { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 6px; }
+.typer { display: flex; align-items: center; gap: 8px; }
+.typer .patch { width: 32px; height: 32px; }
+.dots { display: inline-flex; gap: 5px; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--felt), var(--c); }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: .55; animation: hop 1.1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes hop { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: .9; } }
+.typer-name { font-size: 13px; color: var(--mist); }
+
+/* scrolled up a long way: down to the newest (rust when there's something new) */
+.jump {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--gutter) + var(--safe-r));
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(29 47 94 / .92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 12px 26px -12px #000, inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  animation: rise .22s var(--ease);
+}
+.jump svg { width: 22px; height: 22px; flex: none; }
+.jump span:empty { display: none; }
+.jump.has-n { padding-right: 16px; background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
+.jump:active { transform: scale(.95); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---- the dock: replying, the @ list, and the box ---------------------------------- */
+.dock { padding: 0 calc(var(--gutter) - 4px + var(--safe-r)) 10px calc(var(--gutter) - 4px + var(--safe-l)); }
+:host([data-standalone]) .dock { padding-bottom: calc(10px + var(--safe-b)); }
+/* cards over the bottom of the messages, like the remote's player bar */
+.replying, .mention {
+  margin: 0 0 8px;
+  border-radius: 18px;
+  background: rgb(18 30 62 / .94);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px var(--line), 0 14px 30px -18px #000;
+  animation: rise .2s var(--ease);
+}
+.replying { display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 14px; }
+.replying-text { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 2px 0 2px 11px; box-shadow: inset 3px 0 0 var(--c); }
+.replying-who { font-size: 13px; color: var(--mist); }
+.replying-who b { font-size: 13.5px; font-weight: 600; color: var(--c); }
+.replying-snip { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--mist);
+  transition: background-color .15s, color .15s;
+}
+.round svg { width: 20px; height: 20px; }
+.round:active { background: rgb(255 255 255 / .07); }
+
+.mention { list-style: none; padding: 6px; }
+.mention-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px 6px 8px; border-radius: 14px; font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s; }
+.mention-item .patch { width: 32px; height: 32px; outline-offset: -3px; }
+.mention-item[aria-selected="true"] { background: var(--velvet-hi); }
+
+/* the box: the remote's search field, with Send in corduroy */
+.compose { display: flex; align-items: flex-end; gap: 8px; }
+.compose textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 140px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgb(6 12 29 / .62);
+  resize: none;
+  font-size: 16px;            /* 16px: iPhone doesn't zoom in */
+  line-height: 22px;
+  outline: none;
+  transition: border-color .2s, background-color .2s;
+}
+.compose textarea::placeholder { color: var(--dim); }
+.compose textarea:focus { border-color: rgb(243 135 79 / .75); background: rgb(6 12 29 / .78); }
+.send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cord);
+  box-shadow: var(--cord-shadow);
+  color: #fff;
+  transition: transform .12s var(--ease), opacity .2s, filter .15s;
+}
+.send svg { width: 22px; height: 22px; }
+/* nothing to send yet: quiet navy, lighting up rust with the first letter */
+.send:disabled { background: var(--velvet-hi); box-shadow: inset 0 0 0 1px var(--line); color: var(--dim); }
+.send:not(:disabled):active { transform: scale(.9); }
+
+/* ---- the reaction tray ---------------------------------------------------------- */
+.tray {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: 0 20px 44px -14px #000, inset 0 0 0 1px var(--line);
+  animation: tray .22s var(--ease);
+}
+@keyframes tray { from { transform: scale(.6); opacity: 0; } }
+.tray button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transition: transform .15s var(--ease), background-color .15s;
+}
+.tray button img { width: 30px; height: 30px; pointer-events: none; }
+.tray button:focus-visible { outline: 2px solid var(--rust-hi); outline-offset: 0; }
+.tray button[aria-checked="true"] { background: var(--velvet-hi); box-shadow: inset 0 0 0 1.5px var(--rust-hi); }
+@media (max-width: 379px) { .tray button { width: 40px; height: 40px; } }
+.tray-sep { align-self: center; width: 1px; height: 26px; margin: 0 3px; background: var(--line); }
+.tray .tray-reply { color: var(--text); }
+.tray .tray-reply svg { width: 24px; height: 24px; pointer-events: none; }
+
+/* ---- a short note (the chat's own page; the remote uses its own) ------------------ */
+.toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(86px + var(--safe-b));
+  max-width: min(92vw, 440px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: #f3f5f9;
+  color: var(--night);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 12px 34px -10px rgb(0 0 0 / .7);
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .25s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- who's chatting: a sheet on phones, a card in the middle on bigger screens ----- */
+.who {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(var(--app-h, 100dvh) - 24px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--sheet);
+  color: var(--text);
+  box-shadow: 0 -24px 60px -24px #000, inset 0 1px 0 rgb(255 255 255 / .06);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.who[open] { animation: sheet .28s var(--ease); }
+.who::backdrop { background: rgb(3 7 18 / .6); }
+@keyframes sheet { from { transform: translateY(100%); } }
+.who form { display: grid; padding: 0 20px calc(20px + var(--safe-b)); }
+.who form::before { content: ""; justify-self: center; width: 38px; height: 5px; margin: 8px 0 14px; border-radius: 3px; background: rgb(255 255 255 / .22); }
+.who h2 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.who-hint { margin: 6px 0 18px; color: var(--mist); font-size: 14px; }
+.field-label { display: block; margin: 0 0 8px; padding: 0; font-size: 15px; font-weight: 600; }
+.field {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(6 12 29 / .6);
+  font-size: 16px;
+  outline: none;
+  transition: border-color .2s;
+}
+.field:focus { border-color: rgb(243 135 79 / .75); }
+.critters { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+.critter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.critter-grid label { position: relative; display: grid; place-items: center; }
+.critter-grid input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.critter-grid .patch {
+  --c: var(--velvet-hi);
+  width: 100%;
+  max-width: 72px;
+  height: auto;
+  aspect-ratio: 1;
+  outline-color: transparent;
+  transition: transform .2s var(--ease), box-shadow .2s;
+}
+.critter-grid input:checked + .patch {
+  --c: var(--pick-c);
+  outline-color: var(--stitch);
+  box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--rust-hi);
+  animation: chip .35s var(--ease);
+}
+.critter-grid input:focus-visible + .patch { box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--text); }
+.who-actions { display: flex; gap: 10px; margin-top: 24px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform .1s var(--ease), filter .15s, background-color .15s;
+}
+.btn:active { transform: scale(.97); }
+.btn.cord { flex: 1; background: var(--cord); box-shadow: var(--cord-shadow); color: #fff; }
+.btn.ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+@media (min-width: 600px) {
+  .who { inset: 0; height: fit-content; margin: auto; border: 1px solid var(--line); border-radius: 24px; }
+  .who[open] { animation: pop-in .18s var(--ease); }
+  .who form { padding: 24px 24px 24px; }
+  .who form::before { display: none; }
+}
+@keyframes pop-in { from { opacity: 0; transform: scale(.96); } }
+
+/* ---- pointer devices --------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .me-chip:hover, .play-btn:not(.go):hover, .chip:hover, .btn.ghost:hover, .banner-btn:hover { background-color: #26396d; }
+  .chip.mine:hover { background-color: #3d3a6c; }
+  .send:not(:disabled):hover, .play-btn.go:hover, .btn.cord:hover, .jump.has-n:hover { filter: brightness(1.08); }
+  .round:hover { background: rgb(255 255 255 / .07); color: var(--text); }
+  .mention-item:hover { background: rgb(255 255 255 / .06); }
+  .mention-item[aria-selected="true"]:hover { background: var(--velvet-hi); }
+  .tray button:hover { transform: scale(1.18) translateY(-3px); }
+  .jump:not(.has-n):hover { background: #26396d; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

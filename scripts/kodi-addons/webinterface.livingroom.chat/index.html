@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#121a38">
+  <meta name="theme-color" content="#0b1530">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,94 +13,28 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="preload" href="fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="app.css">
+  <link rel="preload" href="chat.css" as="fetch" crossorigin>
+  <link rel="stylesheet" href="page.css">
 </head>
 <body>
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
-      <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></symbol>
-      <symbol id="i-reply" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 4 10.5 9.5 16"/><path d="M4 10.5h9.5c3.6 0 6.5 2.9 6.5 6.5v2"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
-      <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6Z"/></symbol>
-      <symbol id="i-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h12M4 12h12M4 17.5h7M18 14v7M14.5 17.5h7"/></symbol>
-    </defs>
-  </svg>
-
-  <div id="app" class="app">
-    <header class="top">
-      <a id="back" class="back" href="/" aria-label="Back to the remote" title="Back to the remote" hidden><svg aria-hidden="true"><use href="#i-back"/></svg></a>
-      <div class="title">
-        <h1>Living room chat</h1>
-        <p id="here" class="here" hidden></p>
-      </div>
-      <button id="me" class="patch patch-me" type="button" aria-label="Change your name and critter">
-        <img id="me-art" src="art/1f431.svg" alt="">
-      </button>
-    </header>
-
-    <p id="offline" class="banner" hidden>
-      Can't reach the TV. Check that it's on, and that this phone is on the home Wi-Fi.
-      <button id="retry" type="button">Try again</button>
-    </p>
-    <p id="nokeeper" class="banner" hidden>
-      The Chat add-on isn't on the TV, so messages can't be sent or kept. Install
-      <b>script.livingroom.chat</b> on the TV.
-    </p>
-
-    <main id="log" class="log" aria-label="Messages">
-      <div id="empty" class="empty" hidden>
-        <span class="patch patch-big" style="--c: #e4e8f2"><img src="art/1f43c.svg" alt=""></span>
-        <p class="empty-title">No messages yet</p>
-        <p>Say hi! Everyone in the house sees it here, and on the TV under Options, Chat.</p>
-      </div>
-      <ol id="msgs" class="msgs"></ol>
-      <div id="typing" class="typing" hidden></div>
-    </main>
-
-    <div id="replying" class="replying" hidden>
-      <div class="replying-text">
-        <span class="replying-who">Replying to <b id="replying-name"></b></span>
-        <span id="replying-snip" class="replying-snip"></span>
-      </div>
-      <button id="replying-x" class="replying-x" type="button" aria-label="Don't reply"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
-    </div>
-    <ul id="mention" class="mention" role="listbox" aria-label="Mention someone" hidden></ul>
-
-    <form id="compose" class="compose" autocomplete="off">
-      <label class="sr" for="text">Message</label>
-      <textarea id="text" rows="1" maxlength="500" placeholder="Say something…" enterkeyhint="send" aria-autocomplete="list" aria-controls="mention"></textarea>
-      <button id="send" class="send" type="submit" aria-label="Send" disabled>
-        <svg aria-hidden="true"><use href="#i-send"/></svg>
-      </button>
-    </form>
+  <!-- The chat on its own: for guests, from the QR code on the TV, and the Chat
+       home-screen app. The house mostly uses it in the remote's Chat tab.
+       chat.js draws it, the same in both. -->
+  <div class="page">
+    <div id="chat" class="chat-host"><p class="wait">Opening the chat…</p></div>
   </div>
-
-  <div id="tray" class="tray" role="menu" aria-label="React" hidden></div>
-
-  <dialog id="who" class="who" aria-labelledby="who-title">
-    <form id="who-form" method="dialog">
-      <h2 id="who-title">Who's chatting?</h2>
-      <p class="who-hint">Everyone in the house sees your name and critter next to what you say.</p>
-      <label class="field-label" for="name">Your name</label>
-      <input id="name" class="name-input" maxlength="20" required autocomplete="nickname" autocapitalize="words" spellcheck="false">
-      <fieldset class="critters">
-        <legend class="field-label">Your critter</legend>
-        <div id="critters" class="critter-grid"></div>
-      </fieldset>
-      <div class="who-actions">
-        <button id="who-cancel" class="ghost" type="button" value="cancel">Cancel</button>
-        <button id="who-save" class="join" type="submit">Join the chat</button>
-      </div>
-    </form>
-  </dialog>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="live" class="sr" aria-live="polite"></div>
-  <!-- the remote's link handling, for "Play on TV": without the remote the page works, without the buttons -->
+  <!-- the remote's link handling, for "Play on TV": without the remote the chat works, without the buttons -->
   <script src="/links.js"></script>
-  <script src="app.js"></script>
+  <script src="chat.js"></script>
+  <script>
+    "use strict";
+    LivingRoomChat.mount(document.getElementById("chat"), {
+      standalone: true,
+      onUnread: (n) => { document.title = n ? `(${n}) Living room chat` : "Living room chat"; },
+    }).catch(() => {
+      document.querySelector("#chat .wait").textContent = "The chat couldn't load. Reload the page to try again.";
+    });
+  </script>
 </body>
 </html>

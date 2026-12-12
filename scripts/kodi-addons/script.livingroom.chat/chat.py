@@ -36,7 +36,7 @@ critter}}). Messages and who read what are also in `chat.json` in the add-on's
 data folder, for restarts.
 
 CRITTERS and REACTIONS are the same as in the phone page
-(webinterface.livingroom.chat/app.js): change both together.
+(webinterface.livingroom.chat/chat.js): change both together.
 """
 import json
 import re

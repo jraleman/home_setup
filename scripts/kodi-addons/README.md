@@ -14,8 +14,9 @@ the **Browse** row on Live TV, Games and Movies
 The eighth pops up emergency warnings (tornadoes, earthquakes and the like)
 and nothing else, the ninth shows the web remote's *Full screen* messages,
 and the tenth plays its links from Instagram, TikTok, Twitch and the like.
-The next two are the house's [chat](#chat): a page for phones, and the
-add-on on the TV that keeps the messages and shows them under *Options*.
+The next two are the house's [chat](#chat): the remote's Chat tab (and a
+page of its own for guests), and the add-on on the TV that keeps the
+messages and shows them under *Options*.
 The [Ad Break Badge](#ad-break-badge) puts a yellow **AD** on what's
 playing while it's an ad, [Break Time](#break-time) covers those ads with
 a quiz, memes and "on this day", and [Visualizer Shuffle](#visualizer-shuffle)
@@ -35,7 +36,7 @@ lists the season's row on Home (Christmas, Halloween…).
 | [`plugin.program.browsetile`](plugin.program.browsetile/) | **Browse** (style *Banner*), last row of Live TV, Games, Movies and Music | One tile that opens the item's full screen: TV guide, All games, All movies, All stations; on Games also an **itch.io** tile |
 | [`plugin.video.plutovod`](plugin.video.plutovod/) | *(none)* | Plays the Pluto TV movies in the Movies library: gets a fresh Pluto stream link at play time. Installed with the [free-movies builder](../free-movies/README.md#install-on-the-pi) |
 | [`service.livingroom.alerts`](service.livingroom.alerts/) | *(none, runs in the background)* | Official emergency warnings only, as a notification in the corner: see [Emergency Alerts](#emergency-alerts) |
-| [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat page for phones, at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
+| [`webinterface.livingroom.chat`](webinterface.livingroom.chat/) | *(web interface)* | The chat: the web remote's **Chat** tab, and a page of its own for guests at `http://<TV>:8080/addons/webinterface.livingroom.chat/`: see [Chat](#chat) |
 | [`script.livingroom.chat`](script.livingroom.chat/) | *(Options → Chat)* | Keeps the chat's last 100 messages (a background service) and shows them in a panel on the TV: see [Chat](#chat) |
 | [`webinterface.livingroom.pad`](webinterface.livingroom.pad/) | *(web interface)* | A phone as a game controller, always held sideways, at `http://<TV>:8080/addons/webinterface.livingroom.pad/`: see [Gamepad](#gamepad) |
 | [`service.livingroom.gamepad`](service.livingroom.gamepad/) | *(none, runs in the background)* | Makes each phone on the Gamepad page a controller of its own on the TV, for up to 4 players: see [Gamepad](#gamepad) |
@@ -357,16 +358,20 @@ How it works:
 
 A cute chatroom for the house. Two add-ons:
 
-- **`webinterface.livingroom.chat`**, the page. Kodi serves every web
-  interface add-on at `/addons/<id>/`, next to the remote at `/`, so the chat
-  is at `http://<TV>:8080/addons/webinterface.livingroom.chat/` and needs no
-  server of its own. The remote's header has a button for it (a speech
-  bubble). *Add to Home Screen* makes it an app of its own (*Chat*).
+- **`webinterface.livingroom.chat`**, the chat for phones and computers.
+  The house uses it in the web remote's **Chat** tab. Kodi serves every web
+  interface add-on at `/addons/<id>/`, next to the remote at `/`, so the
+  remote loads the chat from there (`chat.js`) and needs no server of its
+  own. The same chat is also a page on its own, at
+  `http://<TV>:8080/addons/webinterface.livingroom.chat/`, for guests (the
+  TV's QR code) and as a home-screen app of its own (*Chat*).
 - **`script.livingroom.chat`**, on the TV: a background service that keeps
   the messages, and the TV panel (**Options → Chat**).
 
 On the phone, the first visit asks for a name and a critter (12 to pick from,
-each with its own pastel); the critter patch at the top right changes them.
+each with its own pastel); in the remote, *Not now* puts it off until you
+send or react, while the page on its own needs a name first. Your name and
+critter at the top right change them.
 Messages are felt patches in their critter's colour, yours on the right. A
 message that's only emoji shows big, without a patch. **Hold** a message (or
 right-click, or Enter on a keyboard) for the reactions *Love, Haha, Like,
@@ -389,13 +394,17 @@ hopping dots while someone types.
   queue, so it says so. Without the remote as Kodi's web interface the cards
   don't show.
 - **Who's here:** the critters of everyone else who has the chat open, under
-  the title (*Leo and Ana are here*).
+  the title (*Leo and Ana are here*). In the remote, that's while the Chat
+  tab is on screen.
 - **Seen by:** tiny critters under the last message, of those who have read
   it (not who wrote it, and not you). You've read a message when the page is
   in front and scrolled to the bottom.
-- **Unread:** the tab's title counts new messages from others while it's in
-  the background or scrolled up: *(2) Living room chat*. The remote's chat
-  button gets a dot.
+- **Unread:** the remote's **Chat** tab shows how many messages from others
+  you haven't read (a number, nothing pops up), and the page on its own counts
+  them in its title: *(2) Living room chat*. Opening the chat goes to the
+  first one, under a rust **New** line, or to the bottom when there's none.
+  Scrolled up a long way, a button at the bottom right goes back down (rust,
+  with the count, when something new came in).
 
 The TV is never one of the people: it doesn't show in *Who's here* or
 *Seen by*.
@@ -439,14 +448,15 @@ How it works:
 | Replies and mentions | `say` can carry `reply` (the id answered) and `at` (`{uid: name}`). The service keeps a copy of the quoted message (140 characters) in the reply, so the quote outlives the original, and keeps only the mentions whose `@Name` is in the text |
 | Who's here | An open, visible page says `here` every 15 seconds and `gone` when it's hidden or closed. The service forgets anyone silent for 40 seconds, keeps the list in `LivingRoom.ChatHere` and announces `present` when it changes |
 | Seen by | A page says `read` with the newest message once it's on screen. The service keeps each person's newest in `LivingRoom.ChatSeen` (and `chat.json`) and announces `seen` |
-| Live updates | Phones hear all of it on Kodi's WebSocket (port 9090), like the remote. Without it, the page reads the history every 3 seconds (every 15 in a background tab, for the unread count in its title) |
-| History | The page reads the three properties with `XBMC.GetInfoLabels` when it opens and after the WebSocket reconnects |
+| Live updates | Phones hear all of it on Kodi's WebSocket (port 9090). In the remote, the chat shares the remote's own WebSocket. Without it, the chat reads the history every 3 seconds while it's on screen (every 15 otherwise: for the tab's count, and the title of the page on its own in a background tab) |
+| History | The chat reads the three properties with `XBMC.GetInfoLabels` when it starts and after the WebSocket reconnects |
+| One chat, two pages | `chat.js` is the chat itself: `LivingRoomChat.mount(element, options)` draws it in the element's shadow root with `chat.css`, so the remote's styles and the chat's never meet. The remote mounts it in its Chat tab (and tells it when the tab is on screen); `index.html` and `page.css` here mount it alone. Both pages are on the TV's address, so they share who you are and what you've read (`localStorage`: `chat.uid`, `chat.me`, `chat.read`) |
 | Sent twice | Each message carries an id from the phone (`cid`); a retry with the same id isn't stored again. A message with no `said` after 8 seconds says *Not sent. Tap to try again* |
 | Who's who | A random id per browser (`localStorage`), so changing your name or critter keeps your old messages on your side |
 
 The protocol is described at the top of
 [`chat.py`](script.livingroom.chat/chat.py). The critters and reactions are
-listed in both `chat.py` and the page's `app.js`; change them together.
+listed in both `chat.py` and `chat.js`; change them together.
 Without the TV add-on, the page says so at the top.
 
 **Install** (from this folder):
@@ -496,8 +506,8 @@ set_chat true
 `webinterface.livingroom.chat/art/`): SVG on the page, 128 px PNG for the TV
 (`rsvg-convert`). The panel's textures and both icons are drawn by
 [`make-art.py`](script.livingroom.chat/make-art.py) (Pillow, on a computer;
-it isn't needed on the TV). Fonts: Baloo 2 for names and headings, Rubik for
-the text (both SIL Open Font License, served from the TV).
+it isn't needed on the TV). The font is the remote's, Rubik (SIL Open Font
+License, served from the TV).
 
 > No password, like the remote: anyone on your Wi-Fi can read and write the
 > chat, and clear it (only the TV panel has the button, but the announcement
@@ -962,16 +972,15 @@ How it works:
   (6 seconds; `tv`, `moon` or `lamp`, or none for a random one). From the
   TV's own remote the screen is already dark, so there's no cover.
   Without the add-on the button says it's missing.
-- **Chat** (the speech bubble in the header) opens the
-  [living room chat](#chat). It only shows when the chat page
+- **Chat**, the fourth tab, is the [living room chat](#chat), in the
+  remote's own look: the chat fills the space between the header and the tab
+  bar (on computers, a card on the left with the TV panel beside it), and the
+  tab bar steps aside while you type. It only shows when the chat
   (`webinterface.livingroom.chat`) is on the TV (`Addons.GetAddonDetails`,
-  asked once). The chat then shows a back arrow to the remote, because a
-  remote added to the home screen has no back button. A **dot** on the button
-  means new messages from others since you last read the chat on this phone:
-  the chat page keeps the last message read in `localStorage` (`chat.read`,
-  shared because both pages are on the same address), and the remote counts
-  from the chat's history when it opens, when the WebSocket brings a new
-  message, and every 20 seconds without it. On phones (under
+  asked once the TV answers); the remote then loads its `chat.js`, so the
+  tab's **number** of new messages from others stays right on every tab.
+  *Play on TV* under a link in the chat plays it as from *Send* (it lands in
+  *Sent recently*). Keys typed in the chat stay in the chat. On phones (under
   480 px) the header shows only the temperature, not the conditions, to
   leave room for the TV's name.
 - **CC** on the compact now-playing bar (phones and tablets) opens the

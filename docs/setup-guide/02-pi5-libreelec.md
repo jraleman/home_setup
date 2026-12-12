@@ -318,15 +318,15 @@ gets its own icon and opens full screen. Each tab has its own address
 
 #### The living room chat
 
-A little chatroom for everyone in the house, on its own page:
-`http://192.168.1.3:8080/addons/webinterface.livingroom.chat/`, or the
-speech bubble at the top of the web remote. Each person
+A little chatroom for everyone in the house: the **Chat** tab of the web
+remote, or, for guests, a page of its own at
+`http://192.168.1.3:8080/addons/webinterface.livingroom.chat/`. Each person
 picks a name and a critter (cat, fox, frog, panda…), and their messages are
 felt patches in that critter's colour. Hold a message to react (or double-tap
 for a heart, or reply), type `@` to mention someone, and you see who's typing,
 who else has the chat open and who has read the last message. A link in the
-chat gets **Play on TV** and **Queue** buttons, and the remote's chat button
-shows a dot for new messages. The TV keeps the last 100 messages, so
+chat gets **Play on TV** and **Queue** buttons, and the Chat tab shows how
+many messages are new. The TV keeps the last 100 messages, so
 whoever opens the page later sees the conversation. On the TV, **Options →
 Chat** shows it in a panel on the right, with **Join** (QR codes for guests: the
 Wi-Fi, if it's set in the add-on's settings, and the chat) and **Clear chat**

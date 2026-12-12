@@ -86,10 +86,11 @@
         <button type="button" data-tab="remote"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-remote"/></svg></span>Remote</button>
         <button type="button" data-tab="home" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>Home</button>
         <button type="button" data-tab="send"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></span>Send</button>
+        <!-- the living room chat (webinterface.livingroom.chat), when it's on the TV -->
+        <button type="button" data-tab="chat" id="chat-tab" hidden><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tab-count" id="chat-count" aria-hidden="true" hidden></span></span>Chat</button>
       </nav>
       <p class="status"><span id="weather" hidden></span><time id="clock"></time></p>
       <a class="icon-btn pad-link" id="pad-link" href="/addons/webinterface.livingroom.pad/" aria-label="Gamepad" title="Gamepad" hidden><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg></a>
-      <a class="icon-btn chat" id="chat-link" href="/addons/webinterface.livingroom.chat/" aria-label="Living room chat" title="Living room chat" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>
       <button type="button" class="icon-btn power" id="power" aria-label="TV power and restart" title="TV power and restart" aria-haspopup="dialog" data-state="unknown"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
     </header>
 
@@ -275,6 +276,17 @@
           <p class="hint" id="recent-empty">Links you send show up here.</p>
           <ul id="recent" class="recent"></ul>
         </section>
+      </section>
+
+      <!-- The living room chat: webinterface.livingroom.chat's chat.js draws it
+           here, in its own shadow root (the same chat as its own page, which
+           guests open from the TV's QR code). -->
+      <section id="tab-chat" class="chat-tab" aria-label="Chat">
+        <div id="chat-host" class="chat-host"><p class="hint chat-wait">Opening the chat…</p></div>
+        <div class="banner chat-fail" id="chat-fail" hidden>
+          <span>The chat didn't load from the TV.</span>
+          <button type="button" class="btn small" id="chat-retry">Try again</button>
+        </div>
       </section>
     </main>
   </div>

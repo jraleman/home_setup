@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="webinterface.livingroom" version="1.15.0" name="Living Room TV remote" provider-name="home_setup">
+<addon id="webinterface.livingroom" version="1.16.0" name="Living Room TV remote" provider-name="home_setup">
   <requires>
     <import addon="xbmc.json" version="6.0.0"/>
   </requires>
   <extension point="xbmc.webinterface"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">A phone-first web remote for this TV</summary>
-    <description lang="en_GB">Now playing with seek, volume, subtitles (track, size and style) and audio tracks; a TV power button (with the TV Power add-on); Home with Live TV, Movies and Music: Continue watching and your channel rows, movies by genre with their details, and radio by genre with favourites, played on the TV (with a visualizer to choose) or on the phone itself, and moved between them; one search for channels, movies and stations; a remote with buttons or a swipe pad that pops up the phone keyboard when the TV asks for text; and a page to send links and messages. Open http://&lt;TV address&gt;:8080 on a phone or computer.</description>
+    <description lang="en_GB">Now playing with seek, volume, subtitles (track, size and style) and audio tracks; a TV power button (with the TV Power add-on); Home with Live TV, Movies and Music: Continue watching and your channel rows, movies by genre with their details, and radio by genre with favourites, played on the TV (with a visualizer to choose) or on the phone itself, and moved between them; one search for channels, movies and stations; a remote with buttons or a swipe pad that pops up the phone keyboard when the TV asks for text; a page to send links and messages; and the house chat in a tab of its own (with the Living room chat add-on). Open http://&lt;TV address&gt;:8080 on a phone or computer.</description>
     <platform>all</platform>
     <license>MIT</license>
     <assets>
